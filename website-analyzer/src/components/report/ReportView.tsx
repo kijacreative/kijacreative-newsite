@@ -479,7 +479,7 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
         {gallery?.length ? (
           <section id="screens" aria-labelledby="screens-h" className="rp-section">
             <h2 id="screens-h">Side by side</h2>
-            <p className="rp-lede">The top of each home page, as captured during the analysis.</p>
+            <p className="rp-lede">The top of each home page as it appeared when the analysis loaded it, including any pop-up that was showing.</p>
             <ul className="rp-gallery">
               {gallery.map((g) => (
                 <li key={g.key} className={g.role === "subject" ? "rp-shot rp-shot--subject" : "rp-shot"}>

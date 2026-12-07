@@ -6,7 +6,8 @@
  * The peer choice and the report are deterministic functions of the saved analyses, so a stored snapshot
  * can be re-rendered whenever the report builder or the peer rules improve.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import { readJson } from "./read-json";
 import { assembleCompetitive } from "../src/engine/pipeline/competitive";
 import type { SiteAnalysis } from "../src/engine/pipeline/analyze-site";
 import { CANDIDATES } from "./pilot-candidates";
@@ -17,7 +18,7 @@ const i = process.argv.indexOf("--out");
 const out = i >= 0 ? process.argv[i + 1] : "punchycowboy.report.json";
 
 // Saved analyses keep metadata only (no page bodies, no screenshot bytes), which is all the report needs.
-const analyses = JSON.parse(readFileSync(path, "utf8")) as SiteAnalysis[];
+const analyses = readJson<SiteAnalysis[]>(path);
 const subject = analyses.find((a) => a.role === "subject");
 if (!subject) throw new Error("no subject analysis in file");
 

@@ -9,6 +9,7 @@
  * --audience public also strips it from the document before rendering.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { readJson } from "./read-json";
 import { dirname, join, resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
@@ -30,7 +31,7 @@ type SlimShot = { file: string; device: "mobile" | "desktop"; fullPage: boolean;
 type SlimAnalysis = { label: string; domain: string; role: "subject" | "peer"; screenshots?: SlimShot[] };
 
 async function buildGallery(doc: ReportDocument, analysesPath: string, shotsDir: string): Promise<{ items: GalleryItem[]; note?: string }> {
-  const analyses = JSON.parse(readFileSync(analysesPath, "utf8")) as SlimAnalysis[];
+  const analyses = readJson<SlimAnalysis[]>(analysesPath);
   const wanted = new Map<string, { role: "subject" | "peer"; order: number }>();
   wanted.set(doc.subject.domain, { role: "subject", order: 0 });
   doc.competitors.filter((c) => !c.notComparableReason).forEach((c, i) => wanted.set(c.domain, { role: "peer", order: i + 1 }));
