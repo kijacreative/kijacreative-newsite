@@ -4,6 +4,7 @@
  * SafeFetcher. Nothing in src/engine may call fetch() on such a URL directly
  * (a boundary test enforces this).
  */
+import { BOT_USER_AGENT } from "../brand";
 
 export type FetchFailureReason =
   | "blocked_by_policy" //   SSRF rule: private/loopback/link-local/metadata address, bad scheme, bad port, userinfo
@@ -38,7 +39,7 @@ export const DEFAULT_POLICY: FetchPolicy = {
   maxBytes: 2_000_000,
   timeoutMs: 15_000,
   maxRedirects: 5,
-  userAgent: "KijaGrowthIntelligenceBot/1.0 (+https://analyze.kijacreative.com/bot)",
+  userAgent: BOT_USER_AGENT,
   acceptContentTypes: [/^text\/html/i, /^application\/xhtml\+xml/i, /^application\/xml/i, /^text\/xml/i, /^text\/plain/i, /^application\/json/i],
   respectRobots: true,
   minDelayMs: 750,

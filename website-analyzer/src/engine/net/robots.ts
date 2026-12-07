@@ -14,8 +14,9 @@
  * the event loop. If the budget runs out the answer is "disallowed".
  */
 import type { RobotsEvidence } from "../core/evidence-kinds";
+import { BOT_PRODUCT_TOKEN } from "../brand";
 
-export const ROBOTS_PRODUCT_TOKEN = "KijaGrowthIntelligenceBot";
+export const ROBOTS_PRODUCT_TOKEN = BOT_PRODUCT_TOKEN;
 export const ROBOTS_MAX_BYTES = 500 * 1024;
 export const AI_CRAWLER_AGENTS: readonly string[] = Object.freeze(["GPTBot", "Google-Extended", "PerplexityBot", "ClaudeBot", "CCBot"]);
 

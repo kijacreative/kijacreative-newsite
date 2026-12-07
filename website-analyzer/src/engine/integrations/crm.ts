@@ -1,5 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db";
+import { CRM_PRODUCT_TAG, CRM_SOURCE_LABEL } from "../brand";
 import { newId, sha256 } from "../core/ids";
 import { appendAudit } from "../db/audit-log";
 import { campaigns, crmIntegrations, crmSyncLog, prospects, webhookEvents } from "../db/schema";
@@ -40,7 +41,7 @@ export type PushResult =
   | { status: "skipped"; reason: "no_integration" | "disabled" | "kill_switch" | "not_found" | "suppressed" | "not_approved" | "campaign_inactive" }
   | { status: "failed"; message: string; retryable: boolean };
 
-const SOURCE_LABEL = "KIJA Growth Intelligence";
+const SOURCE_LABEL = CRM_SOURCE_LABEL;
 
 export const idempotencyKeyFor = (p: { integrationId: string; prospectId: string; campaignId: string | null; snapshotId?: string }) =>
   sha256(`crm|${p.integrationId}|${p.prospectId}|${p.campaignId ?? "-"}|${p.snapshotId ?? "-"}|contact_upsert`);
@@ -101,7 +102,7 @@ export async function pushProspectToCrm(db: Db, a: PushArgs, client: CrmClient):
     name: p.name,
     companyName: p.name,
     ...(p.websiteUrl ? { website: p.websiteUrl } : {}),
-    tags: ["kija-growth-intelligence", ...(p.industry ? [`industry:${p.industry}`] : []), ...(campaign ? [`campaign:${campaign.key}`] : []), ...(enrolling ? [campaign!.crmWorkflowRef!] : [])],
+    tags: [CRM_PRODUCT_TAG, ...(p.industry ? [`industry:${p.industry}`] : []), ...(campaign ? [`campaign:${campaign.key}`] : []), ...(enrolling ? [campaign!.crmWorkflowRef!] : [])],
     customFields: customFields as Record<string, string | number>,
     source: SOURCE_LABEL,
     ...(a.contact?.email ? { email: a.contact.email } : {}),

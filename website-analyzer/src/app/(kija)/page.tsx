@@ -1,7 +1,9 @@
+import { PRODUCT_NAME } from "@/engine/brand";
+
 export default function Home() {
   return (
     <main id="main">
-      <h1>KIJA Growth Intelligence</h1>
+      <h1>{PRODUCT_NAME}</h1>
     </main>
   );
 }

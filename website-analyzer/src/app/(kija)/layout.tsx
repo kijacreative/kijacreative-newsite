@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { PRODUCT_NAME } from "@/engine/brand";
 import "@/styles/kija-tokens.css";
 import "./kija.css";
 
@@ -24,10 +25,10 @@ const body = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"),
-  title: { default: "KIJA Growth Intelligence", template: "%s | KIJA Growth Intelligence" },
+  title: { default: PRODUCT_NAME, template: `%s | ${PRODUCT_NAME}` },
   description:
     "See how your business performs. Discover where your competitors are winning. Understand what is possible. A website and competitive analysis from Kija Creative.",
-  applicationName: "KIJA Growth Intelligence",
+  applicationName: PRODUCT_NAME,
 };
 
 export const viewport: Viewport = {
