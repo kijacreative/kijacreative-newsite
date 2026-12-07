@@ -9,6 +9,7 @@ import { GEO_RULES } from "@/engine/rules/geo";
 import { NO_AI_TESTS_REASON, clean, conditionKey, isRealProfileUrl, parsePrice } from "@/engine/rules/shared-b";
 import { compareSites } from "@/engine/scoring/compare";
 import { scoreSite, validateProfile, validateRegistry } from "@/engine/scoring/engine";
+import { ALL_RULES as FULL_REGISTRY } from "@/engine/rules";
 import type { RuleContext } from "@/engine/scoring/types";
 import { FIXTURE_NOW, labEv, makePage, pageEv } from "./fixtures/evidence";
 import {
@@ -1276,10 +1277,11 @@ describe("whole registry", () => {
     const cart = score.rules.find((r) => r.ruleId === "conversion.cart.add-to-cart-clarity");
     expect(cart?.status).toBe("not_applicable");
     expect(cart?.score).toBeNull();
-    expect(cart?.applicabilityReason).toMatch(/commerce/);
+    // The rule says "commerce" itself; the restaurant profile now also names it explicitly with its own reason.
+    expect(cart?.applicabilityReason).toMatch(/commerce|does not sell goods/);
   });
 
-  it("validates all thirteen profiles against all four rule sets", () => {
-    for (const p of Object.values(INDUSTRY_PROFILES)) expect(() => validateProfile(p, ALL_RULES), p.id).not.toThrow();
+  it("validates all thirteen profiles against the full registry, including their rule level tuning", () => {
+    for (const p of Object.values(INDUSTRY_PROFILES)) expect(() => validateProfile(p, FULL_REGISTRY), p.id).not.toThrow();
   });
 });
