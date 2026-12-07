@@ -338,6 +338,10 @@ export const auditJobs = pgTable(
     /** Salted hash only. Never the raw address. */
     requesterIpHash: text("requester_ip_hash"),
     cachedFromJobId: text("cached_from_job_id"),
+    /** sha256 of the visitor's scan token. The token is the visitor's only key to the result and is never stored. */
+    publicTokenHash: text("public_token_hash").unique(),
+    /** The report this job produced, once it has. */
+    resultReportId: text("result_report_id"),
     error: text("error"),
     createdAt: createdAt(),
     startedAt: tstz("started_at"),

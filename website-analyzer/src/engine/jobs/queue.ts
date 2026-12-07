@@ -31,6 +31,8 @@ export type EnqueueArgs = {
   idempotencyKey?: string;
   requesterIpHash?: string;
   cachedFromJobId?: string;
+  /** sha256 of the visitor's scan token (self-serve scans only). */
+  publicTokenHash?: string;
 };
 
 export async function enqueueJob(db: Db, a: EnqueueArgs, now: Date = new Date()): Promise<{ jobId: string; deduped: boolean }> {
@@ -60,6 +62,7 @@ export async function enqueueJob(db: Db, a: EnqueueArgs, now: Date = new Date())
       idempotencyKey: a.idempotencyKey,
       requesterIpHash: a.requesterIpHash,
       cachedFromJobId: a.cachedFromJobId,
+      publicTokenHash: a.publicTokenHash,
       createdAt: now,
     });
     if (a.plan.steps.length) {
@@ -222,4 +225,9 @@ export async function failExhaustedLeases(db: Db, now: Date = new Date()): Promi
   const jobs = [...new Set(rowsOf<{ job_id: string }>(res).map((r) => r.job_id))];
   for (const j of jobs) await settleJob(db, j, now);
   return jobs.length;
+}
+
+/** Writes a running step's progress in plain words, such as "Read 7 pages". Only a running step is touched. */
+export async function setStepMessage(db: Db, stepId: string, message: string): Promise<void> {
+  await eng(db).update(jobSteps).set({ message: message.slice(0, 240) }).where(and(eq(jobSteps.id, stepId), eq(jobSteps.status, "running")));
 }
