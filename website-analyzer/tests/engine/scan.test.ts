@@ -4,6 +4,7 @@ import type { Db } from "@/lib/db";
 import { eng } from "@/engine/db/util";
 import { auditJobs, auditSnapshots, jobSteps, rateLimits, settings, websites } from "@/engine/db/schema";
 import { enqueueJob } from "@/engine/jobs/queue";
+import { crawlFailureText } from "@/engine/scan/handlers";
 import { createScanWorker, drainQueue } from "@/engine/scan/runner";
 import { ensurePublicOrg } from "@/engine/scan/org";
 import { getScanStatus, LIMITS, loadScanReport, PUBLIC_SCAN_SWITCH, quickScanPlan, SCAN_TTL_DAYS, startQuickScan } from "@/engine/scan/service";
@@ -146,7 +147,9 @@ describe("a Quick Scan from address to report", () => {
     for (let i = 0; i < 3; i++) await drainQueue(worker(web(), () => at((i + 1) * 10 * 60_000)), { budgetMs: 10_000 });
     const status = await getScanStatus(db, started.token, at(HOUR));
     expect(status?.state).toBe("failed");
-    expect(status?.failure).toMatch(/could not read/i);
+    expect(status?.failure).toMatch(/could not find a website at that address/i);
+    // Technical resolver text stays out of what a visitor reads.
+    expect(status?.failure).not.toMatch(/ENOTFOUND|getaddrinfo/);
     expect(await loadScanReport(db, started.token, at(HOUR))).toBeNull();
   });
 
@@ -236,5 +239,26 @@ describe("the plan", () => {
     const [step] = await eng(db).select().from(jobSteps).where(eq(jobSteps.jobId, jobId));
     expect(step?.status).toBe("failed");
     expect(step?.message).toMatch(/No handler is registered for "mystery"/);
+  });
+});
+
+describe("what a visitor is told when a site cannot be read", () => {
+  it.each([
+    ["dns_error", /could not find a website/],
+    ["blocked_by_robots", /robots\.txt.*respect/],
+    ["blocked_by_site", /do not try to get around/],
+    ["blocked_by_policy", /not able to visit/],
+    ["timeout", /too long/],
+    ["too_many_redirects", /loop/],
+    ["network_error", /could not connect/],
+  ])("%s", (reason, expected) => {
+    const text = crawlFailureText({ reason, message: "ENOTFOUND getaddrinfo 10.0.0.1 internal detail" });
+    expect(text).toMatch(expected);
+    expect(text).not.toMatch(/ENOTFOUND|getaddrinfo|10\.0\.0\.1|internal detail/);
+  });
+
+  it("falls back to a general sentence for an unknown reason or none", () => {
+    expect(crawlFailureText({ reason: "something_new", message: "x" })).toMatch(/could not read any pages/);
+    expect(crawlFailureText(undefined)).toMatch(/could not read any pages/);
   });
 });

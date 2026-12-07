@@ -76,7 +76,19 @@ const FAIRNESS_NOTE =
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 /** Ends a fragment with exactly one full stop. */
 const sentence = (s: string) => `${s.replace(/[.\s]+$/, "")}.`;
-const clean = (s: string, max = 240) => s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+/**
+ * Tidies text for display and shortens it without leaving a half sentence: when it must be cut it
+ * stops at the last full sentence that fits, or at a word with an ellipsis, never mid-word.
+ */
+export const clean = (s: string, max = 240): string => {
+  const t = s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, max);
+  const stop = Math.max(head.lastIndexOf(". "), head.lastIndexOf("; "));
+  if (stop >= max * 0.4) return head.slice(0, stop + 1);
+  const space = head.lastIndexOf(" ");
+  return `${(space > 0 ? head.slice(0, space) : head).replace(/[,;:\s]+$/, "")}...`;
+};
 
 /* --------------------------------- categories --------------------------------- */
 
@@ -333,7 +345,7 @@ function limitationsOf(subject: SiteAnalysis, peers: PeerInput[]): string[] {
   const byReason = new Map<string, { weight: number; n: number }>();
   for (const r of s.rules) {
     if (r.status !== "unavailable" || !r.reason) continue;
-    const key = clean(r.reason, 160);
+    const key = clean(r.reason, 320);
     const cur = byReason.get(key) ?? { weight: 0, n: 0 };
     cur.weight += r.weight;
     cur.n += 1;

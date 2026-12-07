@@ -19,9 +19,29 @@ export type ScanDeps = {
   now?: () => Date;
 };
 
-/** What a visitor is told when the site cannot be read, in words that do not blame them. */
-function crawlFailureText(reason: string | undefined): string {
-  return reason ? `We could not read this website: ${reason}` : "We could not read any pages on this website.";
+/**
+ * What a visitor is told when the site cannot be read, in plain words that do not blame them.
+ * The technical detail stays in the engine's own records; the visitor gets the cause and what to do.
+ */
+export function crawlFailureText(failure: { reason: string; message: string } | undefined): string {
+  switch (failure?.reason) {
+    case "dns_error":
+      return "We could not find a website at that address. Check the spelling, or that the site is live.";
+    case "blocked_by_robots":
+      return "The site's robots.txt asks automated tools not to read it, and we respect that, so we did not analyse it.";
+    case "blocked_by_site":
+      return "The site refused our visit, for example with a bot check. We do not try to get around that, so we could not analyse it.";
+    case "blocked_by_policy":
+      return "That address points somewhere we are not able to visit.";
+    case "timeout":
+      return "The website took too long to respond.";
+    case "too_many_redirects":
+      return "The address sends visitors around in a loop, so we could not reach a page.";
+    case "network_error":
+      return "We could not connect to the website. It may be down, or its security certificate may not be valid.";
+    default:
+      return "We could not read any pages on this website.";
+  }
 }
 
 /**
@@ -57,7 +77,7 @@ export function scanSubjectHandler(d: ScanDeps): StepHandler {
     });
 
     if (subject.crawl.blocked || subject.crawl.pageCount === 0) {
-      return { status: "failed", retryable: false, message: crawlFailureText(subject.crawl.failure?.message) };
+      return { status: "failed", retryable: false, message: crawlFailureText(subject.crawl.failure) };
     }
 
     const now = clock();

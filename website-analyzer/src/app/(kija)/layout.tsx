@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { PRODUCT_NAME } from "@/engine/brand";
 import "@/styles/kija-tokens.css";
 import "./kija.css";
+import "./landing.css";
 
 // The same self-hosted League Gothic + Lato files as kijacreative.com, so no
 // third-party request sits on the critical path.

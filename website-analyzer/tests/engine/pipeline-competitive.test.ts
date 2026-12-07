@@ -124,3 +124,22 @@ describe("runCompetitive: subject plus peers, end to end, no network and no prov
     expect(web.hosts()).not.toContain("peer-two.test");
   });
 });
+
+describe("text shortened for the report never ends mid-sentence", () => {
+  it("keeps short text as it is, cuts long text at a sentence or a word, and never leaves a stub", async () => {
+    const { clean } = await import("@/engine/reports/build");
+    expect(clean("Short text.")).toBe("Short text.");
+    expect(clean("  spaced \n out\ttext ")).toBe("spaced out text");
+    const long = "First sentence is here and complete. Second sentence runs on for a good while and would be cut in the middle of a thought.";
+    expect(clean(long, 80)).toBe("First sentence is here and complete.");
+    const noStops = "one two three four five six seven eight nine ten eleven twelve";
+    const cut = clean(noStops, 30);
+    expect(cut.endsWith("...")).toBe(true);
+    expect(cut.length).toBeLessThanOrEqual(33);
+    expect(cut.replace("...", "")).toMatch(/\w$/);
+    expect(noStops.startsWith(cut.replace("...", ""))).toBe(true);
+    // The real CrUX reason is whole in the limitations list.
+    const crux = "No field data available for this site. The Chrome UX Report only covers sites with enough real visitor traffic, so low traffic sites often have none; this is normal and is not a failure.";
+    expect(clean(crux, 320)).toBe(crux);
+  });
+});

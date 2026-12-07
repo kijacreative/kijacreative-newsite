@@ -148,7 +148,7 @@ export async function getScanStatus(db: Db, token: unknown, now: Date): Promise<
     const failed = await e.select({ message: jobSteps.message }).from(jobSteps).where(and(eq(jobSteps.jobId, job.id), eq(jobSteps.status, "failed"))).limit(1);
     return { state: "failed", message: null, steps, cachedFrom, failure: failed[0]?.message ?? job.error ?? "The analysis could not be completed.", ...base };
   }
-  return { state: job.status === "running" || live ? "running" : "queued", message: live?.message ?? progress?.current ?? null, steps, cachedFrom, failure: null, ...base };
+  return { state: job.status === "running" || live ? "running" : "queued", message: live?.message ?? null, steps, cachedFrom, failure: null, ...base };
 }
 
 /** The visitor's report, or null when the token is unknown, expired, or the scan has not produced one. */
