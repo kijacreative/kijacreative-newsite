@@ -235,6 +235,10 @@ describe("severity", () => {
     expect(severityFor(0.5, "major")).toBe("high"); // 0.5
     expect(severityFor(0, "major")).toBe("critical");
     expect(severityFor(0, "minor")).toBe("high"); // 0.6
+    // Critical is for a major-impact rule that almost entirely fails, never a moderate one.
+    expect(severityFor(0, "moderate")).toBe("high"); // 0.85
+    expect(severityFor(0.1, "major")).toBe("critical"); // 0.9
+    expect(severityFor(0.2, "major")).toBe("high"); // 0.8
   });
 });
 

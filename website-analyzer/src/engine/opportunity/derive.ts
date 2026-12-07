@@ -28,6 +28,8 @@ export type Opportunity = OpportunityPoint & {
   effort: Effort;
   pointsAtStake: number;
   worst: RuleResult;
+  /** A plain sentence about how like-for-like peers do on this check. Null when no peer was compared. */
+  peerNote: string | null;
 };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -69,6 +71,7 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
     // Differentiation: open space (peers weak too) and catch-up (peers ahead), from like-for-like rows only.
     let differentiation = 0.5;
     let diffBasis = "No peer comparison was available for this check, so differentiation is neutral.";
+    let peerNote: string | null = null;
     const rows = rules.map((r) => rowByRule.get(r.ruleId)).filter((r): r is NonNullable<typeof r> => !!r);
     if (rows.length) {
       const peerScores: number[] = [];
@@ -85,6 +88,7 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
       // stands out) and catch-up (a peer is clearly ahead, so closing the gap removes a visible disadvantage).
       differentiation = clamp01(Math.max(1 - meanPeer, bestPeer - subjectScore));
       diffBasis = `Peers average ${Math.round(meanPeer * 100)}% on this check and the best peer reaches ${Math.round(bestPeer * 100)}% against ${Math.round(subjectScore * 100)}% here.`;
+      peerNote = diffBasis;
     }
 
     // Relevance to this kind of business: the category's weight in the industry profile and any rule emphasis.
@@ -108,6 +112,7 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
       effort,
       pointsAtStake: round2(pointsAtStake),
       worst,
+      peerNote,
     });
   }
   return out.sort((a, b) => b.priority - a.priority || (a.key < b.key ? -1 : 1));
@@ -188,7 +193,10 @@ export function buildRoadmap(input: DeriveInput, opps: Opportunity[]): Roadmap {
       }
     }
     const pkg = input.packages.find((p) => p.active && (p.addresses.ruleIds.some((id) => o.ruleIds.includes(id)) || p.addresses.categories.includes(o.category)));
-    const conf = (w.confidence ?? 0) * input.score.coverage;
+    // How sure we are of this one measurement. Overall coverage describes the score, not a single finding,
+    // so it is not multiplied in: "0 of 10 product pages show a review widget" is not doubtful because
+    // speed could not be measured elsewhere.
+    const conf = w.confidence ?? 0;
     return {
       bucket: bucketFor(o),
       rec: {

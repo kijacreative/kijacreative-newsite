@@ -63,12 +63,15 @@ export function validateProfile(profile: IndustryProfile, rules: RuleDef[]): voi
 
 const IMPACT_FACTOR: Record<Impact, number> = { minor: 0.6, moderate: 0.85, major: 1 };
 
-/** Severity from how far short the rule fell and how much the rule matters. */
+/**
+ * Severity from how far short the rule fell and how much the rule matters. "Critical" is reserved for
+ * a major-impact rule that almost entirely fails: a moderate rule at zero is "high", not critical.
+ */
 export function severityFor(score: number, impact: Impact): Severity {
   const gap = 1 - score;
   if (gap < 0.15) return "info";
   const s = gap * IMPACT_FACTOR[impact];
-  if (s >= 0.8) return "critical";
+  if (s >= 0.9) return "critical";
   if (s >= 0.5) return "high";
   if (s >= 0.3) return "medium";
   return "low";

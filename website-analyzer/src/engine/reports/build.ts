@@ -74,6 +74,8 @@ const FAIRNESS_NOTE =
   "Only checks that could be measured on every site, under matching conditions, are compared. A check that could not be measured for one site is left out for all of them, so no site is penalised for missing data.";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
+/** Ends a fragment with exactly one full stop. */
+const sentence = (s: string) => `${s.replace(/[.\s]+$/, "")}.`;
 const clean = (s: string, max = 240) => s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 /* --------------------------------- categories --------------------------------- */
@@ -89,7 +91,8 @@ function readingFor(c: CategoryScore, rules: RuleResult[]): string {
   const gap = [...scored].sort((a, b) => (1 - (b.score ?? 1)) * b.weight - (1 - (a.score ?? 1)) * a.weight)[0];
   const head = `${passing} of ${scored.length} measured checks pass.`;
   if (!gap || (gap.score ?? 1) >= 0.85) return `${head} Nothing measured falls short.`;
-  return `${head} Biggest gap: ${gap.title}${gap.measuredLabel ? ` (${clean(gap.measuredLabel, 140)})` : ""}.`;
+  // A check title states what a good site does, so the result follows it as its own sentence.
+  return `${head} Weakest check: ${gap.title}.${gap.measuredLabel ? ` ${sentence(clean(gap.measuredLabel, 160))}` : ""}`;
 }
 
 function scoreView(a: SiteAnalysis): ScoreView {
@@ -360,10 +363,14 @@ function headlineOf(subject: SiteAnalysis, view: ScoreView, cmp: Comparison | un
     summaryParts.push(`It was compared with ${peerCount} comparable ${industry.toLowerCase()} brand${peerCount === 1 ? "" : "s"} on ${cmp.sharedRuleCount} shared checks: it leads on ${cmp.summary.subjectLeads}, trails on ${cmp.summary.subjectTrails} and ties on ${cmp.summary.ties}.${strongest ? ` The strongest comparable is ${strongest.label}.` : ""}`);
   }
   const strengths: string[] = [];
-  for (const c of measured.filter((x) => (x.score ?? 0) >= 70).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 2)) strengths.push(`${c.label} is solid at ${c.score} out of 100.`);
+  for (const c of measured.filter((x) => (x.score ?? 0) >= 70).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 2)) strengths.push(`${c.label} is solid at ${Math.round(c.score ?? 0)} out of 100.`);
   const wins = s.rules.filter((r) => r.status === "scored" && (r.score ?? 0) >= 0.95 && r.measuredLabel).sort((a, b) => b.weight - a.weight).slice(0, 3);
-  for (const r of wins) strengths.push(`${r.title}: ${clean(r.measuredLabel ?? "", 150)}`);
-  const opportunities = opps.slice(0, 4).map((o) => `${o.title}. ${o.basis}`);
+  for (const r of wins) strengths.push(`${r.title}: ${sentence(clean(r.measuredLabel ?? "", 150))}`);
+  // Check title, then what was found, then how peers do (only if peers were compared), then the effort.
+  const opportunities = opps.slice(0, 4).map((o) => {
+    const found = o.worst.measuredLabel ? `${o.title}: ${sentence(clean(o.worst.measuredLabel, 170))}` : sentence(o.title);
+    return [found, o.peerNote, `Effort: ${o.effort}.`].filter(Boolean).join(" ");
+  });
   return {
     title: s.overall !== null ? `${subject.label}: ${s.band?.label.toLowerCase()}` : `${subject.label}: what we could measure, and what we could not`,
     summary: summaryParts.join(" "),
@@ -417,7 +424,21 @@ export function buildReport(input: BuildReportInput): ReportDocument {
   const roadmap = buildRoadmap(deriveInput, opps);
 
   const view = scoreView(subject);
-  const roadmapView = roadmap.buckets.filter((b) => b.items.length).map((b) => ({ bucket: b.bucket, label: b.label, description: b.description, items: b.items.map((i) => ({ id: newId("recommendation"), ...i })) }));
+  // Each recommendation cites the evidence records themselves (what page, what was read), once each.
+  const refById = new Map(subject.evidence.map((e) => [e.id, evidenceRef(e)] as const));
+  const evidenceLines = (items: Array<{ evidenceId: string; excerpt: string }>) => {
+    const seen = new Set<string>();
+    const out: Array<{ evidenceId: string; excerpt: string }> = [];
+    for (const e of items) {
+      const ref = refById.get(e.evidenceId);
+      const excerpt = ref ? sentence(`${ref.label}${ref.excerpt ? `: ${ref.excerpt}` : ""}`) : e.excerpt;
+      if (!excerpt || seen.has(excerpt)) continue;
+      seen.add(excerpt);
+      out.push({ evidenceId: e.evidenceId, excerpt });
+    }
+    return out;
+  };
+  const roadmapView = roadmap.buckets.filter((b) => b.items.length).map((b) => ({ bucket: b.bucket, label: b.label, description: b.description, items: b.items.map((i) => ({ id: newId("recommendation"), ...i, evidence: evidenceLines(i.evidence) })) }));
 
   const findings = findingsOf(subject);
   const wanted = new Set<string>([...findings.flatMap((f) => f.evidenceIds), ...roadmapView.flatMap((b) => b.items.flatMap((i) => i.evidence.map((e) => e.evidenceId)))]);

@@ -1,0 +1,127 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeAll, describe, expect, it } from "vitest";
+import { ReportView } from "@/components/report/ReportView";
+import type { ReportDocument } from "@/engine/reports/types";
+import { toPublic } from "@/engine/reports/types";
+import { cand, fakeWeb, run, shop } from "../engine/fixtures/fake-web";
+
+let doc: ReportDocument;
+
+beforeAll(async () => {
+  const web = fakeWeb({
+    "subject.test": shop({ brand: "Subject Shop", noindexProducts: true }),
+    "peer-one.test": shop({ brand: "Peer One", withAbout: true, withTrust: true }),
+    "peer-two.test": shop({ brand: "Peer Two", withAbout: true }),
+  });
+  const { result } = await run(web, [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")]);
+  doc = result.report;
+});
+
+const render = (d: ReportDocument, props: { expandAll?: boolean } = {}) => renderToStaticMarkup(createElement(ReportView, { doc: d, ...props }));
+const clone = (d: ReportDocument): ReportDocument => JSON.parse(JSON.stringify(d)) as ReportDocument;
+
+describe("ReportView", () => {
+  it("renders the subject, the comparison and the roadmap from a real pipeline result", () => {
+    expect(doc.comparison).toBeDefined();
+    const html = render(doc);
+    expect(html).toContain("Subject Shop");
+    expect(html).toContain('id="position"');
+    expect(html).toContain('id="peers"');
+    expect(html).toContain('id="method"');
+    expect(html).toContain("Peer One");
+  });
+
+  it("ships no script, so the report reads the same without JavaScript", () => {
+    const html = render(doc);
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/\son[a-z]+=/i);
+  });
+
+  it("never renders the internal sales section, with or without toPublic", () => {
+    expect(doc.internal?.talkingPoints.length).toBeGreaterThan(0);
+    const html = render(doc);
+    for (const text of [...(doc.internal?.talkingPoints ?? []), ...(doc.internal?.discoveryQuestions ?? [])]) expect(html).not.toContain(text.replace(/&/g, "&amp;").replace(/'/g, "&#x27;"));
+    expect(html).not.toMatch(/discovery question|talking point/i);
+    expect(render(toPublic(doc))).toBe(html);
+  });
+
+  it("shows no price or discount anywhere in the public service descriptions", () => {
+    expect(render(doc)).not.toMatch(/\$\s?\d|\bdiscount\b|\bper month\b/i);
+  });
+
+  it("escapes third-party text and refuses non-web links", () => {
+    const d = clone(doc);
+    d.competitors[0]!.name = `<img src=x onerror=alert(1)>`;
+    d.competitors[0]!.url = "javascript:alert(1)";
+    d.evidence.push({ id: "evd_x", kind: "page", label: "<b>bold</b>", url: "javascript:alert(2)", mode: "live", provider: "test", collectedAt: doc.generatedAt, excerpt: "<script>alert(3)</script>" });
+    const html = render(d);
+    expect(html).not.toContain("<img src=x");
+    expect(html).toContain("&lt;img src=x");
+    expect(html).not.toMatch(/href="javascript:/i);
+    expect(html).not.toContain("<script>alert");
+  });
+
+  it("withholds the hero number when the overall score is null, and never prints a zero for it", () => {
+    const d = clone(doc);
+    d.score.overall = null;
+    d.score.band = null;
+    d.score.suppressedReason = "Only 44% of the weighted checks could be measured (minimum 60%), so no overall score is shown";
+    const html = render(d);
+    expect(html).toContain("Overall score withheld");
+    expect(html).not.toContain("rp-hero__num");
+    expect(html).toContain("Only 44% of the weighted checks could be measured");
+  });
+
+  it("shows 'Not measured' for a category with no score and n/m for an unmeasured heatmap cell", () => {
+    const d = clone(doc);
+    d.score.categories[0]!.score = null;
+    d.score.categories[0]!.suppressedReason = "Only 9% of applicable checks could be measured, so no score is shown";
+    const cmp = d.comparison!;
+    cmp.heatmap.cells[0]![1] = { score: null, label: null };
+    const html = render(d);
+    expect(html).toContain("Not measured");
+    expect(html).toContain("n/m");
+    expect(html).not.toMatch(/rp-cats__score">0</);
+  });
+
+  it("shows a persistent banner when any data is not live", () => {
+    const d = clone(doc);
+    d.isLive = false;
+    expect(render(d)).toContain("Demonstration data");
+    expect(render(doc)).not.toContain("Demonstration data");
+  });
+
+  it("gives every chart a table twin, and opens them all for print", () => {
+    const html = render(doc);
+    expect((html.match(/View as a table/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(html).not.toMatch(/<details class="rp-twin" open/);
+    expect(render(doc, { expandAll: true })).toMatch(/<details class="rp-twin" open/);
+  });
+
+  it("keeps the page short: three full roadmap cards per group, the rest folded", () => {
+    const d = clone(doc);
+    const bucket = d.roadmap![0]!;
+    const base = bucket.items[0]!;
+    bucket.items = Array.from({ length: 6 }, (_, i) => ({ ...base, id: `rec_${i}`, title: `Item ${i}` }));
+    const html = render(d);
+    expect((html.match(/class="rp-rec"/g) ?? []).length).toBeGreaterThanOrEqual(6); // 3 full + 3 inside folds
+    expect(html).toContain("3 more in this group");
+    expect((html.match(/rp-fold"/g) ?? []).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("tells the reader how peers were chosen, and who chose them", () => {
+    const html = render(doc);
+    expect(html).toContain("Chosen by an analyst");
+    expect(html).toContain("Each was checked by an analyst");
+    const d = clone(doc);
+    d.competitors[0]!.origin = "auto";
+    expect(render(d)).toContain("Found automatically");
+    expect(render(d)).not.toContain("Each was checked by an analyst");
+  });
+
+  it("states each finding as a criterion with its result, not as a claim", () => {
+    const html = render(doc);
+    expect(html).toMatch(/Result:<\/span>/);
+  });
+});
