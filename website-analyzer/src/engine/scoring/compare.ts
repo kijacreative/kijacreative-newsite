@@ -1,0 +1,203 @@
+import { bandFor } from "./engine";
+import { CATEGORY_IDS, type CategoryId, type GroupId, type IndustryProfile, type RuleResult, type ScoreBand, type SiteScore } from "./types";
+import { METHODOLOGY } from "./methodology";
+
+/**
+ * Like-for-like comparison. Two sites are only compared on checks that BOTH
+ * (all) have measured under matching test conditions, with the subject's
+ * weights applied to everyone. A peer we could not measure well enough
+ * (for example a store behind bot protection) is listed as not comparable
+ * rather than being scored on whatever happened to load.
+ */
+
+export type CompareSite = { key: string; label: string; role: "subject" | "peer"; score: SiteScore };
+
+export type CompareOptions = {
+  /** The subject's industry profile; its weights are applied to every site. */
+  profile: IndustryProfile;
+  /** A peer must share at least this fraction of the subject's measured checks. */
+  minSharedRatio?: number;
+  /** And at least this many checks in absolute terms. */
+  minSharedRules?: number;
+  /** Scores within this distance are treated as a tie (0..1). */
+  tieEpsilon?: number;
+};
+
+export type ComparisonCell = { score: number; measuredLabel: string; confidence: number; severity: RuleResult["severity"] };
+
+export type ComparisonRow = {
+  comparabilityKey: string;
+  ruleId: string;
+  title: string;
+  category: CategoryId;
+  group: GroupId;
+  weight: number;
+  conditions: string;
+  cells: Record<string, ComparisonCell>;
+  leaderKeys: string[];
+  /** Subject score minus the best peer score. Positive: the subject leads. */
+  subjectDelta: number;
+  subjectOutcome: "leads" | "trails" | "ties";
+  subjectRank: number;
+};
+
+export type ComparedSite = {
+  key: string;
+  label: string;
+  role: "subject" | "peer";
+  included: boolean;
+  exclusionReason: string | null;
+  sharedRules: number;
+  overall: number | null;
+  band: ScoreBand | null;
+  categories: Record<CategoryId, number | null>;
+  /** The site's own full score, for reference. Not comparable across sites with different coverage. */
+  ownOverall: number | null;
+  rank: number | null;
+};
+
+export type ExcludedCheck = { comparabilityKey: string; title: string; reason: "not_scored_for_all" | "condition_mismatch"; siteKeys: string[] };
+
+export type Comparison = {
+  methodologyVersion: string;
+  profileId: string;
+  sites: ComparedSite[];
+  rows: ComparisonRow[];
+  excluded: ExcludedCheck[];
+  sharedRuleCount: number;
+  subjectRuleCount: number;
+  strongestPeerKey: string | null;
+  summary: { subjectLeads: number; subjectTrails: number; ties: number };
+};
+
+const key = (r: RuleResult) => r.comparabilityKey;
+
+export function compareSites(sites: CompareSite[], opts: CompareOptions): Comparison {
+  const subject = sites.find((s) => s.role === "subject");
+  if (!subject) throw new Error("compareSites needs exactly one subject");
+  const minRatio = opts.minSharedRatio ?? 0.6;
+  const minRules = opts.minSharedRules ?? 8;
+  const eps = opts.tieEpsilon ?? 0.05;
+
+  const scoredMap = (s: CompareSite) => new Map(s.score.rules.filter((r) => r.status === "scored").map((r) => [key(r), r] as const));
+  const maps = new Map(sites.map((s) => [s.key, scoredMap(s)] as const));
+  const subjectMap = maps.get(subject.key)!;
+
+  // 1. Is each peer comparable at all?
+  const notComparable = new Map<string, string>();
+  for (const s of sites) {
+    if (s.role === "subject") continue;
+    const m = maps.get(s.key)!;
+    let shared = 0;
+    for (const [k, r] of subjectMap) {
+      const p = m.get(k);
+      if (p && p.conditions === r.conditions) shared++;
+    }
+    const ratio = subjectMap.size ? shared / subjectMap.size : 0;
+    if (shared < minRules || ratio < minRatio) {
+      notComparable.set(s.key, `Only ${shared} of ${subjectMap.size} checks could be measured on both sites under matching conditions, so a fair comparison is not possible.`);
+    }
+  }
+  const included = sites.filter((s) => !notComparable.has(s.key));
+
+  // 2. Shared checks across all included sites, with matching conditions.
+  const sharedKeys: string[] = [];
+  const excluded: ExcludedCheck[] = [];
+  for (const [k, r] of subjectMap) {
+    const missing = included.filter((s) => !maps.get(s.key)!.has(k)).map((s) => s.key);
+    if (missing.length) {
+      excluded.push({ comparabilityKey: k, title: r.title, reason: "not_scored_for_all", siteKeys: missing });
+      continue;
+    }
+    const mismatched = included.filter((s) => maps.get(s.key)!.get(k)!.conditions !== r.conditions).map((s) => s.key);
+    if (mismatched.length) {
+      excluded.push({ comparabilityKey: k, title: r.title, reason: "condition_mismatch", siteKeys: mismatched });
+      continue;
+    }
+    sharedKeys.push(k);
+  }
+  sharedKeys.sort((a, b) => {
+    const ra = subjectMap.get(a)!;
+    const rb = subjectMap.get(b)!;
+    return CATEGORY_IDS.indexOf(ra.category) - CATEGORY_IDS.indexOf(rb.category) || (ra.ruleId < rb.ruleId ? -1 : 1);
+  });
+
+  // 3. Rows.
+  const rows: ComparisonRow[] = sharedKeys.map((k) => {
+    const sr = subjectMap.get(k)!;
+    const cells: Record<string, ComparisonCell> = {};
+    for (const s of included) {
+      const r = maps.get(s.key)!.get(k)!;
+      cells[s.key] = { score: r.score as number, measuredLabel: r.measuredLabel ?? "", confidence: r.confidence ?? 0, severity: r.severity };
+    }
+    const best = Math.max(...Object.values(cells).map((c) => c.score));
+    const leaderKeys = Object.entries(cells).filter(([, c]) => best - c.score <= eps).map(([sk]) => sk);
+    const bestPeer = Math.max(...Object.entries(cells).filter(([sk]) => sk !== subject.key).map(([, c]) => c.score), -Infinity);
+    const subjectScore = cells[subject.key].score;
+    const delta = Number.isFinite(bestPeer) ? subjectScore - bestPeer : 0;
+    const rank = 1 + Object.entries(cells).filter(([sk, c]) => sk !== subject.key && c.score - subjectScore > eps).length;
+    return {
+      comparabilityKey: k,
+      ruleId: sr.ruleId,
+      title: sr.title,
+      category: sr.category,
+      group: sr.group,
+      weight: sr.weight,
+      conditions: sr.conditions,
+      cells,
+      leaderKeys,
+      subjectDelta: delta,
+      subjectOutcome: delta > eps ? "leads" : delta < -eps ? "trails" : "ties",
+      subjectRank: rank,
+    };
+  });
+
+  // 4. Like-for-like category and overall scores, same weights for everyone.
+  const catScore = (siteKey: string, cat: CategoryId): number | null => {
+    const rs = rows.filter((r) => r.category === cat);
+    const w = rs.reduce((s, r) => s + r.weight, 0);
+    if (!w) return null;
+    return Math.round((100 * rs.reduce((s, r) => s + r.weight * r.cells[siteKey].score, 0)) / w * 10) / 10;
+  };
+  const comparedSites: ComparedSite[] = sites.map((s) => {
+    const inc = !notComparable.has(s.key);
+    const categories = Object.fromEntries(CATEGORY_IDS.map((c) => [c, inc ? catScore(s.key, c) : null])) as Record<CategoryId, number | null>;
+    const present = CATEGORY_IDS.filter((c) => categories[c] !== null);
+    const w = present.reduce((sum, c) => sum + opts.profile.categoryWeights[c], 0);
+    const overall = inc && w > 0 ? Math.round(present.reduce((sum, c) => sum + opts.profile.categoryWeights[c] * (categories[c] as number), 0) / w) : null;
+    return {
+      key: s.key,
+      label: s.label,
+      role: s.role,
+      included: inc,
+      exclusionReason: notComparable.get(s.key) ?? null,
+      sharedRules: inc ? sharedKeys.length : 0,
+      overall,
+      band: overall === null ? null : bandFor(overall, METHODOLOGY),
+      categories,
+      ownOverall: s.score.overall,
+      rank: null,
+    };
+  });
+  const ranked = comparedSites.filter((c) => c.overall !== null).sort((a, b) => (b.overall as number) - (a.overall as number));
+  ranked.forEach((c, i) => {
+    c.rank = i > 0 && c.overall === ranked[i - 1].overall ? ranked[i - 1].rank : i + 1;
+  });
+  const strongestPeer = ranked.find((c) => c.role === "peer");
+
+  return {
+    methodologyVersion: subject.score.methodologyVersion,
+    profileId: opts.profile.id,
+    sites: comparedSites,
+    rows,
+    excluded,
+    sharedRuleCount: sharedKeys.length,
+    subjectRuleCount: subjectMap.size,
+    strongestPeerKey: strongestPeer?.key ?? null,
+    summary: {
+      subjectLeads: rows.filter((r) => r.subjectOutcome === "leads").length,
+      subjectTrails: rows.filter((r) => r.subjectOutcome === "trails").length,
+      ties: rows.filter((r) => r.subjectOutcome === "ties").length,
+    },
+  };
+}
