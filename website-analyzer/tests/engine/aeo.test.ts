@@ -5,7 +5,7 @@ import { generateQuestions } from "@/engine/aeo/questions";
 import { extractSections, pageTextFrom } from "@/engine/aeo/sections";
 import { assessAgainstPeers, assessAll, assessQuestion, coverage, toEvidencePayload } from "@/engine/aeo/assess";
 
-const page = (body: string, url = "https://shop.test/") => `<html><head><title>t</title></head><body><nav><a href="/">Home</a><h2>Menu nav heading</h2></nav><main>${body}</main><footer><h3>Footer heading</h3>Footer text here</footer></body></html>`;
+const page = (body: string) => `<html><head><title>t</title></head><body><nav><a href="/">Home</a><h2>Menu nav heading</h2></nav><main>${body}</main><footer><h3>Footer heading</h3>Footer text here</footer></body></html>`;
 const pt = (body: string, pageType = "faq", url = "https://shop.test/faq") => pageTextFrom(url, pageType, page(body));
 const ctx = { industry: "ecommerce_apparel" as IndustryId, brand: "Punchy Cowboy", offer: "western graphic tees" };
 

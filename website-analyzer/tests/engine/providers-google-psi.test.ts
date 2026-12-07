@@ -169,7 +169,8 @@ describe("PSI field data selection", () => {
   const call = (body: Record<string, unknown>, device: "mobile" | "desktop" = "mobile") => mapPsiField(body, device, NOW);
 
   it("falls back to origin data when URL-level data is absent", () => {
-    const { loadingExperience: _drop, ...rest } = envelope;
+    const rest: Partial<typeof envelope> = { ...envelope };
+    delete rest.loadingExperience;
     const field = call(rest);
     expect(field).toMatchObject({ scope: "origin", target: "https://example.test", formFactor: "PHONE" });
     expect(field?.metrics.lcp.p75).toBe(3400);
@@ -189,7 +190,8 @@ describe("PSI field data selection", () => {
   });
 
   it("gives a null verdict when a Core Web Vital is missing and false when one is poor", () => {
-    const { INTERACTION_TO_NEXT_PAINT: _inp, ...withoutInp } = envelope.loadingExperience.metrics;
+    const withoutInp: Partial<typeof envelope.loadingExperience.metrics> = { ...envelope.loadingExperience.metrics };
+    delete withoutInp.INTERACTION_TO_NEXT_PAINT;
     expect(call({ loadingExperience: { ...envelope.loadingExperience, metrics: withoutInp } })?.passesCoreWebVitals).toBeNull();
     const poorLcp = { ...envelope.loadingExperience.metrics, LARGEST_CONTENTFUL_PAINT_MS: { ...envelope.loadingExperience.metrics.LARGEST_CONTENTFUL_PAINT_MS, percentile: 4300, category: "SLOW" } };
     const field = call({ loadingExperience: { ...envelope.loadingExperience, metrics: poorLcp } });

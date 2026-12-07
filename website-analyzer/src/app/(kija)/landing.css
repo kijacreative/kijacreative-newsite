@@ -88,3 +88,8 @@
 
 @media (prefers-reduced-motion: reduce) { .gi-btn { transition: none; } }
 @media (forced-colors: active) { .gi-btn, .gi-card { border: 1px solid CanvasText; } }
+
+/* -------------------------------- embed -------------------------------- */
+html:has(.gi-embed) .gi-body { background: transparent; }
+.gi-embed { padding: var(--k-s2) 2px var(--k-s4); }
+.gi-embed .gi-scan { max-width: none; }
