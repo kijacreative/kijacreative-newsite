@@ -629,7 +629,7 @@ describe("GEO", () => {
 
   describe("conditions", () => {
     const rule = byId("geo.visibility.mention-rate");
-    const conditionsFor = (over: Parameters<typeof aiAnswer>[0]) => scoredOf(rule, ctxOf(prompts(3, "discovery", () => over))).conditions;
+    const conditionsFor = (over: NonNullable<Parameters<typeof aiAnswer>[0]>) => scoredOf(rule, ctxOf(prompts(3, "discovery", () => over))).conditions;
 
     it("records platform, mode and geo in a readable string", () => {
       expect(conditionsFor({})).toBe("ai|chatgpt|api_simulated|US");
@@ -680,7 +680,7 @@ describe("GEO", () => {
 
   describe("confidence by observation mode", () => {
     const rule = byId("geo.visibility.mention-rate");
-    const confidenceFor = (mode: Parameters<typeof aiAnswer>[0]) => scoredOf(rule, ctxOf(prompts(4, "discovery", () => mode))).confidence;
+    const confidenceFor = (mode: NonNullable<Parameters<typeof aiAnswer>[0]>) => scoredOf(rule, ctxOf(prompts(4, "discovery", () => mode))).confidence;
     it("is 0.7 for API simulation, 0.9 for consumer observed, 0.6 for analyst research and manual import", () => {
       expect(confidenceFor({ mode: "api_simulated" })).toBeCloseTo(0.7, 10);
       expect(confidenceFor({ mode: "consumer_observed" })).toBeCloseTo(0.9, 10);

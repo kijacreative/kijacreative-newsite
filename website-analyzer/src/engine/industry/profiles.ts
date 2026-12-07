@@ -4,13 +4,13 @@
  * the way customers find and choose that kind of business justifies it. Every weight
  * is a whole number from 5 to 30 and each profile sums to exactly 100.
  *
- * Rule-level multipliers and disabled rules are intentionally empty for now. Rule
- * applicability already handles industry differences, and the registry owner fills
- * these in once all rule sets are assembled.
+ * Rule-level multipliers and disabled rules live in tuning.ts, each with a stated reason,
+ * and are validated against the assembled rule registry in rules/index.ts.
  */
 import type { IndustryId } from "../core/evidence-kinds";
 import { BASE_WEIGHTS } from "../scoring/methodology";
 import type { CategoryId, IndustryProfile } from "../scoring/types";
+import { applyTuning } from "./tuning";
 
 const VERSION = "1.0.0";
 
@@ -22,7 +22,7 @@ function profile(id: IndustryId, label: string, w: Weights, rationale: string): 
   return { id, label, version: VERSION, categoryWeights: weights(w), ruleWeightMultipliers: {}, disabledRules: {}, rationale };
 }
 
-export const INDUSTRY_PROFILES: Record<IndustryId, IndustryProfile> = {
+const BASE_PROFILES: Record<IndustryId, IndustryProfile> = {
   general: {
     id: "general",
     label: "General business",
@@ -105,6 +105,9 @@ export const INDUSTRY_PROFILES: Record<IndustryId, IndustryProfile> = {
     "Business buyers research with detailed questions and rely on proof, so answer readiness rises to 14, AI discovery rises to 12 and authority rises to 16. Design and conversion carry less because a long sales process, not a checkout, closes the deal, and search visibility is slightly below the base.",
   ),
 };
+
+/** Base weights plus the reasoned rule-level tuning in tuning.ts. */
+export const INDUSTRY_PROFILES: Record<IndustryId, IndustryProfile> = Object.fromEntries(Object.entries(BASE_PROFILES).map(([k, v]) => [k, applyTuning(v)])) as Record<IndustryId, IndustryProfile>;
 
 const HAS = Object.prototype.hasOwnProperty;
 

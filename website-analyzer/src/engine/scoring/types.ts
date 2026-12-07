@@ -122,6 +122,8 @@ export type IndustryProfile = {
   ruleWeightMultipliers?: Record<string, number>;
   /** Rules that do not apply to this industry: reported as not applicable, never as zero. */
   disabledRules?: Record<string, string>;
+  /** Why a rule is up- or down-weighted for this industry. Published on the methodology page. */
+  ruleNotes?: Record<string, string>;
   /** Plain-language reason for the weighting, published on the methodology page. */
   rationale: string;
 };

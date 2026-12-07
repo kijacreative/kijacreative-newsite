@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { IndustryId } from "@/engine/core/evidence-kinds";
 import { INDUSTRY_IDS, INDUSTRY_PROFILES, profileFor } from "@/engine/industry/profiles";
-import { AEO_RULES } from "@/engine/rules/aeo";
-import { CONVERSION_RULES } from "@/engine/rules/conversion";
-import { DESIGN_RULES } from "@/engine/rules/design";
-import { GEO_RULES } from "@/engine/rules/geo";
+import { ALL_RULES } from "@/engine/rules";
 import { validateProfile } from "@/engine/scoring/engine";
 import { BASE_WEIGHTS } from "@/engine/scoring/methodology";
 import { CATEGORY_IDS } from "@/engine/scoring/types";
@@ -25,7 +22,7 @@ const EXPECTED: IndustryId[] = [
   "b2b",
   "general",
 ];
-const RULES = [...AEO_RULES, ...GEO_RULES, ...DESIGN_RULES, ...CONVERSION_RULES];
+const RULES = ALL_RULES;
 const profiles = Object.values(INDUSTRY_PROFILES);
 
 describe("industry profiles", () => {
@@ -56,12 +53,26 @@ describe("industry profiles", () => {
     for (const s of collectStrings(p)) expect(DASH_PATTERN.test(s), `${p.id}: ${s.slice(0, 60)}`).toBe(false);
   });
 
-  it.each(profiles)("$id: leaves rule multipliers and disabled rules empty for the lead to fill in", (p) => {
-    expect(p.ruleWeightMultipliers ?? {}).toEqual({});
-    expect(p.disabledRules ?? {}).toEqual({});
+  it.each(profiles)("$id: every rule adjustment names a reason and no rule is both disabled and re-weighted", (p) => {
+    for (const id of Object.keys(p.ruleWeightMultipliers ?? {})) {
+      expect(p.ruleNotes?.[id], `${p.id} ${id}`).toBeTruthy();
+      expect(p.disabledRules?.[id], `${p.id} ${id}`).toBeUndefined();
+      const m = (p.ruleWeightMultipliers ?? {})[id];
+      expect(m, `${p.id} ${id}`).toBeGreaterThanOrEqual(0.5);
+      expect(m, `${p.id} ${id}`).toBeLessThanOrEqual(2);
+    }
+    for (const [id, why] of Object.entries(p.disabledRules ?? {})) expect(why.trim().length, `${p.id} ${id}`).toBeGreaterThan(15);
   });
 
-  it.each(profiles)("$id: validates against all four rule sets", (p) => {
+  it("general carries no rule adjustments and service industries switch off online store checks", () => {
+    const byId = Object.fromEntries(profiles.map((p) => [p.id, p]));
+    expect(byId.general.ruleWeightMultipliers).toEqual({});
+    expect(byId.general.disabledRules).toEqual({});
+    for (const id of ["professional_services", "home_services", "medical_dental", "nonprofit", "b2b", "manufacturing"]) expect(byId[id].disabledRules, id).toHaveProperty("conversion.cart.add-to-cart-clarity");
+    for (const id of ["ecommerce_apparel", "retail"]) expect(byId[id]?.disabledRules ?? {}, id).not.toHaveProperty("conversion.cart.add-to-cart-clarity");
+  });
+
+  it.each(profiles)("$id: validates against the full rule registry", (p) => {
     expect(() => validateProfile(p, RULES)).not.toThrow();
   });
 

@@ -23,7 +23,9 @@ export type ProviderHttpResponse = { status: number; ok: boolean; headers: Recor
 
 export function redactSecrets(message: string, secrets: string[] = []): string {
   let out = message.replace(/([?&](?:key|api_key|apikey|token|access_token)=)[^&\s"']+/gi, "$1[redacted]");
-  out = out.replace(/(authorization|x-api-key|api-key)(["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1$2[redacted]");
+  // "Authorization: Bearer abc" and "Authorization: Basic abc": drop the scheme word and the credential together.
+  out = out.replace(/(authorization|x-api-key|api-key)(["']?\s*[:=]\s*["']?)(?:(?:bearer|basic|token)\s+)?[^\s"',}]+/gi, "$1$2[redacted]");
+  out = out.replace(/\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [redacted]");
   for (const s of secrets) if (s && s.length >= 4) out = out.split(s).join("[redacted]");
   return out;
 }

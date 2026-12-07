@@ -31,7 +31,7 @@ describe("classifyIndustry", () => {
     expect(classify(pages).industry).toBe("retail");
   });
 
-  it.each([
+  it.each<[string, Parameters<typeof home>[0], string]>([
     ["restaurant", { title: "Casa Verde | Mexican Restaurant", h1s: ["Reservations and Menu"], metaDescription: "Brunch, happy hour and catering" }, "restaurants_hospitality"],
     ["plumber", { title: "Reliable Plumbing | Free Estimates", h1s: ["Licensed and insured plumbers"], textSample: "We serve the greater Austin service area. Emergency service 24/7." }, "home_services"],
     ["dentist", { title: "Bright Smile Dental", h1s: ["Accepting new patients"], metaDescription: "Family dentist and orthodontics" }, "medical_dental"],
@@ -42,7 +42,7 @@ describe("classifyIndustry", () => {
     ["coach", { title: "Maya Ortiz | Leadership coach", h1s: ["Work with me"], metaDescription: "Keynote speaker and author. My story" }, "personal_brand"],
     ["machine shop", { title: "Precision CNC Machining", h1s: ["Metal fabrication and machining"], metaDescription: "ISO 9001. Request a quote" }, "manufacturing"],
     ["auto repair", { title: "Main Street Auto Repair", h1s: ["Oil change, tires and collision repair"], metaDescription: "Trusted mechanic" }, "automotive"],
-  ] as const)("identifies a %s from how it describes itself", (_name, fields, expected) => {
+  ])("identifies a %s from how it describes itself", (_name, fields, expected) => {
     const c = classify([home(fields)]);
     expect(c.industry).toBe(expected);
     expect(c.evidence.length).toBeGreaterThan(0);
