@@ -68,6 +68,11 @@ async function main() {
     const host = analysis.domain.replace(/[^a-z0-9.-]/g, "_");
     writeFileSync(join(out, `${host}.analysis.json`), JSON.stringify({ ...analysis, bundle: undefined, htmlByUrl: undefined }, null, 2));
     console.error(`wrote ${join(out, `${host}.analysis.json`)}`);
+    for (const shot of analysis.screenshots) {
+      const file = join(out, `${host}.${shot.device}${shot.fullPage ? ".full" : ""}.png`);
+      writeFileSync(file, shot.bytes);
+      console.error(`wrote ${file}`);
+    }
   }
 }
 

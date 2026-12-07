@@ -146,6 +146,19 @@ beforeAll(async () => {
       res.setHeader("content-type", "text/javascript");
       return res.end("self.addEventListener('fetch', () => {});");
     }
+    if (url === "/style.css") {
+      res.setHeader("content-type", "text/css");
+      return res.end("body{font-family:sans-serif;background:#fff;color:#111}");
+    }
+    if (url === "/css-ok") {
+      res.setHeader("content-type", "text/html");
+      return res.end('<!doctype html><html lang="en"><head><title>Styled</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"></head><body><h1>Styled page</h1></body></html>');
+    }
+    if (url === "/css-blocked") {
+      // The stylesheet lives on a port the guard refuses, so it cannot load: the page would render unstyled.
+      res.setHeader("content-type", "text/html");
+      return res.end(`<!doctype html><html lang="en"><head><title>Unstyled</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="http://127.0.0.1:${secondPort}/style.css"></head><body><h1>Unstyled page</h1></body></html>`);
+    }
     res.setHeader("content-type", "text/html");
     res.end(badPage());
   });
@@ -465,5 +478,22 @@ describe.skipIf(!chromiumPath)("browser isolation and audits against a real Chro
 
   it("leaves no browser process behind after any of the calls above", () => {
     expect(isolatedBrowserProcesses()).toBe(baselineBrowsers);
+  });
+
+  it("refuses to report a screenshot or accessibility result for a page whose stylesheet could not load", async () => {
+    const p = provider();
+    const shot = await p.screenshot({ url: `${base()}/css-blocked`, device: "desktop", fullPage: false }, makeCtx().ctx);
+    expect(shot).toMatchObject({ status: "unavailable", reason: "upstream_error" });
+    if (shot.status === "unavailable") {
+      expect(shot.message).toMatch(/stylesheet/);
+      expect(shot.message).toMatch(/discarded/);
+    }
+    const a11y = await p.accessibility({ url: `${base()}/css-blocked`, device: "desktop" }, makeCtx().ctx);
+    expect(a11y).toMatchObject({ status: "unavailable", reason: "upstream_error" });
+  });
+
+  it("still reports a page whose stylesheet loaded", async () => {
+    const result = await provider().screenshot({ url: `${base()}/css-ok`, device: "desktop", fullPage: false }, makeCtx().ctx);
+    expect(result.status).toBe("ok");
   });
 });

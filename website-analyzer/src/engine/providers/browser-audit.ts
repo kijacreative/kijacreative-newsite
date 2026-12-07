@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { BrowserContext, Page } from "playwright-core";
+import type { BrowserContext, Page, Request } from "playwright-core";
 import { PROXY_REFUSAL_HEADER, startGuardedProxy, type GuardedProxy, type GuardedProxyOptions } from "../browser/guarded-proxy";
 import { BOT_TOKEN, BrowserUnavailableError, DEVICE_PROFILES, findChromium, freeLoopbackPort, launchIsolatedBrowser, type IsolatedBrowser } from "../browser/launch";
 import type { A11yEvidence, Device, LabPerf, ScreenshotEvidence } from "../core/evidence-kinds";
@@ -8,6 +8,7 @@ import type { UrlGuard } from "../net/types";
 import { withBudget } from "./budget-helpers";
 import { asArr, asRec } from "./google-crux";
 import { mapLighthouseResult, medianLabPerf } from "./lighthouse-map";
+import { assessRenderFidelity, fidelityNote, requestsFromLighthouse, type ObservedRequest } from "./render-fidelity";
 import type { BrowserAuditProvider, ProviderContext, ProviderStatus } from "./types";
 
 /**
@@ -44,6 +45,9 @@ const LH_PROVIDER = "lighthouse-local";
 const AXE_PROVIDER = "axe-local";
 const SHOT_PROVIDER = "playwright-local";
 const RENDER_PROVIDER = "playwright-local";
+
+/** Recorded on a subresource our egress policy refused, so the later abort does not hide why it failed. */
+const REFUSED_BY_POLICY = "refused by egress policy";
 
 export const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 const A11Y_NOTE = "Automated testing finds a subset of accessibility issues. It is not proof of WCAG conformance." as const;
@@ -160,12 +164,41 @@ export function createBrowserAuditProvider(options: BrowserAuditOptions): Browse
    * bot-challenge responses. An init script (axe) is installed before navigation so it reaches every frame
    * and is not subject to the page's CSP. The caller closes `context`.
    */
-  async function openPage(provider: string, s: Session, url: string, device: Device, signal: AbortSignal, initScript?: string): Promise<{ context: BrowserContext; page: Page; status: number; finalUrl: string }> {
+  async function openPage(provider: string, s: Session, url: string, device: Device, signal: AbortSignal, initScript?: string): Promise<{ context: BrowserContext; page: Page; status: number; finalUrl: string; fidelityNote: string | null }> {
     const context = await s.browser.newContext(device);
     try {
       if (initScript) await context.addInitScript({ content: initScript });
       const page = await context.newPage();
       page.on("dialog", (d) => void d.dismiss().catch(() => undefined));
+      // Every request is tracked so a half-loaded page can be refused instead of measured.
+      const seen = new Map<unknown, ObservedRequest>();
+      const typeOf = (r: Request): string => {
+        const t = r.resourceType();
+        if (t !== "document") return t;
+        // An iframe's document is not the page itself: a refused ad or widget frame must not void the audit.
+        try {
+          return r.frame() === page.mainFrame() ? "document" : "subframe";
+        } catch {
+          return "subframe";
+        }
+      };
+      page.on("request", (r) => seen.set(r, { url: r.url(), resourceType: typeOf(r), failed: false }));
+      page.on("requestfailed", (r) => {
+        const o = seen.get(r);
+        if (!o) return;
+        o.failed = true;
+        // Chromium reports a refused stylesheet as ERR_ABORTED afterwards; keep the more specific reason.
+        if (o.errorText !== REFUSED_BY_POLICY) o.errorText = r.failure()?.errorText;
+      });
+      // A plain-HTTP subresource our egress policy refuses arrives as an ordinary 403 carrying a marker header.
+      page.on("response", (res) => {
+        if (res.headers()[PROXY_REFUSAL_HEADER] !== "refused") return;
+        const o = seen.get(res.request());
+        if (o) {
+          o.failed = true;
+          o.errorText = REFUSED_BY_POLICY;
+        }
+      });
       context.on("page", (p) => {
         if (p !== page) void p.close().catch(() => undefined);
       });
@@ -189,7 +222,9 @@ export function createBrowserAuditProvider(options: BrowserAuditOptions): Browse
       if (status === 401 || status === 403 || status === 429) {
         throw new NavigationError("blocked", unavailable(provider, "blocked_by_site", `The site refused the request (HTTP ${status}). We do not work around bot protection.`));
       }
-      return { context, page, status, finalUrl: page.url() };
+      const fidelity = assessRenderFidelity([...seen.values()]);
+      if (!fidelity.ok) throw new NavigationError("incomplete render", unavailable(provider, "upstream_error", fidelity.reason ?? "The page did not load completely."));
+      return { context, page, status, finalUrl: page.url(), fidelityNote: fidelityNote(fidelity) };
     } catch (e) {
       await context.close().catch(() => undefined);
       throw e;
@@ -238,6 +273,7 @@ export function createBrowserAuditProvider(options: BrowserAuditOptions): Browse
               emulatedUserAgent: `${constants.userAgents[device]} ${BOT_TOKEN}`,
             };
             const labs: LabPerf[] = [];
+            const fidelityNotes = new Set<string>();
             let firstFailure: ProviderResult<never> | null = null;
             for (let i = 0; i < runs; i++) {
               if (ctx.signal.aborted) throw new Error("Cancelled");
@@ -250,6 +286,12 @@ export function createBrowserAuditProvider(options: BrowserAuditOptions): Browse
                   firstFailure ??= failure;
                   continue;
                 }
+                const fidelity = assessRenderFidelity(requestsFromLighthouse(lhr));
+                if (!fidelity.ok) {
+                  firstFailure ??= unavailable(LH_PROVIDER, "upstream_error", fidelity.reason ?? "The page did not load completely.");
+                  continue;
+                }
+                if (fidelityNote(fidelity)) fidelityNotes.add(fidelityNote(fidelity)!);
                 const lab = mapLighthouseResult(lhr, { device, runs: 1, url });
                 if (lab.conditions.formFactor !== device) throw new Error(`Lighthouse ran as ${lab.conditions.formFactor} for a ${device} request`);
                 labs.push(lab);
@@ -262,7 +304,7 @@ export function createBrowserAuditProvider(options: BrowserAuditOptions): Browse
             }
             if (labs.length === 0) return firstFailure ?? failed(LH_PROVIDER, "Lighthouse produced no result", true);
             const lab = medianLabPerf(labs);
-            const note = [labs.length < runs ? `${labs.length} of ${runs} runs completed.` : null, blockedNote(proxy)].filter(Boolean).join(" ");
+            const note = [labs.length < runs ? `${labs.length} of ${runs} runs completed.` : null, blockedNote(proxy), ...fidelityNotes].filter(Boolean).join(" ");
             return ok(lab, {
               mode: "live",
               provider: LH_PROVIDER,

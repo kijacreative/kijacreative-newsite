@@ -1,17 +1,20 @@
+import { CLOSED_BUDGET, decideSpend } from "../jobs/budget";
 import type { BudgetGate } from "../providers/types";
 
 /**
- * A gate that refuses every paid reservation and records nothing. It is what command-line tools
- * and tests use when no budget has been configured: free capabilities (the crawler, local browser
- * audits) never ask the gate, and anything that would cost money is refused with a clear reason.
+ * The gate command-line tools and tests use when no budget has been configured. It applies the
+ * same pure policy as the real gate with every cap at zero: free capabilities (the crawler, local
+ * browser audits) are allowed, anything that would cost money is refused with a clear reason, and
+ * nothing is recorded because no paid call can have happened.
  */
-export function closedBudgetGate(): BudgetGate {
+export function closedBudgetGate(level: "quick" | "competitive" | "growth" = "competitive"): BudgetGate {
   return {
-    async reserve() {
-      return { ok: false, reason: "disabled", message: "No budget is configured. Paid providers are off until an administrator sets a spending cap." };
+    async reserve(req) {
+      const d = decideSpend(CLOSED_BUDGET, { spentTodayUsd: 0, spentJobUsd: 0, reservedUsd: 0 }, req, level);
+      return d.ok ? { ok: true, release() {} } : d;
     },
     async record() {
-      /* nothing to record: no paid call can have happened */
+      /* free calls are not tracked in a command-line run */
     },
   };
 }
