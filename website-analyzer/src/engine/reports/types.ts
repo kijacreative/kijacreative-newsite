@@ -148,8 +148,12 @@ export type ComparisonView = {
   bars: RankedBar[];
   heatmap: HeatmapView;
   /** Plain statements, each backed by a row: where the subject leads, trails, ties. */
-  leads: Array<{ ruleId: string; title: string; category: CategoryId; subjectLabel: string; bestPeerLabel: string; delta: number }>;
-  trails: Array<{ ruleId: string; title: string; category: CategoryId; subjectLabel: string; bestPeerLabel: string; bestPeerKey: string; delta: number }>;
+  /**
+   * `subjectResult` and `bestPeerResult` are what was measured on each side, in words. `delta` is in score
+   * units (0 to 1): positive when the subject is ahead, negative when it is behind.
+   */
+  leads: Array<{ ruleId: string; title: string; category: CategoryId; subjectResult: string; bestPeerResult: string; bestPeerKey: string; bestPeerName: string; delta: number }>;
+  trails: Array<{ ruleId: string; title: string; category: CategoryId; subjectResult: string; bestPeerResult: string; bestPeerKey: string; bestPeerName: string; delta: number }>;
   ties: number;
   excluded: Array<{ title: string; reason: string }>;
   notComparable: Array<{ key: string; label: string; reason: string }>;

@@ -30,6 +30,9 @@
 .rp-two { display: grid; gap: var(--k-s6); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); margin: var(--k-s6) 0; }
 .rp-list { padding-left: 1.1em; margin: 0 0 var(--k-s4); }
 .rp-list li { margin-bottom: var(--k-s2); max-width: var(--k-max-prose); }
+.rp-vs { color: var(--viz-text-2); }
+.rp-vs__row { display: block; font-size: var(--k-t-sm); margin-top: 2px; }
+.rp-vs__row span { font-weight: 900; }
 .rp-fair { color: var(--viz-text-2); font-size: var(--k-t-sm); }
 
 /* -------------------------------- notes -------------------------------- */
@@ -123,7 +126,7 @@
 .rp-scale__ramp { width: 160px; height: 8px; border-radius: var(--k-r-pill); background: linear-gradient(90deg, var(--viz-seq-0), var(--viz-seq-2), var(--viz-seq-4), var(--viz-seq-6), var(--viz-seq-8)); }
 .rp-scale__nm { margin-left: auto; }
 .rp-heat { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: var(--k-t-sm); min-width: 560px; }
-.rp-heat th, .rp-heat td { padding: var(--k-s2) var(--k-s3); }
+.rp-heat th, .rp-heat td { padding: 5px var(--k-s3); }
 .rp-heat thead th { font-size: var(--k-t-xs); text-align: center; vertical-align: bottom; font-weight: 700; color: var(--viz-text-2); }
 .rp-heat thead th:first-child { text-align: left; }
 .rp-heat thead th.rp-heat__subject { color: var(--viz-text); box-shadow: inset 0 -3px 0 var(--viz-subject); }

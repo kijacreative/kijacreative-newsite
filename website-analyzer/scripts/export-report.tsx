@@ -29,7 +29,7 @@ const fontFile = (name: string) => `data:font/woff2;base64,${readFileSync(join(r
 type SlimShot = { file: string; device: "mobile" | "desktop"; fullPage: boolean; evidence: { width: number; height: number } };
 type SlimAnalysis = { label: string; domain: string; role: "subject" | "peer"; screenshots?: SlimShot[] };
 
-async function buildGallery(doc: ReportDocument, analysesPath: string, shotsDir: string): Promise<GalleryItem[]> {
+async function buildGallery(doc: ReportDocument, analysesPath: string, shotsDir: string): Promise<{ items: GalleryItem[]; note?: string }> {
   const analyses = JSON.parse(readFileSync(analysesPath, "utf8")) as SlimAnalysis[];
   const wanted = new Map<string, { role: "subject" | "peer"; order: number }>();
   wanted.set(doc.subject.domain, { role: "subject", order: 0 });
@@ -55,7 +55,11 @@ async function buildGallery(doc: ReportDocument, analysesPath: string, shotsDir:
       order: w.order,
     });
   }
-  return items.sort((x, y) => x.order - y.order).map((item): GalleryItem => ({ key: item.key, siteLabel: item.siteLabel, role: item.role, device: item.device, src: item.src, caption: item.caption, width: item.width, height: item.height }));
+  const missing = [...wanted.keys()].filter((d) => !items.some((i) => i.key.startsWith(`${d}-`)));
+  const labelOf = (domain: string) => (domain === doc.subject.domain ? doc.subject.name : (doc.competitors.find((c) => c.domain === domain)?.name ?? domain));
+  const note = missing.length ? `A screenshot could not be taken of ${missing.map(labelOf).join(" or ")} in this run, because the page did not load completely in our test browser. Nothing is shown in its place.` : undefined;
+  const sorted = items.sort((x, y) => x.order - y.order).map((item): GalleryItem => ({ key: item.key, siteLabel: item.siteLabel, role: item.role, device: item.device, src: item.src, caption: item.caption, width: item.width, height: item.height }));
+  return { items: sorted, ...(note ? { note } : {}) };
 }
 
 async function main() {
@@ -65,9 +69,10 @@ async function main() {
   if ((arg("audience") ?? "client") === "public") doc = toPublic(doc);
 
   const analysesPath = arg("analyses");
-  const gallery = analysesPath ? await buildGallery(doc, analysesPath, arg("shots") ?? dirname(analysesPath)) : [];
+  const built = analysesPath ? await buildGallery(doc, analysesPath, arg("shots") ?? dirname(analysesPath)) : { items: [] as GalleryItem[] };
+  const gallery = built.items;
 
-  const body = renderToStaticMarkup(<ReportView doc={doc} gallery={gallery} expandAll={flag("expand")} />);
+  const body = renderToStaticMarkup(<ReportView doc={doc} gallery={gallery} expandAll={flag("expand")} {...(built.note ? { galleryNote: built.note } : {})} />);
   const css = [read("src/styles/kija-tokens.css"), read("src/styles/kija-viz-tokens.css"), read("src/app/(kija)/kija.css"), read("src/components/report/report.css")].join("\n");
   const fonts = `
 @font-face{font-family:"League Gothic";font-weight:400;font-display:swap;src:url(${fontFile("league-gothic-latin-400-normal.woff2")}) format("woff2")}

@@ -175,32 +175,28 @@ export function CategoryStrips({ comparison, categories, caption, expandAll }: {
 
 /* ---------------------------------- heatmap ---------------------------------- */
 
-export function Heatmap({ comparison, categoryLabels, caption }: { comparison: ComparisonView; categoryLabels: Record<string, string>; caption: string }) {
-  const h = comparison.heatmap;
+type HeatModel = ComparisonView["heatmap"];
+
+function HeatTable({ h, order, categoryLabels, caption }: { h: HeatModel; order: number[]; categoryLabels: Record<string, string>; caption: string }) {
   return (
-    <figure className="rp-chart" aria-label={caption}>
-      <figcaption>{caption}</figcaption>
-      <p className="rp-scale" aria-hidden="true">
-        <span>Weaker</span>
-        <span className="rp-scale__ramp" />
-        <span>Stronger</span>
-        <span className="rp-scale__nm">n/m = not measured on this site</span>
-      </p>
-      <div className="rp-scroll" role="region" aria-label={`${caption}, scrolls sideways on small screens`} tabIndex={0}>
-        <table className="rp-heat">
-          <caption className="rp-sr">{caption}. Each cell is the check score from 0 to 100.</caption>
-          <thead>
-            <tr>
-              <th scope="col">Check</th>
-              {h.cols.map((c) => (
-                <th key={c.key} scope="col" className={c.role === "subject" ? "rp-heat__subject" : undefined}>
-                  {c.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {h.rows.map((r, i) => (
+    <div className="rp-scroll" role="region" aria-label={`${caption}, scrolls sideways on small screens`} tabIndex={0}>
+      <table className="rp-heat">
+        <caption className="rp-sr">{caption}. Each cell is the check score from 0 to 100.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Check</th>
+            {h.cols.map((c) => (
+              <th key={c.key} scope="col" className={c.role === "subject" ? "rp-heat__subject" : undefined}>
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {order.map((i) => {
+            const r = h.rows[i];
+            if (!r) return null;
+            return (
               <tr key={r.id}>
                 <th scope="row">
                   {r.label}
@@ -216,18 +212,52 @@ export function Heatmap({ comparison, categoryLabels, caption }: { comparison: C
                       </td>
                     );
                   }
-                  const step = rampStep(score);
                   return (
-                    <td key={c.key} className={`rp-heat__cell rp-seq-${step}`} title={cell?.label ?? undefined}>
+                    <td key={c.key} className={`rp-heat__cell rp-seq-${rampStep(score)}`} title={cell?.label ?? undefined}>
                       {Math.round(score * 100)}
                     </td>
                   );
                 })}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * Every shared check, by site. The checks where the analysed business is furthest behind the best peer come
+ * first, so the page opens on what matters; the rest are one click away and nothing is left out.
+ */
+export function Heatmap({ comparison, categoryLabels, caption, limit = 14, expandAll }: { comparison: ComparisonView; categoryLabels: Record<string, string>; caption: string; limit?: number; expandAll?: boolean }) {
+  const h = comparison.heatmap;
+  const subjectCol = h.cols.findIndex((c) => c.role === "subject");
+  const gap = (i: number): number => {
+    const mine = h.cells[i]?.[subjectCol]?.score ?? null;
+    const peers = (h.cells[i] ?? []).filter((_, j) => j !== subjectCol).map((c) => c.score).filter((v): v is number => v !== null);
+    return mine === null || !peers.length ? -1 : Math.max(...peers) - mine;
+  };
+  const order = h.rows.map((_, i) => i).sort((a, b) => gap(b) - gap(a) || (h.rows[b]?.weight ?? 0) - (h.rows[a]?.weight ?? 0) || a - b);
+  const first = order.slice(0, limit);
+  const rest = order.slice(limit);
+  return (
+    <figure className="rp-chart" aria-label={caption}>
+      <figcaption>{caption}</figcaption>
+      <p className="rp-scale" aria-hidden="true">
+        <span>Weaker</span>
+        <span className="rp-scale__ramp" />
+        <span>Stronger</span>
+        <span className="rp-scale__nm">n/m = not measured on this site</span>
+      </p>
+      <HeatTable h={h} order={first} categoryLabels={categoryLabels} caption={caption} />
+      {rest.length ? (
+        <details className="rp-twin" {...(expandAll ? { open: true } : {})}>
+          <summary>Show the other {rest.length} checks</summary>
+          <HeatTable h={h} order={rest} categoryLabels={categoryLabels} caption={`${caption}, remaining checks`} />
+        </details>
+      ) : null}
     </figure>
   );
 }

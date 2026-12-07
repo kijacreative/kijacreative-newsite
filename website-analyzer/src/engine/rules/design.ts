@@ -289,7 +289,7 @@ const heroDelivery: RuleDef = {
       return scoredOutcome({
         score: mean(values) as number,
         measured: kinds.join("+"),
-        label: `Largest element in the first view is ${kinds.length === 1 ? `a ${kinds[0]}` : `${kinds.join(" or ")} depending on device`}`,
+        label: `Largest element in the first view is ${kinds.length === 1 ? `${/^[aeiou]/i.test(kinds[0]) ? "an" : "a"} ${kinds[0]}` : `${kinds.join(" or ")} depending on device`}`,
         evidence: lab,
         urls: unique(lab.map((l) => l.payload.url)),
         confidence: confidenceOf(lab, 0.9),

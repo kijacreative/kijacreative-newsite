@@ -120,6 +120,40 @@ describe("ReportView", () => {
     expect(render(d)).not.toContain("Each was checked by an analyst");
   });
 
+  it("names the peer and both results under where you lead and trail, and never prints a negative number of points", () => {
+    const trail = doc.comparison!.trails[0]!;
+    expect(trail.bestPeerName.length).toBeGreaterThan(0);
+    expect(trail.delta).toBeLessThan(0);
+    const html = render(doc);
+    expect(html).toMatch(/\d+ points behind /);
+    expect(html).toContain(`${trail.bestPeerName}:`);
+    expect(html).not.toMatch(/-\d+ points/);
+    expect(html).not.toMatch(/by -\d/);
+  });
+
+  it("does not double the full stop when a peer name already ends in one", () => {
+    const d = clone(doc);
+    d.comparison!.trails[0]!.bestPeerName = "Sendero Provisions Co.";
+    const html = render(d);
+    expect(html).toContain("points behind Sendero Provisions Co.<");
+    expect(html).not.toContain("Co..");
+  });
+
+  it("opens on the biggest gaps and keeps the remaining checks one click away", () => {
+    const d = clone(doc);
+    const h = d.comparison!.heatmap;
+    // Pad to 20 shared checks so the fold has something to hold.
+    while (h.rows.length < 20) {
+      const i = h.rows.length;
+      h.rows.push({ id: `pad.${i}`, label: `Padding check ${i}`, category: "seo", weight: 1 });
+      h.cells.push(h.cols.map(() => ({ score: 1, label: "ok" })));
+    }
+    const html = render(d);
+    expect(html).toMatch(/Show the other \d+ checks/);
+    // Every check is still in the page.
+    for (const r of h.rows) expect(html).toContain(r.label);
+  });
+
   it("states each finding as a criterion with its result, not as a claim", () => {
     const html = render(doc);
     expect(html).toMatch(/Result:<\/span>/);

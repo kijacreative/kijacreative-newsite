@@ -1,7 +1,7 @@
 import { PRODUCT_NAME } from "@/engine/brand";
 import type { Notice, PeerClass, RecommendationView, ReportDocument, RoadmapBucketId } from "@/engine/reports/types";
 import { CategoryStrips, Heatmap, Meter, PriorityBars, RankedScoreBars } from "./charts";
-import { dateText, MODE_LABELS, NOT_MEASURED, pct, safeHref, SEVERITY_LABELS, SEVERITY_ORDER, scoreText } from "./format";
+import { dateText, endSentence, MODE_LABELS, NOT_MEASURED, pct, safeHref, SEVERITY_LABELS, SEVERITY_ORDER, scoreText } from "./format";
 
 /**
  * The client-facing report. It renders a frozen ReportDocument and nothing else: no database, no
@@ -17,6 +17,8 @@ export type ReportViewProps = {
   gallery?: GalleryItem[];
   /** Open every table twin and ledger (for print and PDF). */
   expandAll?: boolean;
+  /** Said under the gallery, for example which sites could not be captured. */
+  galleryNote?: string;
 };
 
 const CLASS_LABELS: Record<PeerClass, string> = { direct: "Direct peer", search: "Search competitor", aspirational: "Aspirational reference" };
@@ -109,7 +111,7 @@ function Recommendation({ r }: { r: RecommendationView }) {
   );
 }
 
-export function ReportView({ doc, gallery, expandAll }: ReportViewProps) {
+export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewProps) {
   const catLabels = Object.fromEntries(doc.score.categories.map((c) => [c.id, c.label])) as Record<string, string>;
   const cmp = doc.comparison;
   const hasPeers = !!cmp && cmp.bars.length > 1;
@@ -360,7 +362,9 @@ export function ReportView({ doc, gallery, expandAll }: ReportViewProps) {
                   <ul className="rp-list">
                     {cmp.leads.map((l) => (
                       <li key={l.ruleId}>
-                        <strong>{l.title}.</strong> Ahead of {l.bestPeerLabel} by {Math.round(l.delta * 100)} points.
+                        <strong>{l.title}.</strong> <span className="rp-vs">{Math.round(Math.abs(l.delta) * 100)} points ahead of {endSentence(l.bestPeerName)}</span>
+                        <span className="rp-vs__row"><span>{doc.subject.name}:</span> {l.subjectResult}</span>
+                        <span className="rp-vs__row"><span>{l.bestPeerName}:</span> {l.bestPeerResult}</span>
                       </li>
                     ))}
                   </ul>
@@ -374,7 +378,9 @@ export function ReportView({ doc, gallery, expandAll }: ReportViewProps) {
                   <ul className="rp-list">
                     {cmp.trails.map((l) => (
                       <li key={l.ruleId}>
-                        <strong>{l.title}.</strong> Behind {l.bestPeerLabel} by {Math.round(l.delta * 100)} points.
+                        <strong>{l.title}.</strong> <span className="rp-vs">{Math.round(Math.abs(l.delta) * 100)} points behind {endSentence(l.bestPeerName)}</span>
+                        <span className="rp-vs__row"><span>{doc.subject.name}:</span> {l.subjectResult}</span>
+                        <span className="rp-vs__row"><span>{l.bestPeerName}:</span> {l.bestPeerResult}</span>
                       </li>
                     ))}
                   </ul>
@@ -384,7 +390,7 @@ export function ReportView({ doc, gallery, expandAll }: ReportViewProps) {
               </div>
             </div>
             <p className="rp-fair">{cmp.ties} checks were level with the best peer.</p>
-            <Heatmap comparison={cmp} categoryLabels={catLabels} caption="Every shared check, by site" />
+            <Heatmap comparison={cmp} categoryLabels={catLabels} caption="Every shared check, biggest gaps first" {...(expandAll ? { expandAll } : {})} />
             {cmp.excluded.length ? (
               <details className="rp-twin" {...(expandAll ? { open: true } : {})}>
                 <summary>{cmp.excluded.length} checks left out of the comparison</summary>
@@ -486,6 +492,7 @@ export function ReportView({ doc, gallery, expandAll }: ReportViewProps) {
                 </li>
               ))}
             </ul>
+            {galleryNote ? <p className="rp-note rp-note--limitation">{galleryNote}</p> : null}
           </section>
         ) : null}
 

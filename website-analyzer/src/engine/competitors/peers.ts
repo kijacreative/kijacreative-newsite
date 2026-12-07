@@ -29,6 +29,8 @@ export function scaleMismatch(subject: BusinessProfile, cand: BusinessProfile): 
 
 export type PeerClassification = { class: PeerClass | "excluded"; reason: string; needsJustification: boolean };
 
+/** Most references to stronger brands in one comparison. */
+export const MAX_ASPIRATIONAL = 2;
 export const DIRECT_MIN_RELEVANCE = 0.55;
 export const SEARCH_MIN_RELEVANCE = 0.35;
 
@@ -76,7 +78,9 @@ export function explainSelection(subject: BusinessProfile, c: ScoredCandidate, c
   const parts: string[] = [];
   const label = cls === "direct" ? "Direct peer" : cls === "search" ? "Search competitor" : "Aspirational reference";
   parts.push(`${label}: ${c.classification.reason}.`);
-  if (shared.length) parts.push(`Both feature ${shared.join(", ")}.`);
+  // "long" next to "long sleeve" reads as noise: keep a term only when no longer shared term contains it.
+  const distinct = shared.filter((t) => !shared.some((o) => o !== t && o.length > t.length && o.split(" ").includes(t)));
+  if (distinct.length) parts.push(`Both feature ${distinct.join(", ")}.`);
   const geo = c.relevance.components.find((x) => x.id === "geography");
   if (geo?.score !== null && geo?.note) parts.push(`${geo.note}.`);
   const cust = c.relevance.components.find((x) => x.id === "customer");
@@ -149,10 +153,38 @@ export function selectPeers(subject: BusinessProfile, candidates: ScoredCandidat
     ...aspirational.slice(0, reserve.aspirational).map((c) => [c, "aspirational"] as [ScoredCandidate, PeerClass]),
   ].slice(0, max);
 
-  for (const c of pool) if (!picked.some(([p]) => p === c)) rejected.push({ domain: c.profile.domain, name: c.profile.name, reason: "Comparable, but the comparison is limited to five businesses; lower relevance than those selected" });
+  // Free slots go to the next most relevant candidates rather than staying empty, but references to
+  // stronger brands are capped so the comparison stays mostly like for like.
+  const countOf = (k: PeerClass) => picked.filter(([, cls]) => cls === k).length;
+  const cappedOut = new Set<ScoredCandidate>();
+  for (const c of pool) {
+    if (picked.length >= max) break;
+    if (picked.some(([p]) => p === c)) continue;
+    const cls = c.classification.class as PeerClass;
+    if (cls === "aspirational" && countOf("aspirational") >= MAX_ASPIRATIONAL) {
+      cappedOut.add(c);
+      continue;
+    }
+    picked.push([c, cls]);
+  }
+
+  for (const c of pool) {
+    if (picked.some(([p]) => p === c)) continue;
+    rejected.push({
+      domain: c.profile.domain,
+      name: c.profile.name,
+      reason: cappedOut.has(c)
+        ? `Comparable, but at most ${MAX_ASPIRATIONAL} aspirational references are used so the comparison stays mostly like for like; lower relevance than those selected`
+        : `Comparable, but the comparison is limited to ${max} businesses; lower relevance than those selected`,
+    });
+  }
 
   const directCount = picked.filter(([, k]) => k === "direct").length;
-  if (directCount < min) notes.push(`Only ${directCount} comparable independent business${directCount === 1 ? " was" : "es were"} found. The comparison set is smaller rather than padded with businesses that are not like for like.`);
+  if (directCount === 0 && picked.length > 0) {
+    notes.push("No independent business of a similar size and kind could be verified as a direct peer. The comparison uses the closest businesses found, and the larger ones are marked as aspirational references, so a gap to them shows what a more established brand does, not a like-for-like shortfall.");
+  } else if (directCount < min) {
+    notes.push(`Only ${directCount} comparable independent business${directCount === 1 ? " was" : "es were"} found. The comparison set is smaller rather than padded with businesses that are not like for like.`);
+  }
 
   const strongest = picked
     .filter(([c, k]) => k === "direct" && c.relevance.total >= DIRECT_MIN_RELEVANCE && c.growthScore !== null)

@@ -11,49 +11,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createSafeFetcher } from "../src/engine/net";
 import { closedBudgetGate } from "../src/engine/pipeline/budget";
-import { runCompetitive, type CandidateInput } from "../src/engine/pipeline/competitive";
+import { runCompetitive } from "../src/engine/pipeline/competitive";
 import { createProviders, describeProviders } from "../src/engine/providers/registry";
-
-const RETRIEVED = "2026-12-07T00:00:00.000Z";
-
-const CANDIDATES: CandidateInput[] = [
-  {
-    url: "https://www.doublerwestern.com/",
-    label: "Double R Western",
-    origin: "analyst",
-    sources: [{ url: "https://www.doublerwestern.com/", title: "Double R Western: Western Graphic Tees, Hats & Hoodies. Independent heritage Western apparel", retrievedAt: RETRIEVED, kind: "home_page_read" }],
-  },
-  {
-    url: "https://steelsaddle.co/",
-    label: "Steel & Saddle",
-    origin: "analyst",
-    sources: [{ url: "https://steelsaddle.co/", title: "Steel & Saddle: country western tees, hoodies and caps, every design a verse, printed in Nashville", retrievedAt: RETRIEVED, kind: "home_page_read" }],
-  },
-  {
-    url: "https://cowboycool.com/",
-    label: "Cowboy Cool",
-    origin: "analyst",
-    sources: [{ url: "https://cowboycool.com/", title: "Cowboy Cool: a Texas-based western lifestyle brand, apparel, hats and accessories", retrievedAt: RETRIEVED, kind: "home_page_read" }],
-  },
-  {
-    url: "https://senderopc.com/",
-    label: "Sendero Provisions Co.",
-    requested: "aspirational",
-    justification:
-      "Independent Texas western brand known for funky art and one-of-a-kind graphic designs, sold direct and through retailers. It is larger and further along than Punchy Cowboy, so it shows what a strong brand story and storefront look like in this market.",
-    origin: "analyst",
-    sources: [
-      { url: "https://senderopc.com/", title: "Sendero Provisions Co.: high quality goods inspired by the West", retrievedAt: RETRIEVED, kind: "home_page_read" },
-      { url: "https://www.dallasmarketcenter.com/exhibitors/sendero-provisions-co/", title: "Dallas Market Center exhibitor listing", retrievedAt: RETRIEVED, kind: "web_search" },
-    ],
-  },
-  {
-    url: "https://thelittlewesternbrand.com/",
-    label: "The Little Western Brand",
-    origin: "analyst",
-    sources: [{ url: "https://thelittlewesternbrand.com/", title: "Baby and kids western wear", retrievedAt: RETRIEVED, kind: "home_page_read" }],
-  },
-];
+import { CANDIDATES } from "./pilot-candidates";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);

@@ -249,8 +249,9 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
     const mine = r.cells[subject.siteKey];
     const best = bestPeer(r);
     if (!mine || !best) continue;
-    if (r.subjectOutcome === "leads") leads.push({ ruleId: r.ruleId, title: r.title, category: r.category, subjectLabel: clean(mine.measuredLabel, 200), bestPeerLabel: clean(best[1].measuredLabel, 200), delta: r.subjectDelta });
-    else if (r.subjectOutcome === "trails") trails.push({ ruleId: r.ruleId, title: r.title, category: r.category, subjectLabel: clean(mine.measuredLabel, 200), bestPeerLabel: clean(best[1].measuredLabel, 200), bestPeerKey: best[0], delta: r.subjectDelta });
+    const side = { ruleId: r.ruleId, title: r.title, category: r.category, subjectResult: clean(mine.measuredLabel, 200), bestPeerResult: clean(best[1].measuredLabel, 200), bestPeerKey: best[0], bestPeerName: included.find((x) => x.key === best[0])?.label ?? best[0], delta: r.subjectDelta };
+    if (r.subjectOutcome === "leads") leads.push(side);
+    else if (r.subjectOutcome === "trails") trails.push(side);
   }
   const weightOf = (id: string) => rows.find((r) => r.ruleId === id)?.weight ?? 1;
   leads.sort((a, b) => b.delta * weightOf(b.ruleId) - a.delta * weightOf(a.ruleId));

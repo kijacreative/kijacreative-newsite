@@ -152,6 +152,29 @@ describe("peer selection", () => {
     expect(r.selected.find((s) => s.class === "aspirational")!.rationale).toMatch(/Included because/);
   });
 
+  const aspirationalPick = (domain: string, rel: number): ScoredCandidate => {
+    const c = candidate(domain, { sitemapUrls: 5000 }, { origin: "analyst", justification: "A larger western brand that shows what a mature store in this market looks like" });
+    return { ...c, relevance: { ...c.relevance, total: rel }, classification: { class: "aspirational", reason: "Marked as an aspirational reference", needsJustification: true } };
+  };
+
+  it("fills free slots with the next most relevant references instead of leaving them empty, up to two aspirational", () => {
+    const search = candidate("bootbarn.com", { sitemapUrls: 90_000 }, {}, { intent: 1 });
+    const r = selectPeers(subject, [search, aspirationalPick("a-big.com", 0.53), aspirationalPick("b-big.com", 0.52), aspirationalPick("c-big.com", 0.49)]);
+    expect(r.selected.map((s) => s.profile.domain)).toEqual(["bootbarn.com", "a-big.com", "b-big.com"]);
+    expect(r.selected.filter((s) => s.class === "aspirational")).toHaveLength(2);
+  });
+
+  it("gives each rejected candidate its true reason, never claiming a limit that was not reached", () => {
+    const r = selectPeers(subject, [aspirationalPick("a-big.com", 0.53), aspirationalPick("b-big.com", 0.52), aspirationalPick("c-big.com", 0.49)]);
+    expect(r.selected).toHaveLength(2);
+    const c = r.rejected.find((x) => x.domain === "c-big.com")!;
+    expect(c.reason).toMatch(/at most 2 aspirational references/);
+    expect(c.reason).not.toMatch(/limited to five/);
+    // And when the five-business limit really is the cause, it says so.
+    const many = selectPeers(subject, [direct("a.com", 0.9), direct("b.com", 0.8), direct("c.com", 0.7), direct("d.com", 0.65), direct("e.com", 0.6), direct("f.com", 0.58)]);
+    expect(many.rejected.find((x) => x.domain === "f.com")!.reason).toMatch(/limited to 5 businesses/);
+  });
+
   it("rejects an aspirational pick with no justification and says why", () => {
     const bad = { ...candidate("senderoprovisions.com"), classification: { class: "aspirational" as const, reason: "x", needsJustification: true } };
     const r = selectPeers(subject, [direct("a.com", 0.9), bad]);
@@ -300,5 +323,16 @@ describe("discovery", () => {
   it("counts a domain once per query even if it occupies several positions", () => {
     const r = candidatesFromSerp([serp("tees", ["a.com", "a.com", "a.com"])], "x.com");
     expect(r.candidates[0].appearances).toBe(1);
+  });
+});
+
+describe("explainSelection wording", () => {
+  it("does not list a word next to the longer phrase that contains it", () => {
+    const terms = { "long sleeve": 3, long: 2, "t-shirt": 2 };
+    const subj = { ...subject, terms };
+    const c = candidate("steelandsaddle.com");
+    const text = explainSelection(subj, { ...c, profile: { ...c.profile, terms: { ...terms, "t-shirt": 1 } } }, "search");
+    expect(text).toMatch(/Both feature (long sleeve, t-shirt|t-shirt, long sleeve)\./);
+    expect(text).not.toMatch(/, long[,.]|feature long,/);
   });
 });
