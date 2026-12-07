@@ -26,9 +26,12 @@ import type { ProviderResult } from "../core/provenance";
 
 export type BudgetDecision = { ok: true; release: (actualUsd?: number) => void } | { ok: false; reason: "kill_switch" | "scan_cap" | "daily_cap" | "disabled"; message: string };
 
+/** Names an admin kill switch. A paid or optional capability can be turned off without a deploy. */
+export type BudgetCapability = "serp" | "keywords" | "backlinks" | "ai_visibility" | "llm" | "lighthouse" | "places" | "discovery" | "crm_push" | "psi" | "other";
+
 export interface BudgetGate {
   /** Reserve spend before a paid call. A refusal must be honoured: the caller reports `budget_exceeded`. */
-  reserve(args: { provider: string; operation: string; estimatedUsd: number; units?: number }): Promise<BudgetDecision>;
+  reserve(args: { provider: string; operation: string; capability: BudgetCapability; estimatedUsd: number; units?: number }): Promise<BudgetDecision>;
   /** Record what actually happened, including free and failed calls, for the usage report. */
   record(args: { provider: string; operation: string; units?: number; costUsd: number; estimated: boolean; outcome: "ok" | "unavailable" | "error" | "blocked_by_budget" }): Promise<void>;
 }

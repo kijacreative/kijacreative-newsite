@@ -30,6 +30,8 @@ export const ID_PREFIXES = {
   monitor: "mon",
   session: "ses",
   event: "evt",
+  batch: "imp",
+  webhook: "whk",
 } as const;
 export type IdKind = keyof typeof ID_PREFIXES;
 

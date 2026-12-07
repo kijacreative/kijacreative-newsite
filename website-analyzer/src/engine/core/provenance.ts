@@ -34,6 +34,8 @@ export type UnavailableReason =
   | "disabled" //          a kill switch or setting turned it off
   | "budget_exceeded"
   | "unsupported"
+  | "unauthorized" //     credentials present but rejected, or the API is not enabled for the key
+  | "no_data" //          the provider answered and has nothing for this target (for example CrUX for a low-traffic site)
   | "timeout"
   | "upstream_error"
   | "not_applicable";

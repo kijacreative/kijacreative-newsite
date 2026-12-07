@@ -1,0 +1,27 @@
+import type { CategoryId } from "../scoring/types";
+
+export type Effort = "small" | "medium" | "large";
+
+/**
+ * Effort is a Kija planning heuristic, not a measurement: how much work the typical fix takes for a
+ * small business site. It is deliberately simple and visible, and an administrator can override it per rule.
+ * First matching pattern wins; the category default applies otherwise.
+ */
+const PATTERNS: Array<[RegExp, Effort]> = [
+  [/(^|\.)(title|meta|heading|h1|canonical|alt|og|hreflang|robots|sitemap|favicon|viewport|redirect|broken|https|hsts|security|mixed)/, "small"],
+  [/(^|\.)(structured|schema|shipping|returns|size|price|contact|trust|policy|policies|review|rating|social|hours|booking|cta)/, "small"],
+  [/(^|\.)(content|depth|thin|internal|duplicate|answer|question|faq|comparison|guide|entity|mention|citation)/, "medium"],
+  [/(^|\.)(lcp|cls|tbt|inp|fcp|ttfb|payload|javascript|js|render|third|font|image|cache|compress|parity)/, "medium"],
+  [/(^|\.)(a11y|accessib)/, "medium"],
+  [/(^|\.)(backlink|referring|listing|authority|brand|story|about)/, "large"],
+];
+const DEFAULTS: Record<CategoryId, Effort> = { seo: "small", technical: "medium", aeo: "medium", geo: "medium", design: "large", conversion: "medium", authority: "large" };
+
+export function effortFor(ruleId: string, category: CategoryId, overrides: Record<string, Effort> = {}): Effort {
+  if (overrides[ruleId]) return overrides[ruleId];
+  if (category === "design") return "large";
+  for (const [re, e] of PATTERNS) if (re.test(ruleId)) return e;
+  return DEFAULTS[category];
+}
+
+export const FEASIBILITY: Record<Effort, number> = { small: 0.9, medium: 0.6, large: 0.3 };
