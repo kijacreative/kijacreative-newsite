@@ -79,14 +79,16 @@ async function main() {
   const out = arg("out") ?? "./pilot-out";
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "punchycowboy.report.json"), JSON.stringify(result.report, null, 2));
-  writeFileSync(
-    join(out, "punchycowboy.analyses.json"),
-    JSON.stringify(
-      result.analyses.map((a) => ({ ...a, bundle: undefined, htmlByUrl: undefined })),
-      null,
-      2,
-    ),
-  );
+  // Screenshots are written as PNG files; the JSON keeps only their metadata, never raw bytes.
+  const slim = result.analyses.map((a) => {
+    const shots = a.screenshots.map((shot) => {
+      const file = `${a.domain.replace(/[^a-z0-9.-]/g, "_")}.${shot.device}${shot.fullPage ? ".full" : ""}.png`;
+      writeFileSync(join(out, file), shot.bytes);
+      return { file, device: shot.device, fullPage: shot.fullPage, evidence: shot.evidence };
+    });
+    return { ...a, bundle: undefined, htmlByUrl: undefined, screenshots: shots };
+  });
+  writeFileSync(join(out, "punchycowboy.analyses.json"), JSON.stringify(slim, null, 2));
 
   const r = result.report;
   console.log(JSON.stringify({
