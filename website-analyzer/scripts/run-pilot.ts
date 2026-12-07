@@ -24,6 +24,12 @@ const CANDIDATES: CandidateInput[] = [
     sources: [{ url: "https://www.doublerwestern.com/", title: "Double R Western: Western Graphic Tees, Hats & Hoodies. Independent heritage Western apparel", retrievedAt: RETRIEVED, kind: "home_page_read" }],
   },
   {
+    url: "https://steelsaddle.co/",
+    label: "Steel & Saddle",
+    origin: "analyst",
+    sources: [{ url: "https://steelsaddle.co/", title: "Steel & Saddle: country western tees, hoodies and caps, every design a verse, printed in Nashville", retrievedAt: RETRIEVED, kind: "home_page_read" }],
+  },
+  {
     url: "https://cowboycool.com/",
     label: "Cowboy Cool",
     origin: "analyst",
