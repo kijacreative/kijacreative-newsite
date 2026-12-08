@@ -33,7 +33,7 @@ export const CANDIDATES: CandidateInput[] = [
     label: "Sendero Provisions Co.",
     requested: "aspirational",
     justification:
-      "Chosen by the operator as a reference for a larger independent brand in this market. It is not a like-for-like peer, and no check measures how strong its brand story or storefront is.",
+      "Added by the operator as a reference candidate.",
     origin: "operator",
     sources: [
       { url: "https://senderopc.com/", title: "Sendero Provisions Co.: high quality goods inspired by the West", retrievedAt: RETRIEVED, kind: "home_page_read" },
@@ -42,7 +42,7 @@ export const CANDIDATES: CandidateInput[] = [
   {
     url: "https://thelittlewesternbrand.com/",
     label: "The Little Western Brand",
-    exclude: "its customer is mainly a different audience from the subject's",
+    exclude: "left out by the operator",
     origin: "operator",
     sources: [{ url: "https://thelittlewesternbrand.com/", title: "Baby and kids western wear", retrievedAt: RETRIEVED, kind: "home_page_read" }],
   },

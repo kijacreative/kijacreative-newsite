@@ -7,8 +7,8 @@ The analyzer sits on the Kija home page directly below the hero, as a section: t
 | Concern | How the frame handles it |
 | --- | --- |
 | Search | The headline ("Is your website working as hard as you are?") and the lead-in are real page text. The frame only holds an input and a button. The embed page itself is `noindex`. |
-| Accessibility | The frame has a title; the form has a labelled input, a visible error region and keyboard focus order; without JavaScript the section shows a plain link. |
-| Core Web Vitals | The container reserves a little more than the form's height (190 px, 285 px below 520 px) so nothing moves when the frame loads. A test page measured no added layout shift at 280 to 1280 px viewports. The frame is lazy and the loader is about 1 KB and deferred. |
+| Accessibility | The frame has a title; the form has a labelled input, a visible error region and keyboard focus order; without JavaScript, or when the frame cannot load, the section shows a plain link. |
+| Core Web Vitals | The container reserves a little more than the form's height (190 px, 285 px when it is narrower than 520 px) so that, at the default text size, nothing moves when the frame loads. A test page measured no added layout shift at 280 to 1280 px viewports at that size. At larger text sizes (150% and 200% were measured) the form is taller than the reserve, so the page below moves down once. The frame is lazy and the loader is deferred and about 2.7 KB as served (about 1.3 KB of code, the rest comments). |
 | Isolation | The analyzer's code, styles and cookies stay in the frame. The loader reads nothing from the host page and sets no cookies. |
 | Security | Only origins listed in `EMBED_ALLOWED_ORIGINS` may frame the page (the browser enforces it). The loader accepts a height message only from its own frame, from its own origin, as a clamped number. |
 | Result privacy | The form posts to the public API and then sends the whole browser window to the private result page. The result never renders inside the frame, so it is not on the Kija page, not in its history, and not in its analytics. |

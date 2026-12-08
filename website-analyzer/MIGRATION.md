@@ -55,23 +55,42 @@ source, because the home page is built from there: `src/pages/home-b.js` (the se
 ## Deliberately left out
 
 - **The pilot report and its measurement snapshot.** They describe a named business and this repository is public, so they are
-  kept privately and were removed from every commit replayed here, not only from the tip. Prose that restated their findings
-  (measured percentages, the headline finding, the peer count) was also removed from the docs and from a few commit messages
-  and replaced with generic wording. Three things follow from that:
+  kept privately and are not in the tip of this branch. Prose that restated their findings (measured percentages, the headline
+  finding, the peer count) was also removed from the docs at the tip and replaced with generic wording. **Earlier commits in
+  this pull request were not fully cleaned**: see "What earlier commits still hold" below. Three things follow from the
+  removal:
   - `tests/ui/pilot-deliverable.test.ts` skips unless `KIJA_PILOT_DIR` points at a copy.
   - The studio part of `tests/e2e/` skips unless `KIJA_PILOT_SNAPSHOT` points at a snapshot, and says so when it does.
-  - `.gitignore` refuses `docs/pilot/`, `pilot-out/`, `*.analyses.json*`, `*.report*.json*`, `report.html` and `report.pdf`.
+  - `website-analyzer/.gitignore` refuses `docs/pilot/`, `pilot-out/`, `*.analyses.json*`, `*.report*.json*`, `report.html` and `report.pdf`, and the repository's root `.gitignore` refuses `docs/pilot/`, `pilot-out/`, `*.analyses.json*`, `*.report.json` and `*.report.internal.json`, so a command run from the repository root is covered too.
 - **The restaurant analyzer**: Lead Command Center, restaurant scoring, its own sources and the login gate.
 - **Secrets**: none exist in the history. `.env.example` holds variable names with non-secret defaults only.
 
 ## Kept although they name the pilot business
 
-`scripts/run-pilot.ts`, `scripts/rebuild-pilot.ts` and `README.md` name the pilot business, and `scripts/pilot-candidates.ts` names
-the public competitors that were considered for it. They contain no measurement figures or findings from the private report.
-Test fixtures that used the real names or real sitemap sizes now use invented ones. `src/engine/crawl/platform.ts` and three test
-files name the hosted print-on-demand platform the engine can detect; that is a feature, not a finding. Four older commit messages
-still mention the business or a competitor, and earlier commits hold earlier versions of the files above. Whether the pilot business should appear in this repository at all is not decided
-here (below).
+At the tip, `README.md` names the pilot business (the scripts take the subject on the command line, so they no longer do), and
+`scripts/pilot-candidates.ts` names the public competitors that were considered for it, with each one's own page title and no
+judgement about it. Test fixtures that used real names or real measured values now use invented ones; a comparison of the tip's
+numbers and phrases against the private files found no remaining match other than public constants and the engine's own rule
+text. `src/engine/crawl/platform.ts` and a few test files name the hosted print-on-demand platform the engine can detect; that
+is a feature, not a finding. Whether the pilot business should appear in this repository at all is not decided here (below).
+
+## What earlier commits still hold
+
+The branch history was rewritten once to remove the private files and the sentences that restated them, but that pass was not
+complete, and the follow-up fixes were made as new commits on top rather than by rewriting again. A second review of the 43
+commits found, in earlier commits and so in the pull request's history:
+
+- the pilot business's name or domain in up to eleven files in a single commit, and competitors' names in about nineteen blobs;
+- text derived from the private report in earlier versions of `scripts/pilot-candidates.ts` and `scripts/run-pilot.ts`
+  (per-peer rationale wording), and a little report-derived wording in about ten other files;
+- real sitemap sizes, counts and page text from the measured site, used as fixtures in about nine test files, in earlier versions of them;
+- four commit messages that name the business or a competitor (`83a495c`, `2430f51`, `9ae7069`, `9688477`) and a `Claude-Session` link
+  in each commit message (the session attribution line, which identifies a private working session).
+
+Only a further rewrite removes these, and even then the earlier head of this branch (`a5c7e3e`) and its commits stay
+fetchable by hash from GitHub, and are linked from the pull request's timeline, until GitHub removes them. Whether to rewrite
+again, ask GitHub Support to remove the old hashes and cached views, and delete the Vercel preview deployments built from the old
+head is a decision for the repository owner; none of it has been done.
 
 ## Not decided here
 
@@ -80,8 +99,9 @@ here (below).
 - Which tool owns the shared `/api/health` route and `tests/server-only-stub.ts`: both repositories now carry a copy.
 - How "Kija Signal Test" relates to the existing Brand Signal Test widget (`src/widgets/brand-signal-test.js` at the root of
   this repository). They were not merged.
-- The home page already has a section called "The Signal Test" (the Brand Signal Test, `/the-kija-method`), which now sits just
-  below the analyzer section. The analyzer section is headed "Website check" so the two are not mistaken for each other.
+- The home page already has a section called "The Signal Test" (the Brand Signal Test, `/the-kija-method`), which sits just
+  below the analyzer section whenever that section is included (it is not in a build without `KIJA_ANALYZER_ORIGIN` unless it is a
+  Vercel preview). The analyzer section is headed "Website check" so the two are not mistaken for each other.
   Whether they should be one product is Kija's call.
 - This directory has its own `package.json` and is not wired into the root `build.mjs` or `vercel.json`. Deploying it needs
   a separate Vercel project, which is a decision for Kija and was not made here.

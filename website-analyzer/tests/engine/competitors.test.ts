@@ -160,13 +160,13 @@ describe("peer selection", () => {
 
   it("fills free slots with the next most relevant references instead of leaving them empty, up to two aspirational", () => {
     const search = candidate("bootbarn.com", { sitemapUrls: 90_000 }, {}, { intent: 1 });
-    const r = selectPeers(subject, [search, aspirationalPick("a-big.com", 0.53), aspirationalPick("b-big.com", 0.52), aspirationalPick("c-big.com", 0.49)]);
+    const r = selectPeers(subject, [search, aspirationalPick("a-big.com", 0.61), aspirationalPick("b-big.com", 0.58), aspirationalPick("c-big.com", 0.45)]);
     expect(r.selected.map((s) => s.profile.domain)).toEqual(["bootbarn.com", "a-big.com", "b-big.com"]);
     expect(r.selected.filter((s) => s.class === "aspirational")).toHaveLength(2);
   });
 
   it("gives each rejected candidate its true reason, never claiming a limit that was not reached", () => {
-    const r = selectPeers(subject, [aspirationalPick("a-big.com", 0.53), aspirationalPick("b-big.com", 0.52), aspirationalPick("c-big.com", 0.49)]);
+    const r = selectPeers(subject, [aspirationalPick("a-big.com", 0.61), aspirationalPick("b-big.com", 0.58), aspirationalPick("c-big.com", 0.45)]);
     expect(r.selected).toHaveLength(2);
     const c = r.rejected.find((x) => x.domain === "c-big.com")!;
     expect(c.reason).toMatch(/at most 2 aspirational references/);

@@ -98,10 +98,16 @@ const studioStrip = () => {
     </div>`;
 };
 
-/* The website analyzer, framed. See site.analyzer in src/data/site.js and website-analyzer/integrations/kija-site/. */
+/* The website analyzer, framed, directly under the hero. See site.analyzer in src/data/site.js (the section is opt-in:
+   a build that was not given KIJA_ANALYZER_ORIGIN, and is not a Vercel preview, leaves it out and emits nothing here)
+   and website-analyzer/integrations/kija-site/.
+   The headline and lead-in are page text (indexed, read by assistive tech). Only the one-field form is in the frame.
+   The slot reserves the frame's height at the default text size, so nothing moves when the frame appears. The plain
+   link stays until the loader reports the form is ready (it sets data-kgi-ready on the mount), so a loader that never
+   runs, or a frame that is refused or down, still leaves a way in instead of a hole or a browser error box. */
 const analyzerSection = () => {
   const { origin, enabled } = site.analyzer;
-  if (!enabled) return '<!-- analyzer section left out: a production build needs KIJA_ANALYZER_ORIGIN (see src/data/site.js) -->';
+  if (!enabled) return '';
   return `<section class="kb-analyzer" id="analyzer" aria-labelledby="kb-analyzer-h" data-kb-analyzer>
   <div class="k-wrap kb-analyzer__in">
     <p class="kb-kicker">Website check</p>
@@ -148,11 +154,6 @@ export default function homeB() {
   </div>
 </header>
 
-<!-- ===== ANALYZER — the website check, directly under the hero =====
-     The headline and lead-in are page text (indexed, read by assistive tech). Only the one-field form is in the
-     frame. The slot reserves the frame's height, so nothing moves when it loads. The plain link stays until the loader
-     reports the form is ready (it sets data-kgi-ready on the mount), so a loader that never runs or a frame that is
-     refused or down still leaves a way in instead of a hole or a browser error box. -->
 ${analyzerSection()}
 
 <!-- ===== SIGNAL ===== -->

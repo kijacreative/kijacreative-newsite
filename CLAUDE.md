@@ -146,9 +146,14 @@ These are load-bearing. Changing one is a decision, not a tweak.
 deploy it. The one place this site touches it is the home page, where a section directly below the hero frames the analyzer's
 one-field form (`analyzerSection()` in `src/pages/home-b.js`, styles `.kb-analyzer` in `global.css`). The analyzer's address is
 `site.analyzer.origin` in `src/data/site.js`; its default `analyze.kijacreative.com` is a proposed name, not a live host, so
-confirm it before launch. Preview and local builds show the section with that default; a production build leaves it out
-until `KIJA_ANALYZER_ORIGIN` is set. `npm run check` fails if the section moves away from the hero or loses its fallback
-link. The analyzer's pilot report on a real site is deliberately not in this repository.
+confirm it before launch. The section is **opt-in**: a build includes it only when `KIJA_ANALYZER_ORIGIN` is set (any build) or
+Vercel reports a preview build (`VERCEL_ENV=preview`, which uses the proposed default so the section can be reviewed). A
+production build, a local `npm run build` and the `dist/ghl/` fragments built from it all leave it out otherwise, so a GHL paste
+never carries a link to a host nobody operates; set `KIJA_ANALYZER_ORIGIN` when building fragments that should include it. A
+production build refuses a loopback, private or reserved host name. `npm run check` (run it with the same environment as the
+build) fails if the section moves away from the hero, loses its fallback link or loader, or appears where it should not,
+in `dist/index.html` and `dist/ghl/home.html` alike. The analyzer's pilot report on a real site is deliberately not in this
+repository.
 
 ## ProofMail
 

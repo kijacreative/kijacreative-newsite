@@ -5,7 +5,7 @@ import { crawlSite, matchUrlPattern } from "@/engine/crawl";
 /**
  * How the crawler spends its page budget on a hosted print-on-demand store: dozens of near-identical product
  * pages (one design in every garment), a row of category pages with one-word addresses, and a page per design.
- * The shape is taken from a real review finding, but every page here is invented for the test.
+ * The shape follows how hosted print-on-demand stores lay out their pages; every page here is invented for the test.
  */
 
 const HOST = "pod.test";
@@ -13,9 +13,9 @@ const ORIGIN = `https://${HOST}`;
 const NOW = "2026-12-08T12:00:00.000Z";
 
 const DESIGNS = [
-  { id: "100", name: "ranch-bronc" },
-  { id: "200", name: "cowboy-life" },
-  { id: "300", name: "whiskey-run" },
+  { id: "101", name: "oak-leaf" },
+  { id: "202", name: "river-bend" },
+  { id: "303", name: "star-field" },
 ];
 const GARMENTS = ["t-shirt", "hoodie", "mug", "sticker", "card"];
 const CATEGORIES = ["/t-shirts", "/hoodie", "/hats", "/stickers", "/mugs"];
@@ -68,7 +68,7 @@ function fetcherFor(table: Record<string, { body: string; type?: string }>): { f
 
 describe("page type from the address", () => {
   it("treats /albums/<id>-<name> as a collection, as hosted print-on-demand stores use it for each design", () => {
-    expect(matchUrlPattern(`${ORIGIN}/albums/544761-saddle-up`)?.type).toBe("collection");
+    expect(matchUrlPattern(`${ORIGIN}/albums/9001-sunrise`)?.type).toBe("collection");
     expect(matchUrlPattern(`${ORIGIN}/albums`)?.type).toBe("collection");
   });
   it("does not assume every /albums/ page is a product listing", () => {

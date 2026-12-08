@@ -36,7 +36,7 @@ All of these are decisions for Kija, in this order.
 1. Create the host name (proposed: `analyze.kijacreative.com`). **The crawler's user agent links to `/bot` on this host**, so it must be live before the crawler reads any third-party site from production.
 2. Set the production environment. Keep every provider budget closed until you have read [cost-controls.md](cost-controls.md).
 3. Deploy from a reviewed pull request. Do not deploy from this branch directly to production.
-4. Set `KIJA_ANALYZER_ORIGIN` for the Kija site's production build (the home page section is already in its source and is left out of a production build until then), and compare Lighthouse before and after.
+4. On the analyzer, set `EMBED_ALLOWED_ORIGINS` to the origins of every page that frames it (the Kija site's production origins, plus a GHL funnel's origin if the fragments are pasted there). Without it the section shows only its plain link. Then set `KIJA_ANALYZER_ORIGIN` for the Kija site's production build (and for any build of the `dist/ghl/` fragments; the home page section is already in the source and is opt-in, so every build without that variable leaves it out), and compare Lighthouse before and after.
 5. Switch on providers one at a time: add the key, make **one** test call, confirm it against the provider's documentation, then open a small budget.
 
 ## Creating the first owner
@@ -65,7 +65,7 @@ Competitive and growth analyses are run from the command line on a machine with 
 
 ```bash
 npx tsx scripts/analyze-site.ts https://example.com --depth competitive --browser --out ./out
-npx tsx scripts/run-pilot.ts --out ./pilot-out --browser
+npx tsx scripts/run-pilot.ts --subject https://subject.example/ --label "Subject Name" --out ./pilot-out --browser
 ```
 
 - **Open outbound access matters.** In a sandbox that allow-lists hosts, the third-party scripts and styles a site loads are blocked, so its page does not render the way a visitor sees it. The engine detects this, discards the lab result and reports it unavailable.

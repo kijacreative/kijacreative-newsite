@@ -254,7 +254,7 @@ export function buildRoadmap(input: DeriveInput, opps: Opportunity[]): Roadmap {
     // A monthly service is not offered for a small one-off fix: a corrected tag is not a reason to retain anyone.
     const pkg = input.packages.find((p) => p.active && !(RECURRING_PACKAGE_KEYS.has(p.key) && o.effort === "small") && (p.addresses.ruleIds.some((id) => o.ruleIds.includes(id)) || p.addresses.categories.includes(o.category)));
     // How sure we are of this one measurement. Overall coverage describes the score, not a single finding,
-    // so it is not multiplied in: "0 of 10 product pages show a review widget" is not doubtful because
+    // so it is not multiplied in: "no sampled product page shows a review widget" is not doubtful because
     // speed could not be measured elsewhere.
     const conf = w.confidence ?? 0;
     return {

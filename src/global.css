@@ -1001,9 +1001,10 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 
 /* analyzer: the website check, framed directly under the hero.
    The slot is the size container, so the reserved height follows the width embed.js measures (it reads the mount's
-   own width), not the viewport. The form is about 165px tall in one row and about 255px when its field and button
-   stack, below about 510px. The reserve is a little taller than the measured heights (up to 184px in one row, 277px
-   stacked) and switches at 520px, so a form that wraps slightly early or late never pushes the page. */
+   own width), not the viewport. At the default text size the form is 161 to 184px tall in one row and 253 to 277px
+   when its field and button stack, at about 500px or less. The reserve is a little taller than those (190px, and 285px
+   below 520px), so a form that wraps slightly early or late does not push the page. Larger text sizes make the form
+   taller than the reserve; the page then moves down once. */
 .kb-analyzer{padding:clamp(48px,6vw,88px) 0;border-top:2px solid var(--k-ink-line)}
 .kb-analyzer__in>.kb-h2,.kb-analyzer__slot{max-width:760px}
 .kb-analyzer__slot{container-type:inline-size;margin-top:clamp(20px,3vw,32px)}

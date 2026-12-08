@@ -1,11 +1,11 @@
 /**
- * Pilot: Punchy Cowboy against verified independent western apparel peers.
+ * Pilot run: one subject business against a short list of candidate peers (see pilot-candidates.ts).
  *
- *   npx tsx scripts/run-pilot.ts [--out ./out] [--browser]
+ *   npx tsx scripts/run-pilot.ts --subject https://subject.example/ --label "Subject Name" [--out ./pilot-out] [--browser]
  *
- * Candidates below were researched and checked by hand on 2026-12-07 (each home page was fetched
- * and read; the search evidence is recorded with it). A brand that could not be verified is not
- * listed. Nothing here contacts any business, and no paid provider runs without a budget.
+ * The candidates come from scripts/pilot-candidates.ts. Each one is a candidate only: the run decides
+ * which of them are comparable and records why. Nothing here contacts any business, and no paid
+ * provider runs without a budget.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,13 +21,16 @@ function arg(name: string): string | undefined {
 }
 
 async function main() {
+  const subjectUrl = arg("subject");
+  const subjectLabel = arg("label");
+  if (!subjectUrl || !subjectLabel) throw new Error('usage: run-pilot.ts --subject <https://site/> --label "Business name" [--out ./pilot-out] [--browser]');
   const providers = createProviders({ browser: process.argv.includes("--browser") });
   for (const p of describeProviders(providers)) console.error(`  ${p.configured ? "ready      " : "not set up "} ${p.id} (${p.capability})`);
 
   const controller = new AbortController();
   const result = await runCompetitive({
-    subjectUrl: "https://punchycowboy.com/",
-    subjectLabel: "Punchy Cowboy",
+    subjectUrl,
+    subjectLabel,
     candidates: CANDIDATES,
     fetcher: createSafeFetcher(),
     providers: { psi: providers.psi, crux: providers.crux, ...(providers.browser ? { browser: providers.browser } : {}) },
@@ -38,7 +41,7 @@ async function main() {
 
   const out = arg("out") ?? "./pilot-out";
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, "punchycowboy.report.json"), JSON.stringify(result.report, null, 2));
+  writeFileSync(join(out, "pilot.report.json"), JSON.stringify(result.report, null, 2));
   // Screenshots are written as PNG files; the JSON keeps only their metadata, never raw bytes.
   const slim = result.analyses.map((a) => {
     const shots = a.screenshots.map((shot) => {
@@ -48,7 +51,7 @@ async function main() {
     });
     return { ...a, bundle: undefined, htmlByUrl: undefined, screenshots: shots };
   });
-  writeFileSync(join(out, "punchycowboy.analyses.json"), JSON.stringify(slim, null, 2));
+  writeFileSync(join(out, "pilot.analyses.json"), JSON.stringify(slim, null, 2));
 
   const r = result.report;
   console.log(JSON.stringify({

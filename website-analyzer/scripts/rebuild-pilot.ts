@@ -1,7 +1,7 @@
 /**
  * Rebuilds the pilot report from saved measurements, without recrawling anything:
  *
- *   npx tsx scripts/rebuild-pilot.ts <punchycowboy.analyses.json> [--out report.json]
+ *   npx tsx scripts/rebuild-pilot.ts <pilot.analyses.json> [--out pilot-out/pilot.report.json]
  *
  * The score, the business profile, the peer choice and the report are deterministic functions of the saved
  * evidence, so a stored snapshot is re-scored and re-rendered whenever the rules, the profile builder or the
@@ -9,7 +9,8 @@
  * snapshot when the site is crawled again, and the output says so.
  */
 import { execSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { readJson } from "./read-json";
 import { assembleCompetitive } from "../src/engine/pipeline/competitive";
 import { rescoreAnalysis, type SavedAnalysis } from "../src/engine/pipeline/rescore";
@@ -19,7 +20,9 @@ import { toClient } from "../src/engine/reports/types";
 const path = process.argv[2];
 if (!path || path.startsWith("--")) throw new Error("usage: rebuild-pilot.ts <analyses.json> [--out report.json]");
 const i = process.argv.indexOf("--out");
-const out = i >= 0 ? process.argv[i + 1] : "punchycowboy.report.json";
+const out = i >= 0 ? process.argv[i + 1] : "pilot-out/pilot.report.json";
+// pilot-out/ is git-ignored; a default that lands anywhere else could put measurements of a real site in a commit.
+mkdirSync(dirname(out), { recursive: true });
 
 // Saved analyses keep metadata only (no page bodies, no screenshot bytes), which is all the report needs.
 const now = new Date().toISOString();
@@ -36,11 +39,11 @@ const candidates = analyses
   });
 
 const result = assembleCompetitive({ subject, candidates, now, depth: "competitive", onStatus: (m) => console.error(`> ${m}`) });
-// The file for the client carries no internal sales material; the full document, which does, is kept beside it.
+// The shareable file carries no internal sales material; the full document, which does, is kept beside it.
 writeFileSync(out, JSON.stringify(toClient(result.report), null, 2));
 const internalOut = /\.json$/.test(out) ? out.replace(/\.json$/, ".internal.json") : `${out}.internal.json`;
 writeFileSync(internalOut, JSON.stringify(result.report, null, 2));
-console.error(`wrote ${out} (client) and ${internalOut} (internal, do not send)`);
+console.error(`wrote ${out} (shareable) and ${internalOut} (internal, do not send)`);
 const engine = (() => {
   try {
     const rev = execSync("git rev-parse --short HEAD", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();

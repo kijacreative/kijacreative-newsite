@@ -50,7 +50,7 @@ Analyze one site from the command line (no paid service is ever used unless a bu
 
 ```bash
 npx tsx scripts/analyze-site.ts https://example.com --depth competitive --browser
-npx tsx scripts/run-pilot.ts --out ./pilot-out --browser          # the Punchy Cowboy competitive run
+npx tsx scripts/run-pilot.ts --subject https://subject.example/ --label "Subject Name" --out ./pilot-out --browser   # a competitive run against the candidate peers in scripts/pilot-candidates.ts
 npx tsx scripts/rebuild-pilot.ts <snapshot.analyses.json.gz> --out /tmp/report.json   # rebuild a report from a saved snapshot, no network
 ```
 

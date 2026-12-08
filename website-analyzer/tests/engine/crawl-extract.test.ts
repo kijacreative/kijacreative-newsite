@@ -693,12 +693,12 @@ describe("detectPlatform", () => {
  * constructed approximation of that kind of markup (it is not a copy of any real store's page).
  */
 describe("extractPage: product options and forms on a hosted storefront", () => {
-  const html = (body: string) => `<!doctype html><html lang="en"><head><title>Ranch Hoodie</title></head><body><main><h1>Ranch Hoodie</h1><p>$45.00</p>${body}</main></body></html>`;
+  const html = (body: string) => `<!doctype html><html lang="en"><head><title>Oak Hoodie</title></head><body><main><h1>Oak Hoodie</h1><p>$45.00</p>${body}</main></body></html>`;
   const radios = (name: string, n: number) => Array.from({ length: n }, (_, i) => `<label><input type="radio" name="${name}" value="${i}"> choice ${i}</label>`).join("");
-  const URL_ = "https://store.test/products/100389730-ranch-hoodie";
+  const URL_ = "https://store.test/products/7701-oak-hoodie";
 
   it("counts option groups inside the add-to-cart form even when their names are opaque ids", () => {
-    const p = extractPage(html(`<form action="/cart/add" method="post"><fieldset>${radios("o_1182", 3)}</fieldset><fieldset>${radios("o_1183", 8)}</fieldset><select name="o_77"><option>One</option><option>Two</option></select><select name="quantity"><option>1</option><option>2</option></select><button type="submit">Add To Cart</button></form>`), ctx(URL_));
+    const p = extractPage(html(`<form action="/cart/add" method="post"><fieldset>${radios("o_41", 3)}</fieldset><fieldset>${radios("o_42", 8)}</fieldset><select name="o_9"><option>One</option><option>Two</option></select><select name="quantity"><option>1</option><option>2</option></select><button type="submit">Add To Cart</button></form>`), ctx(URL_));
     expect(p.commerce.variantSelectors).toBe(3);
   });
 
@@ -771,13 +771,13 @@ describe("extractPage: product options and forms on a hosted storefront", () => 
 });
 
 describe("extractPage: an FAQ laid out as an accordion", () => {
-  const URL_ = "https://store.test/products/100389730-ranch-mug";
+  const URL_ = "https://store.test/products/7701-oak-mug";
   const trigger = (label: string) => `<div class="acc"><button aria-expanded="false" class="acc__button"><div class="acc__text">${label}</div></button><div class="acc__content" hidden><p>An answer.</p></div></div>`;
-  const page = (body: string) => `<!doctype html><html lang="en"><head><title>Ranch Mug</title></head><body><main><h1>Ranch Mug</h1><h2>Mug FAQ</h2>${body}</main></body></html>`;
+  const page = (body: string) => `<!doctype html><html lang="en"><head><title>Oak Mug</title></head><body><main><h1>Oak Mug</h1><h2>Mug FAQ</h2>${body}</main></body></html>`;
 
   it("reads the questions on accordion buttons, and ignores labels that are not questions", () => {
-    const p = extractPage(page(`${trigger("Description")}${trigger("What material is this item made of?")}${trigger("What USA ship methods are available?")}${trigger("What is the Return/Exchange policy?")}`), ctx(URL_));
-    expect(p.accordionQuestions).toEqual(["What material is this item made of?", "What USA ship methods are available?", "What is the Return/Exchange policy?"]);
+    const p = extractPage(page(`${trigger("Description")}${trigger("What is this item made from?")}${trigger("Which delivery options do you offer?")}${trigger("How do returns work?")}`), ctx(URL_));
+    expect(p.accordionQuestions).toEqual(["What is this item made from?", "Which delivery options do you offer?", "How do returns work?"]);
     // The questions are not headings, so the heading list does not change.
     expect(p.h2s).toEqual(["Mug FAQ"]);
   });
@@ -794,13 +794,13 @@ describe("extractPage: an FAQ laid out as an accordion", () => {
 });
 
 describe("extractPage: the product description, filter trays and review widgets", () => {
-  const URL_ = "https://store.test/products/100389730-ranch-mug";
-  const page = (body: string, head = "") => `<!doctype html><html lang="en"><head><title>Ranch Mug</title>${head}</head><body><main><h1>Ranch Mug</h1>${body}</main></body></html>`;
+  const URL_ = "https://store.test/products/7701-oak-mug";
+  const page = (body: string, head = "") => `<!doctype html><html lang="en"><head><title>Oak Mug</title>${head}</head><body><main><h1>Oak Mug</h1>${body}</main></body></html>`;
   const accordion = (label: string, body: string) => `<div class="acc"><button aria-expanded="false"><div class="acc__text">${label}</div></button><div class="acc__content">${body}</div></div>`;
 
   it("measures the description from a Description accordion, not from the rest of the page", () => {
     const filler = Array.from({ length: 300 }, (_, i) => `menu${i}`).join(" ");
-    const p = extractPage(page(`<section><p>${filler}</p></section>${accordion("Description", "<p>WESTERN LIFESTYLE</p>")}${accordion("What material is this item made of?", "<p>High quality polycarbonate with a long and detailed description of the finish that goes on and on.</p>")}`), ctx(URL_));
+    const p = extractPage(page(`<section><p>${filler}</p></section>${accordion("Description", "<p>EVERYDAY BASICS</p>")}${accordion("What is this item made from?", "<p>High quality polycarbonate with a long and detailed description of the finish that goes on and on.</p>")}`), ctx(URL_));
     expect(p.commerce.descriptionWords).toBe(2);
     expect(p.wordCount).toBeGreaterThan(300);
   });

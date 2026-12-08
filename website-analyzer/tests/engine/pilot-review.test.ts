@@ -509,7 +509,7 @@ describe("check wording and comparability", () => {
     const records = [
       pageEv({ url: urlOf("/"), pageType: "home" }),
       labEv("mobile", { transfer: { ...base, fontBytes: 0 } }),
-      labEv("desktop", { transfer: { ...base, fontBytes: 31_247 } }),
+      labEv("desktop", { transfer: { ...base, fontBytes: 18_432 } }),
     ];
     const o = scoredOf(runRule(rule("technical.fonts.loading"), records));
     expect(o.measuredLabel).toMatch(/No font files were transferred in the mobile test; the desktop test did transfer/);
@@ -689,9 +689,9 @@ describe("lab runs that lost different shares of their requests", () => {
   }
 
   it("shows each run's lost requests in its conditions and says the speeds are not strictly like for like when the shares differ", async () => {
-    const perf = await perfWith([3, 52], [85, 323]);
-    expect(perf.lab.map((l) => l.conditions).join(" | ")).toMatch(/3 of 52 requests could not be loaded.*85 of 323 requests could not be loaded/);
-    expect(perf.labNote).toMatch(/differed between sites \(Subject Shop 6%, Peer One 26%\), so the speeds are not strictly like for like/);
+    const perf = await perfWith([4, 60], [90, 300]);
+    expect(perf.lab.map((l) => l.conditions).join(" | ")).toMatch(/4 of 60 requests could not be loaded.*90 of 300 requests could not be loaded/);
+    expect(perf.labNote).toMatch(/differed between sites \(Subject Shop 7%, Peer One 30%\), so the speeds are not strictly like for like/);
   });
 
   it("says nothing about the difference when the shares are close", async () => {

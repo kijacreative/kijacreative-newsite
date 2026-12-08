@@ -826,19 +826,19 @@ describe("third-party weight sets aside what the platform itself serves, for eve
   const lab = (byHost: Record<string, number> | undefined, hosts: string[]) =>
     mapKind(perfectRecords(), EK.LAB_PERF, (p) => ({
       ...p,
-      transfer: { ...p.transfer, thirdPartyBytes: Object.values(byHost ?? { x: 868_000 }).reduce((a, n) => a + n, 0), thirdPartyHosts: hosts, ...(byHost ? { thirdPartyByHost: byHost } : {}) },
+      transfer: { ...p.transfer, thirdPartyBytes: Object.values(byHost ?? { x: 640_000 }).reduce((a, n) => a + n, 0), thirdPartyHosts: hosts, ...(byHost ? { thirdPartyByHost: byHost } : {}) },
     }));
   const outcome = (records: Evidence[], platform?: string) => scoredOf(runRule(thirdParty, records, platform ? { platform } : {}));
 
-  const dashery = { "assets.teepublic.com": 300_000, "images.teepublic.com": 250_000, "res.cloudinary.com": 200_000, "app.usercentrics.eu": 60_000, "api.usercentrics.eu": 58_000 };
+  const dashery = { "assets.teepublic.com": 210_000, "images.teepublic.com": 170_000, "res.cloudinary.com": 140_000, "app.consentkit.example": 44_000, "api.consentkit.example": 31_000 };
   const shopify = { "cdn.shopify.com": 700_000, "shop.app": 90_000, "connect.facebook.net": 70_000, "www.googletagmanager.com": 8_000 };
 
   it("does not charge a hosted store for the platform's own hosts, and names what was set aside and what remains", () => {
     const o = outcome(lab(dashery, Object.keys(dashery)), "dashery");
-    expect(o.measuredLabel).toMatch(/Third-party code transfers 118 KB .*from 2 hosts, mostly app\.usercentrics\.eu, api\.usercentrics\.eu/);
-    expect(o.measuredLabel).toMatch(/750 KB from 3 hosts run by the dashery platform itself \(assets\.teepublic\.com, images\.teepublic\.com, res\.cloudinary\.com\) is not counted/);
+    expect(o.measuredLabel).toMatch(/Third-party code transfers 75 KB .*from 2 hosts, mostly app\.consentkit\.example, api\.consentkit\.example/);
+    expect(o.measuredLabel).toMatch(/520 KB from 3 hosts run by the dashery platform itself \(assets\.teepublic\.com, images\.teepublic\.com, res\.cloudinary\.com\) is not counted/);
     expect(o.score).toBeGreaterThan(outcome(lab(dashery, Object.keys(dashery))).score);
-    expect(thirdParty.recommend(o)).toMatch(/^Review what loads from app\.usercentrics\.eu, api\.usercentrics\.eu: /);
+    expect(thirdParty.recommend(o)).toMatch(/^Review what loads from app\.consentkit\.example, api\.consentkit\.example: /);
   });
 
   it("applies the same lens to Shopify as to Dashery, and to no site without a listed platform", () => {

@@ -14,7 +14,7 @@ describe("embed.js (runs on the host's page, so it is held to a strict standard)
   });
 
   it("clamps the height so a hostile message cannot make the frame huge or invisible", () => {
-    expect(loader).toMatch(/Math\.min\(Math\.max\(Math\.ceil\(data\.height\), 120\), 600\)/);
+    expect(loader).toMatch(/Math\.min\(Math\.ceil\(data\.height\), 900\)/);
   });
 
   it("never evaluates strings, writes HTML, reads cookies or storage, or touches the host's content", () => {
@@ -35,8 +35,20 @@ describe("embed.js (runs on the host's page, so it is held to a strict standard)
     expect(ready).toBeGreaterThan(loader.indexOf("event.source !== frame.contentWindow"));
   });
 
+  it("ignores a height below the form's real minimum, so a bogus message cannot hide the link", () => {
+    expect(loader).toMatch(/data\.height < 120\) return;/);
+    expect(loader.indexOf("data.height < 120")).toBeLessThan(loader.indexOf('mount.setAttribute("data-kgi-ready"'));
+  });
+
+  it("hands keyboard focus to the frame when the link that had it is about to be hidden", () => {
+    const had = loader.indexOf("var hadFocus = mount.contains(document.activeElement)");
+    expect(had).toBeGreaterThan(-1);
+    expect(had).toBeLessThan(loader.indexOf('mount.setAttribute("data-kgi-ready"'));
+    expect(loader.indexOf("if (hadFocus) frame.focus();")).toBeGreaterThan(loader.indexOf('mount.setAttribute("data-kgi-ready"'));
+  });
+
   it("is small enough not to matter for page speed", () => {
-    expect(Buffer.byteLength(loader)).toBeLessThan(2500);
+    expect(Buffer.byteLength(loader)).toBeLessThan(3200);
   });
 });
 
@@ -57,15 +69,23 @@ describe("the embedded form", () => {
   });
 });
 
-describe("the Kija site snippet", () => {
-  it("keeps the headline and lead-in as real page text and reserves the frame's height", () => {
+describe("the host-neutral snippet", () => {
+  it("keeps the headline and lead-in as real page text and reserves the frame's height from the box's own width", () => {
     expect(snippet).toMatch(/<h2 id="analyzer-heading">Is your website working as hard as you are\?<\/h2>/);
-    expect(snippet).toMatch(/\.analyzer__frame \{ min-height: 190px; \}/);
-    expect(snippet).toMatch(/max-width: 519px\) \{ \.analyzer__frame \{ min-height: 285px; \}/);
+    expect(snippet).toMatch(/\.analyzer__slot \{ container-type: inline-size;/);
+    expect(snippet).toMatch(/\.analyzer__frame \{[^}]*min-height: 190px;/);
+    expect(snippet).toMatch(/@container \(max-width: 519px\) \{ \.analyzer__frame \{ min-height: 285px; \}/);
+    expect(snippet).not.toMatch(/@media \(max-width/);
   });
 
-  it("loads the script deferred, and offers a plain link when JavaScript is off", () => {
+  it("loads the script deferred and puts a visible plain link inside the mount, not inside a noscript", () => {
     expect(snippet).toMatch(/<script src="[^"]+\/embed\.js" defer /);
-    expect(snippet).toMatch(/<noscript><a href="[^"]+">Analyze My Website<\/a><\/noscript>/);
+    expect(snippet).toMatch(/<div id="kija-analyzer"[^>]*>\s*<a class="analyzer__fallback" href="https:\/\/[^"]+\/"[^>]*>Analyze my website<\/a>\s*<\/div>/);
+    expect(snippet).not.toMatch(/<noscript>/);
+  });
+
+  it("hides the frame until the loader marks the mount ready, and hides the link only after", () => {
+    expect(snippet).toMatch(/\.analyzer__frame:not\(\[data-kgi-ready\]\) iframe \{[^}]*visibility: hidden;/);
+    expect(snippet).toMatch(/\.analyzer__frame\[data-kgi-ready\] \.analyzer__fallback \{ display: none; \}/);
   });
 });

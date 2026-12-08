@@ -3,3 +3,12 @@ node_modules/
 lh.json
 dist/
 site-preview.html
+
+# Pilot outputs of the website analyzer (measurements of a real business): never commit these.
+# website-analyzer/.gitignore has the same patterns; they are repeated here so a command run from the repo root is covered too.
+docs/pilot/
+pilot-out/
+*.analyses.json
+*.analyses.json.gz
+*.report.json
+*.report.internal.json

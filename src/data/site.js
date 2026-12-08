@@ -6,29 +6,41 @@
 
    analyze.kijacreative.com is a PROPOSED host name. Nothing is deployed there yet, so confirm it (or change it)
    before this section goes live, and add this site's origins to EMBED_ALLOWED_ORIGINS on the analyzer.
-   KIJA_ANALYZER_ORIGIN overrides it at build time (staging, local checks).
-   https only. http is accepted for a loopback address so a local copy can be tested, but never on a production build.
 
-   A production build (Vercel sets VERCEL_ENV=production) leaves the section out unless KIJA_ANALYZER_ORIGIN names the
-   host explicitly, so merging this does not publish a link to a name nobody operates. Preview and local builds use the
-   proposed default so the section can be reviewed. */
+   The section is OPT-IN, so a build that nobody configured for it leaves it out. It is included when
+     - KIJA_ANALYZER_ORIGIN names the deployed analyzer (any build: production, GHL fragments, staging, local), or
+     - Vercel says this is a preview build (VERCEL_ENV=preview), which uses the proposed host name so the section can
+       be reviewed before anything is deployed.
+   A production build, a local `npm run build` and the dist/ghl fragments built from it all leave it out unless
+   KIJA_ANALYZER_ORIGIN is set, so merging this does not by itself publish a link to a name nobody operates. If the
+   host does not expose Vercel's system variables, the answer is "left out", never "included".
+   The origin must be https. http is accepted for a loopback address so a local build can be looked at; the analyzer only
+   lets https origins frame it (EMBED_ALLOWED_ORIGINS), so from a local http page the frame stays hidden and the plain link
+   shows. A production build (VERCEL_ENV=production) requires a public DNS name. */
 export const ANALYZER_DEFAULT_ORIGIN = 'https://analyze.kijacreative.com';
+const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
 export function analyzerOrigin(raw = process.env.KIJA_ANALYZER_ORIGIN || ANALYZER_DEFAULT_ORIGIN) {
   let u;
   try { u = new URL(raw); } catch { throw new Error(`KIJA_ANALYZER_ORIGIN is not a URL: ${JSON.stringify(raw)}`); }
-  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+  const loopback = LOOPBACK.includes(u.hostname);
   if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) throw new Error(`analyzer origin must be https (or http on a loopback address): ${raw}`);
   if (u.username || u.password) throw new Error('analyzer origin must not carry credentials');
   if ((u.pathname !== '/' && u.pathname !== '') || u.search || u.hash) throw new Error(`analyzer origin must be a bare origin, without a path: ${raw}`);
   return u.origin;
 }
-const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
+/* A host a visitor's browser can reach on the public internet: a DNS name with a dot, not an IP literal and not a
+   reserved or local suffix. Anything else on a production build is a mistake (a staging or loopback address). */
+export function isPublicDnsName(host) {
+  const h = String(host).toLowerCase().replace(/\.$/, '');
+  if (!h.includes('.') || h.startsWith('[') || /^[0-9.]+$/.test(h) || /^0x[0-9a-f]+$/i.test(h)) return false;
+  return !/(^|\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|test|example|invalid|onion)$/.test(h);
+}
 export function analyzerConfig(env = process.env) {
   const explicit = env.KIJA_ANALYZER_ORIGIN || '';
-  const production = env.VERCEL_ENV === 'production';
   const origin = analyzerOrigin(explicit || ANALYZER_DEFAULT_ORIGIN);
-  if (production && LOOPBACK.includes(new URL(origin).hostname)) throw new Error(`a production build cannot point the analyzer at a loopback address: ${origin}`);
-  return { origin, explicit: Boolean(explicit), enabled: !production || Boolean(explicit) };
+  const host = new URL(origin).hostname;
+  if (env.VERCEL_ENV === 'production' && !isPublicDnsName(host)) throw new Error(`a production build needs a public host name for the analyzer, not ${host}`);
+  return { origin, explicit: Boolean(explicit), enabled: Boolean(explicit) || env.VERCEL_ENV === 'preview' };
 }
 
 export const site = {
