@@ -2,7 +2,7 @@
 
 **Nothing here has been deployed.** This directory arrives in a pull request that has not been merged. Nothing has been merged to the production branch, no DNS record has been changed and no paid service has been switched on. Do those only when you decide to.
 
-This document covers the new product. The legacy Cliqbux tool is deployed as before (see `DEPLOY.md`), and shares the same app.
+This document covers the Signal Test app in `website-analyzer/`. It is deployed on its own, separately from the static kijacreative.com build at the repository root: create a second project whose root directory is `website-analyzer`, so the root project's build and `vercel.json` are untouched.
 
 ## What you need
 
@@ -14,7 +14,7 @@ This document covers the new product. The legacy Cliqbux tool is deployed as bef
 ## Staging first
 
 1. **Database.** Create an empty Postgres database and put its URL in `DATABASE_URL`.
-2. **Environment.** Set at least `DATABASE_URL`, `PUBLIC_BASE_URL` (the staging address; **it must be present when the app is built**, because the sitemap, `robots.txt` and canonical links are generated then), `IP_HASH_SALT` (`openssl rand -hex 32`) and `APP_PASSWORD` (legacy tool). Add `EMBED_ALLOWED_ORIGINS` when you test the embed. Provider keys can wait; the product works without them and says what it could not measure.
+2. **Environment.** Set at least `DATABASE_URL`, `PUBLIC_BASE_URL` (the staging address; **it must be present when the app is built**, because the sitemap, `robots.txt` and canonical links are generated then), and `IP_HASH_SALT` (`openssl rand -hex 32`). Add `EMBED_ALLOWED_ORIGINS` when you test the embed. Provider keys can wait; the product works without them and says what it could not measure.
 3. **Deploy** the branch to a staging project or preview. Do not point production traffic at it.
 4. **Migrations.** There is nothing to run. The first request that touches the database applies any pending engine migrations, each once, in a transaction. If two instances start together and one loses the race, its attempt fails cleanly and the next request retries.
 5. **Check it.**
@@ -92,4 +92,4 @@ npx tsx scripts/run-pilot.ts --out ./pilot-out --browser
 - [ ] An owner exists, signs in, and `npm run studio -- verify-audit` reports the log intact.
 - [ ] The sign-in limit is per network address, so the host must overwrite `X-Forwarded-For` (same requirement as the public scan limit).
 - [ ] No provider budget is open that you did not mean to open.
-- [ ] The legacy database connection's certificate-verification setting has been reviewed ([security-model.md](security-model.md)).
+- [ ] The database connection's certificate-verification setting (`src/lib/db/index.ts`) has been reviewed ([security-model.md](security-model.md)).

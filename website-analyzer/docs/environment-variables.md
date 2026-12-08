@@ -21,7 +21,7 @@ Everything is optional except where marked. A missing key switches off the one d
 | `PAGESPEED_API_KEY` | PageSpeed Insights | Free quota | No lab test from Google; unkeyed calls share a tiny quota |
 | `CRUX_API_KEY` | Chrome UX Report (or `PAGESPEED_API_KEY`) | Free quota | Field data is "unavailable" |
 | `DATAFORSEO_LOGIN`, `DATAFORSEO_PASSWORD` | DataForSEO (SERP, keywords, backlinks, Google AI Overview and AI Mode) | Paid | No rankings, keyword volume, backlinks |
-| `GOOGLE_PLACES_API_KEY` | Google Places | Paid | No place lookup (legacy tool search also stops; use `MOCK_SOURCES`) |
+| `GOOGLE_PLACES_API_KEY` | Google Places | Paid | No place lookup |
 | `OPENAI_API_KEY`, `PERPLEXITY_API_KEY` | AI answer visibility | Paid | No API-simulated answers |
 | `GI_OPENAI_MODEL`, `GI_PERPLEXITY_MODEL` | model overrides | | Adapter default |
 | `ANTHROPIC_API_KEY` | Claude (classify, interpret, write) | Paid | Deterministic fallbacks; no model help |
@@ -40,14 +40,6 @@ Providing a key does not by itself allow a paid call. Paid calls are refused unt
 ## GoHighLevel (reserved)
 
 `GHL_ACCESS_TOKEN`, `GHL_LOCATION_ID` and `GHL_WEBHOOK_ED25519_PUBLIC_KEY` are the names reserved for the future route. **No code reads them today.** See [GOHIGHLEVEL.md](GOHIGHLEVEL.md).
-
-## Legacy Cliqbux tool
-
-| Variable | What it does |
-| --- | --- |
-| `APP_PASSWORD` | Shared password for the legacy routes. **Required in production**: without it those routes answer 503 |
-| `MOCK_SOURCES` | `true` returns sample data from every legacy source |
-| `YELP_API_KEY`, `ANTHROPIC_MODEL`, `CLIQBUX_CLIENT_ID`, `CLIQBUX_CLIENT_SECRET`, `CLIQBUX_API_BASE`, `CLIQBUX_TOKEN_URL` | Legacy sources |
 
 ## Not environment variables
 

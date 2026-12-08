@@ -39,7 +39,7 @@ A pilot report is built with this engine but is not stored in it: it describes a
 ## About the build
 
 - **Dependencies.** The Next.js command line warned that 16.4.3 had a known advisory, so `npm audit` was run to check it independently: seven Next.js advisories applied to 16.4.3, with a non-major fix in 16.5.1. Next was upgraded to 16.5.1 and the unused `@vercel/blob` package (four more findings) was removed. `npm audit --omit=dev` now reports 0 findings. Four moderate findings remain in development tools only (`drizzle-kit` through `esbuild`'s development-server issue) and have no non-breaking fix; they affect only a developer's machine while a dev server runs.
-- **The legacy database connection** turns certificate verification off for non-local Postgres. See [security-model.md](security-model.md).
+- **The database connection** (`src/lib/db/index.ts`) turns certificate verification off for non-local Postgres. See [security-model.md](security-model.md).
 - **Rate limits trust `X-Forwarded-For`.**
 - **A link-preview robot can use up a shared link's view limit.**
 - **No favicon** for the public pages, so browsers log a 404 for it.

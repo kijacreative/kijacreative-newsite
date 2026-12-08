@@ -22,7 +22,7 @@ Reservations are held in memory per job. Two workers reserving at the same insta
 
 `serp`, `keywords`, `backlinks`, `ai_visibility`, `llm`, `lighthouse`, `places`, `discovery`, `crm_push`, `psi`, `other`, plus `global_paid` (all paid services) and the public scan switch `public_scans` (or `all`).
 
-Kill switches are the `kill_switches` column of `gi_settings`. **There is no screen for them yet** (the studio is not built); today a switch is set with SQL.
+Kill switches are the `kill_switches` column of `gi_settings`. **The studio has a screen for them** (Usage); a switch can also be set with SQL.
 
 ```sql
 -- pause self-serve scans immediately

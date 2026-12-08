@@ -2,13 +2,12 @@
 
 | Command | What it runs | Needs |
 | --- | --- | --- |
-| `npm test` | About 2,820 unit and integration tests in 59 files (one more skipped without a network), in roughly 40 seconds | Nothing: no network, no API key, no browser server |
+| `npm test` | About 2,770 unit and integration tests in 54 files, in roughly 40 seconds. A few skip when something they need is missing: a Chromium browser, a network, or a private copy of the pilot report | Nothing: no network, no API key, no browser server |
 | `npm run typecheck` | `tsc --noEmit`, strict | |
 | `npm run lint` | ESLint over the whole repository | |
-| `npm run e2e` | 131 browser checks against a real production server, public product and private studio. `-- --shots <dir>` also saves screenshots | A production build (`npm run build`, or `npm run e2e -- --build`) and Chromium |
-| `LIVE=1 npx vitest run tests/live-crawl.test.ts` | The legacy tool's crawl against a real site | Network. Skipped otherwise |
+| `npm run e2e` | 66 browser checks against a real production server (public product), plus 65 of the private studio when `KIJA_PILOT_SNAPSHOT` points at a saved snapshot, which is not in this repository. `-- --shots <dir>` also saves screenshots | A production build (`npm run build`, or `npm run e2e -- --build`) and Chromium |
 
-All of these pass on the current branch. The one skipped file is the live crawl above.
+All of these pass on the current branch. What skips is listed above.
 
 ## What the tests are
 
@@ -49,7 +48,7 @@ It spends nothing and uses no key. It is not part of `npm test` because it needs
 
 **Generated documents** (`tests/engine/docs-generated.test.ts`): `docs/database-schema.md` and `docs/scoring-rules.md` must match what the code produces, and every table needs a one-line purpose. After changing the schema or a rule, run `npx tsx scripts/generate-docs.ts`.
 
-**Deliverable guard** (`tests/ui/pilot-deliverable.test.ts`): the stored pilot report contains no script, is marked noindex, holds no internal material, and every measurement in its snapshot is marked live.
+**Deliverable guard** (`tests/ui/pilot-deliverable.test.ts`): the stored pilot report contains no script, is marked noindex, holds no internal material, and every measurement in its snapshot is marked live. The report and snapshot describe a named business and are kept privately, so this guard skips unless `KIJA_PILOT_DIR` points at a copy.
 
 ## Demo data
 
@@ -58,8 +57,7 @@ Demo fixtures exist for tests and for sales conversations about a method, and th
 - Every piece of evidence carries a provenance mode: `live`, `cached`, `demo`, `manual` or `estimate`.
 - A rule that rests on demo evidence gets zero confidence, the score is marked not live, and the overall confidence is capped at 0.4 (the first two are tested directly).
 - A report built from it shows a plain notice: "Demonstration data. Some figures in this report are fixtures, not measurements of a real site."
-- The pilot snapshot is guarded by a test that every measurement in it is `live`.
-- The legacy tool's sample data is switched on only by `MOCK_SOURCES=true`.
+- The pilot snapshot is guarded by a test that every measurement in it is `live` (run where the snapshot is available).
 
 ## Not covered
 

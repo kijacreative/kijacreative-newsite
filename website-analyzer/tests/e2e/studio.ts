@@ -6,8 +6,8 @@
  * Then a real Chromium signs in as each of them. Nothing here spends money, sends anything or reads another site.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 
 type Check = (name: string, ok: boolean, detail?: string) => void;
@@ -20,6 +20,17 @@ export const PERSONAS = {
 } as const;
 type Persona = keyof typeof PERSONAS;
 
+/**
+ * The saved measurement snapshot the studio checks import as their report. It describes a named business, so it is not
+ * in this (public) repository: point KIJA_PILOT_SNAPSHOT at a copy (a .json.gz made by scripts/run-pilot.ts) to run the
+ * studio checks. Without it run.ts skips them and says so.
+ */
+export function pilotSnapshotPath(root: string): string {
+  const p = process.env.KIJA_PILOT_SNAPSHOT || "docs/pilot/punchycowboy/snapshot.analyses.json.gz";
+  return isAbsolute(p) ? p : join(root, p);
+}
+export const hasPilotSnapshot = (root: string): boolean => existsSync(pilotSnapshotPath(root));
+
 /** Creates the accounts and stores the pilot report. Run once, before the server opens the database. */
 export function seedStudio(root: string, dataDir: string, reportJsonPath: string): void {
   const env = { ...process.env, PGLITE_DATA_DIR: dataDir, DATABASE_URL: "" };
@@ -29,7 +40,7 @@ export function seedStudio(root: string, dataDir: string, reportJsonPath: string
     return r.stdout;
   };
   for (const p of Object.values(PERSONAS)) studio(["create-staff", "--email", p.email, "--name", p.name, "--role", p.role, "--password-stdin"], p.password);
-  const rebuilt = spawnSync("npx", ["tsx", "scripts/rebuild-pilot.ts", "docs/pilot/punchycowboy/snapshot.analyses.json.gz", "--out", reportJsonPath], { cwd: root, encoding: "utf8" });
+  const rebuilt = spawnSync("npx", ["tsx", "scripts/rebuild-pilot.ts", pilotSnapshotPath(root), "--out", reportJsonPath], { cwd: root, encoding: "utf8" });
   if (rebuilt.status !== 0) throw new Error(`rebuild-pilot failed: ${rebuilt.stderr.slice(-300)}`);
   // The studio keeps the internal sales brief, so it imports the full document, not the copy made for the client.
   const out = studio(["import-report", reportJsonPath.replace(/\.json$/, ".internal.json")]);

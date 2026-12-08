@@ -18,7 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { findChromium, shouldDisableSandbox } from "../../src/engine/browser/launch";
-import { seedStudio, studioChecks, verifyAudit } from "./studio";
+import { hasPilotSnapshot, seedStudio, studioChecks, verifyAudit } from "./studio";
 
 const ROOT = join(__dirname, "..", "..");
 const failures: string[] = [];
@@ -86,12 +86,19 @@ async function main() {
 
   try {
     // Staff accounts and the pilot report go in through the command-line tool, before the server opens the database.
-    console.log("Preparing the studio: four staff accounts and the Punchy Cowboy pilot report");
-    seedStudio(ROOT, dataDir, join(scratch, "pilot.report.json"));
+    // The pilot snapshot describes a named business and is not in this public repository, so without a copy (KIJA_PILOT_SNAPSHOT)
+    // the studio checks are skipped, and the run says so rather than passing silently.
+    const studioChecked = hasPilotSnapshot(ROOT);
+    if (studioChecked) {
+      console.log("Preparing the studio: four staff accounts and the Punchy Cowboy pilot report");
+      seedStudio(ROOT, dataDir, join(scratch, "pilot.report.json"));
+    } else {
+      console.log("SKIPPED: the studio checks need a pilot snapshot. Set KIJA_PILOT_SNAPSHOT to a saved .json.gz (it is not stored in this repository).");
+    }
 
     server = spawn("npx", ["next", "start", "-p", String(port), "-H", "127.0.0.1"], {
       cwd: ROOT,
-      env: { ...process.env, PGLITE_DATA_DIR: dataDir, PUBLIC_BASE_URL: base, IP_HASH_SALT: "e2e-salt", APP_PASSWORD: "e2e", EMBED_ALLOWED_ORIGINS: "https://kijacreative.com https://www.kijacreative.com", MOCK_SOURCES: "" },
+      env: { ...process.env, PGLITE_DATA_DIR: dataDir, PUBLIC_BASE_URL: base, IP_HASH_SALT: "e2e-salt", EMBED_ALLOWED_ORIGINS: "https://kijacreative.com https://www.kijacreative.com", MOCK_SOURCES: "" },
       stdio: ["ignore", "pipe", "pipe"],
       // Its own process group, so the whole tree (npx, then the Next server it starts) can be stopped together.
       detached: true,
@@ -206,7 +213,7 @@ async function main() {
     check("a page that is not on the list cannot frame the embed", !rendered && refusals.length > 0, refusals[0]?.slice(0, 120) ?? "no refusal logged");
     await ectx.close();
 
-    await studioChecks({ browser, base, check, axeSource, shots });
+    if (studioChecked) await studioChecks({ browser, base, check, axeSource, shots });
   } finally {
     await browser?.close().catch(() => undefined);
     hostServer?.close();

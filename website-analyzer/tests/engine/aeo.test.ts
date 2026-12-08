@@ -7,7 +7,7 @@ import { assessAgainstPeers, assessAll, assessQuestion, coverage, toEvidencePayl
 
 const page = (body: string) => `<html><head><title>t</title></head><body><nav><a href="/">Home</a><h2>Menu nav heading</h2></nav><main>${body}</main><footer><h3>Footer heading</h3>Footer text here</footer></body></html>`;
 const pt = (body: string, pageType = "faq", url = "https://shop.test/faq") => pageTextFrom(url, pageType, page(body));
-const ctx = { industry: "ecommerce_apparel" as IndustryId, brand: "Punchy Cowboy", offer: "western graphic tees" };
+const ctx = { industry: "ecommerce_apparel" as IndustryId, brand: "Sample Store", offer: "western graphic tees" };
 
 describe("question generation", () => {
   it("fills slots only with known facts and skips questions whose slot is unknown", () => {
@@ -107,8 +107,8 @@ describe("section extraction", () => {
 
 describe("answer assessment", () => {
   const specFor = (q: string) => generateQuestions(ctx, { max: 40 }).find((s) => s.question === q)!;
-  const returns = specFor("What is Punchy Cowboy's return and exchange policy?");
-  const shipTime = specFor("How long does shipping take from Punchy Cowboy?");
+  const returns = specFor("What is Sample Store's return and exchange policy?");
+  const shipTime = specFor("How long does shipping take from Sample Store?");
 
   it("coverage counts topic groups, matches prefixes and phrases", () => {
     expect(coverage("We offer free shipping on orders over 50", [["ship", "shipping"], ["free", "cost"]])).toBe(1);
@@ -183,7 +183,7 @@ describe("answer assessment", () => {
 });
 
 describe("peer comparison", () => {
-  const spec = generateQuestions(ctx, { max: 40 }).find((s) => s.question.startsWith("What is Punchy Cowboy's return"))!;
+  const spec = generateQuestions(ctx, { max: 40 }).find((s) => s.question.startsWith("What is Sample Store's return"))!;
   const strong = pt("<h2>Returns</h2><p>You can return any unworn item within 30 days for a full refund or exchange.</p>", "policy", "https://peer.test/returns");
   const weak = pt("<h2>Notes</h2><p>Returns happen sometimes and we deal with them case by case here at the shop.</p>");
 

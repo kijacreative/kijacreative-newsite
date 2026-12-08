@@ -5,7 +5,7 @@ One engine, several front ends. Nothing about scoring, evidence or comparison li
 ```
  Kija website ──iframe──▶ /embed ─┐
  Public home page ───────────────┤
- Staff studio (not built) ───────┤──▶ src/app (Next.js App Router) ──▶ src/engine ──▶ PostgreSQL (gi_* tables)
+ Staff studio (/studio) ─────────┤──▶ src/app (Next.js App Router) ──▶ src/engine ──▶ PostgreSQL (gi_* tables)
  Command line (scripts/) ────────┘                                         │
                                                                            └──▶ providers (PSI, CrUX, DataForSEO, AI, CRM)
                                                                            └──▶ isolated browser (Lighthouse, axe, screenshots)
@@ -17,8 +17,7 @@ One engine, several front ends. Nothing about scoring, evidence or comparison li
 | --- | --- | --- |
 | Studio | `src/app/(studio)` | The private staff screens: overview, reports, leads, usage and limits. Every page, server action and route calls `requireStaff()` or `actorFor("permission")` itself (enforced by a test). Staff identity lives in `src/engine/auth`. |
 | Pages and routes | `src/app/(kija)`, `src/app/api/v1/public` | Thin. Validate input, call the engine, render. Client components never import a provider or read a secret (enforced by a test). |
-| Legacy tool | `src/app/(cliqbux)`, `src/lib/{checks,copy,offer,...}` | The earlier Cliqbux restaurant analyzer. Unchanged, behind its own password. |
-| Route gate | `src/proxy.ts` | Three classes: public, studio (cookie, verified again inside each page), legacy (shared password). Also sets the per-request embed frame policy. |
+| Route gate | `src/proxy.ts` | Two classes: public and studio (cookie, verified again inside each page). Also sets the per-request embed frame policy. |
 | Engine | `src/engine/*` | All product logic. Only `net`, `providers` and `browser` may touch the network (enforced by a test). `scoring` and `rules` never read the clock or a random number (enforced by a test). |
 | Database | `src/engine/db`, `drizzle-engine/` | PostgreSQL through Drizzle. Every row carries an `organization_id`. |
 

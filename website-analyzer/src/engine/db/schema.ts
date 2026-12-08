@@ -1,8 +1,8 @@
 /**
  * Kija Signal Test schema.
  *
- * All tables are prefixed `gi_` so they live beside the legacy analyzer tables in
- * one database without collision. Every tenant-owned row carries organization_id.
+ * All tables are prefixed `gi_` so they can share a database with other tools
+ * without collision. Every tenant-owned row carries organization_id.
  * Children of a job or snapshot cascade on delete so a retention sweep is one
  * DELETE on gi_audit_jobs. Secrets are never stored here: integrations keep only
  * the NAME of the environment variable that holds a credential.

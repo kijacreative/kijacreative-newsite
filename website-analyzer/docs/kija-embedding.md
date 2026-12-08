@@ -1,6 +1,6 @@
 # Putting the analyzer on the Kija website
 
-The analyzer goes below the existing hero as a section: the headline and lead-in are ordinary text in the Kija page, and the form is a small isolated frame served by the analyzer. The steps, the snippet and the pre-launch checks are in [`integrations/kija-site/`](../integrations/kija-site/README.md). Nothing in this repository changes the Kija site; someone with access to that repository pastes the section in.
+The analyzer sits on the Kija home page directly below the hero, as a section: the headline and lead-in are ordinary text in the Kija page, and the form is a small isolated frame served by the analyzer. The section is part of the Kija site's source (`src/pages/home-b.js`, `src/global.css` and `src/data/site.js` at the root of this repository), and the steps, the host-neutral snippet and the pre-launch checks are in [`integrations/kija-site/`](../integrations/kija-site/README.md). The analyzer itself is a separate deployment that this repository does not perform.
 
 ## Why a frame
 
@@ -16,8 +16,8 @@ The analyzer goes below the existing hero as a section: the headline and lead-in
 ## Setup in four steps
 
 1. Deploy the analyzer to a staging host and set `EMBED_ALLOWED_ORIGINS` to the Kija site's origins. It is read on every request, so no rebuild is needed.
-2. Paste `integrations/kija-site/analyzer-section.html` below the hero on a staging copy of the Kija site, pointing both URLs at the staging analyzer.
-3. If the Kija site sends a Content-Security-Policy, allow the analyzer host in `frame-src` and `script-src`.
+2. Build the Kija site with `KIJA_ANALYZER_ORIGIN` set to the staging analyzer (the home page section already exists), or for any other page paste `integrations/kija-site/analyzer-section.html` below its hero and point both URLs at the staging analyzer.
+3. If the Kija site sends a Content-Security-Policy, allow the analyzer host in `frame-src` and `script-src`. It sends none today (`vercel.json` sets framing, referrer and sniffing headers only).
 4. Run the checks in the integration README: no jump on load, the window moves to a `/scan/...` page, Lighthouse before and after, analyzer pages absent from the sitemap.
 
 ## Embedding elsewhere (partners and clients)

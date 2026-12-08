@@ -9,7 +9,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Db } from "@/lib/db";
 
 /**
- * The legacy Db type is a union of node-postgres and PGlite drizzle instances. Their query
+ * The Db type is a union of node-postgres and PGlite drizzle instances. Their query
  * builders are identical at runtime but their overloads collide in the type system
  * (for example on .returning()). The engine uses this one cast so call sites stay clean.
  */

@@ -10,7 +10,7 @@ import { memoryDb, seedOrg } from "./fixtures/db";
 
 describe("website normalisation", () => {
   it("accepts bare domains and strips tracking and fragments", () => {
-    expect(normalizeWebsite("Punchycowboy.com")).toMatchObject({ ok: true, url: "https://punchycowboy.com", domain: "punchycowboy.com" });
+    expect(normalizeWebsite("Samplestore.com")).toMatchObject({ ok: true, url: "https://samplestore.com", domain: "samplestore.com" });
     expect(normalizeWebsite("https://www.Example.com/shop/?utm_source=x&a=1#top")).toMatchObject({ ok: true, url: "https://www.example.com/shop?a=1", domain: "example.com" });
   });
   it("treats shops on shared platforms as different businesses but subdomains of one company as the same", () => {
@@ -114,8 +114,8 @@ describe("json and url list parsing", () => {
     expect(r.errors).toEqual([{ row: 1, message: "Entry is not an object." }]);
   });
   it("reads one url per line and ignores blanks and comments", () => {
-    const r = parseUrlList("# header\n\npunchycowboy.com\r\nhttps://example.com/shop\n");
-    expect(r.rows.map((x) => x.lead.website)).toEqual(["punchycowboy.com", "https://example.com/shop"]);
+    const r = parseUrlList("# header\n\nsamplestore.com\r\nhttps://example.com/shop\n");
+    expect(r.rows.map((x) => x.lead.website)).toEqual(["samplestore.com", "https://example.com/shop"]);
   });
 });
 
@@ -148,13 +148,13 @@ describe("lead store", () => {
   afterAll(async () => close());
 
   it("imports leads, rejects bad rows and reports counts", async () => {
-    const parsed = parseCsvLeads("name,website,city,region,industry\nPunchy Cowboy,punchycowboy.com,Dallas,TX,ecommerce_apparel\nBad Row,javascript:alert(1),,,\nNo Site Diner,,Austin,TX,\n");
+    const parsed = parseCsvLeads("name,website,city,region,industry\nSample Store,samplestore.com,Dallas,TX,ecommerce_apparel\nBad Row,javascript:alert(1),,,\nNo Site Diner,,Austin,TX,\n");
     const s = await importLeads(db, parsed, { organizationId: org, actor: "usr_a", format: "csv", filename: "t.csv" });
     expect(s).toMatchObject({ created: 2, duplicates: 0, rejected: 1 });
     expect(s.errors[0]).toMatchObject({ row: 3 });
     const { rows } = await listProspects(db, org, { sort: "name" });
-    expect(rows.map((r) => r.name)).toEqual(["No Site Diner", "Punchy Cowboy"]);
-    expect(rows.find((r) => r.name === "Punchy Cowboy")).toMatchObject({ industry: "ecommerce_apparel", domain: "punchycowboy.com", status: "new", suppressed: false });
+    expect(rows.map((r) => r.name)).toEqual(["No Site Diner", "Sample Store"]);
+    expect(rows.find((r) => r.name === "Sample Store")).toMatchObject({ industry: "ecommerce_apparel", domain: "samplestore.com", status: "new", suppressed: false });
   });
 
   it("detects duplicates by lead key, domain, name+state and phone, in later imports and within one file", async () => {
@@ -162,7 +162,7 @@ describe("lead store", () => {
     const parsed = parseCsvLeads(
       [
         "name,website,region,phone",
-        "Punchy Cowboy Inc,https://www.punchycowboy.com/?utm_source=x,TX,", // same domain
+        "Sample Store Inc,https://www.samplestore.com/?utm_source=x,TX,", // same domain
         "No Site Diner LLC,,tx,", // same name+state
         "Totally New Name,,,512 555 0199", // new
         "Different Label,,,(512) 555-0199", // same phone as previous row, within the file
@@ -176,13 +176,13 @@ describe("lead store", () => {
   });
 
   it("keeps lead keys stable across re-import and scopes them per organisation", async () => {
-    const a = (await listProspects(db, org, { q: "punchy" })).rows[0];
+    const a = (await listProspects(db, org, { q: "sample" })).rows[0];
     const org2 = (await seedOrg(db)).organizationId;
-    await importLeads(db, parseUrlList("punchycowboy.com"), { organizationId: org2, actor: "usr_b", format: "urls" });
+    await importLeads(db, parseUrlList("samplestore.com"), { organizationId: org2, actor: "usr_b", format: "urls" });
     const b = (await listProspects(db, org2)).rows[0];
     expect(b.leadKey).not.toBe(a.leadKey);
     expect((await listProspects(db, org2)).total).toBe(1);
-    expect((await listProspects(db, org, { q: "punchy" })).rows[0].leadKey).toBe(a.leadKey);
+    expect((await listProspects(db, org, { q: "sample" })).rows[0].leadKey).toBe(a.leadKey);
   });
 
   it("never stores a raw email address", async () => {
@@ -246,7 +246,7 @@ describe("lead store", () => {
   });
 
   it("records assignment, notes and a readable history", async () => {
-    const p = (await listProspects(db, org, { q: "punchy" })).rows[0];
+    const p = (await listProspects(db, org, { q: "sample" })).rows[0];
     await assignProspect(db, { organizationId: org, prospectId: p.id, assigneeId: null, actor: "usr_a" });
     await addNote(db, { organizationId: org, prospectId: p.id, actor: "usr_a", text: "  Spoke with the owner's designer.  " });
     await expect(addNote(db, { organizationId: org, prospectId: p.id, actor: "usr_a", text: "   " })).rejects.toThrow(/empty/);
@@ -258,7 +258,7 @@ describe("lead store", () => {
 
   it("does not let one organisation touch another's leads", async () => {
     const other = (await seedOrg(db)).organizationId;
-    const p = (await listProspects(db, org, { q: "punchy" })).rows[0];
+    const p = (await listProspects(db, org, { q: "sample" })).rows[0];
     await expect(transitionProspect(db, { organizationId: other, prospectId: p.id, to: "approved", actor: "x", actorRole: "admin" })).rejects.toThrow(/not found/);
     await expect(assignProspect(db, { organizationId: other, prospectId: p.id, assigneeId: null, actor: "x" })).rejects.toThrow(/not found/);
     expect((await listProspects(db, other)).total).toBe(0);

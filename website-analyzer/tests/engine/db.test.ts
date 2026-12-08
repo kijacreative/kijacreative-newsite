@@ -47,7 +47,7 @@ describe("engine migrations", () => {
     }
   });
 
-  it("every table name carries the gi_ prefix so the legacy analyzer tables cannot collide", async () => {
+  it("every table name carries the gi_ prefix so they cannot collide with another app's tables in a shared database", async () => {
     const res = await client.query<{ table_name: string }>("select table_name from information_schema.tables where table_schema = 'public'");
     for (const r of res.rows) expect(r.table_name.startsWith("gi_"), r.table_name).toBe(true);
   });

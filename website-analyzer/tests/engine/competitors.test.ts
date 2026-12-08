@@ -14,7 +14,7 @@ function profile(domain: string, over: Partial<BusinessProfile> = {}): BusinessP
     terms: terms("graphic tee", "western", "tee", "hat", "rodeo"), audience: ["western", "original"], priceMedian: 32, productCount: 80, sitemapUrls: 150, pagesRead: 8, ...over,
   };
 }
-const subject = profile("punchycowboy.com", { name: "Punchy Cowboy" });
+const subject = profile("samplestore.com", { name: "Sample Store" });
 
 function candidate(domain: string, over: Partial<BusinessProfile> = {}, extra: Partial<ScoredCandidate> = {}, opts: { intent?: number | null } = {}): ScoredCandidate {
   const p = profile(domain, over);
@@ -145,7 +145,7 @@ describe("peer selection", () => {
 
   it("holds a slot each for one search competitor and one aspirational reference, which needs a written justification", () => {
     const search = candidate("bootbarn.com", { sitemapUrls: 90_000 }, {}, { intent: 1 });
-    const aspirational = { ...candidate("senderoprovisions.com", {}, { origin: "analyst", justification: "Premium Texas western brand with the storytelling Punchy Cowboy is moving toward" }), classification: { class: "aspirational" as const, reason: "Marked as an aspirational reference", needsJustification: true } };
+    const aspirational = { ...candidate("senderoprovisions.com", {}, { origin: "analyst", justification: "Premium Texas western brand with the storytelling Sample Store is moving toward" }), classification: { class: "aspirational" as const, reason: "Marked as an aspirational reference", needsJustification: true } };
     const r = selectPeers(subject, [direct("a.com", 0.9), direct("b.com", 0.8), direct("c.com", 0.7), direct("d.com", 0.65), search, aspirational]);
     expect(r.selected).toHaveLength(5);
     expect(r.selected.filter((s) => s.class === "direct")).toHaveLength(3);
@@ -213,7 +213,7 @@ describe("peer selection", () => {
   });
 
   it("never includes the subject or duplicates", () => {
-    const r = selectPeers(subject, [direct("punchycowboy.com", 1), direct("a.com", 0.8), direct("a.com", 0.7)]);
+    const r = selectPeers(subject, [direct("samplestore.com", 1), direct("a.com", 0.8), direct("a.com", 0.7)]);
     expect(r.selected.map((s) => s.profile.domain)).toEqual(["a.com"]);
   });
 
@@ -269,7 +269,7 @@ describe("staff overrides", () => {
     for (let i = 0; i < MAX_PEERS; i++) s = addPeer(s, c(`p${i}.com`), { ...meta, class: "direct" });
     expect(() => addPeer(s, c("extra.com"), { ...meta, class: "direct" })).toThrow(/limited to 5/);
     expect(() => addPeer(s, c("p0.com"), { ...meta, class: "direct" })).toThrow(/already/);
-    expect(() => addPeer(start(), c("punchycowboy.com"), { ...meta, class: "direct" })).toThrow(/own competitor/);
+    expect(() => addPeer(start(), c("samplestore.com"), { ...meta, class: "direct" })).toThrow(/own competitor/);
   });
 
   it("does not mutate the previous state", () => {
@@ -288,7 +288,7 @@ describe("discovery", () => {
     expect(qs.some((q) => /graphic tee/.test(q.query))).toBe(true);
     const branded = qs.filter((q) => q.branded);
     expect(branded).toHaveLength(1);
-    expect(branded[0].query).toBe("Punchy Cowboy");
+    expect(branded[0].query).toBe("Sample Store");
     expect(new Set(qs.map((q) => q.query)).size).toBe(qs.length);
   });
   it("uses near-me and town queries for local businesses and not for national ecommerce", () => {
@@ -311,8 +311,8 @@ describe("discovery", () => {
 
   it("collects candidates only from observed results, splits out marketplaces, drops the subject, and ignores branded queries", () => {
     const r = candidatesFromSerp(
-      [serp("graphic tees", ["etsy.com", "steelandsaddle.com", "punchycowboy.com", "bootbarn.com"]), serp("western tees", ["steelandsaddle.com", "teepublic.com", "doubler.com"]), serp("Punchy Cowboy", ["punchycowboy.com", "other.com"], "branded")],
-      "punchycowboy.com",
+      [serp("graphic tees", ["etsy.com", "steelandsaddle.com", "samplestore.com", "bootbarn.com"]), serp("western tees", ["steelandsaddle.com", "teepublic.com", "doubler.com"]), serp("Sample Store", ["samplestore.com", "other.com"], "branded")],
+      "samplestore.com",
     );
     expect(r.queriesSampled).toBe(2);
     // equal appearances are ordered by best rank: doubler.com ranked 3rd, bootbarn.com 4th

@@ -7,7 +7,7 @@ import { BASE_URL } from "@/lib/site";
  */
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: ["/", "/methodology", "/bot", "/privacy"], disallow: ["/scan/", "/r/", "/c/", "/embed", "/studio", "/api/", "/analyze", "/report/", "/admin", "/login"] }],
+    rules: [{ userAgent: "*", allow: ["/", "/methodology", "/bot", "/privacy"], disallow: ["/scan/", "/r/", "/c/", "/embed", "/studio", "/api/"] }],
     sitemap: `${BASE_URL}/sitemap.xml`,
   };
 }

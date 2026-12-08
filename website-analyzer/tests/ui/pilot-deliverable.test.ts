@@ -1,13 +1,17 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-const dir = "docs/pilot/punchycowboy";
+// The pilot report and its snapshot describe a named business. They are kept privately, not in this public repository,
+// so these checks run only where a copy has been put at `dir` (or KIJA_PILOT_DIR).
+const dir = process.env.KIJA_PILOT_DIR || "docs/pilot/punchycowboy";
+const present = existsSync(`${dir}/report.html`) && existsSync(`${dir}/snapshot.analyses.json.gz`);
 
-describe("the committed Punchy Cowboy pilot deliverable", () => {
-  const html = readFileSync(`${dir}/report.html`, "utf8");
+describe.skipIf(!present)("the stored Punchy Cowboy pilot deliverable", () => {
+  const read = () => readFileSync(`${dir}/report.html`, "utf8");
 
   it("is one self-contained, non-indexed page with no script", () => {
+    const html = read();
     expect(html).toMatch(/<meta name="robots" content="[^"]*noindex/);
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/\son[a-z]+="/i);
@@ -17,16 +21,19 @@ describe("the committed Punchy Cowboy pilot deliverable", () => {
   });
 
   it("carries no internal sales material, price or discount", () => {
+    const html = read();
     expect(html).not.toMatch(/talkingPoints|discoveryQuestions|internal-only/i);
     expect(html).not.toMatch(/\$\d|\bdiscount\b|per month/i);
   });
 
   it("is labelled as measured live and says why no overall score is shown", () => {
+    const html = read();
     expect(html).toContain("Measured live");
     expect(html).toMatch(/Overall score withheld/i);
   });
 
   it("tallies leads, trails and ties over the same shared checks it states", () => {
+    const html = read();
     const text = html.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
     const shared = /on (\d+) shared checks/.exec(text);
     const tally = /leads on (\d+), trails on (\d+) and ties on (\d+)/.exec(text);

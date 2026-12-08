@@ -140,7 +140,7 @@ describe("caching and indexing of private pages", () => {
     expect(h.get("x-robots-tag")).toMatch(/noindex/);
   });
 
-  it.each(["/studio", "/studio/leads", "/embed", "/api/v1/public/scans", "/login", "/admin"])("%s is marked noindex", async (path) => {
+  it.each(["/studio", "/studio/leads", "/embed", "/api/v1/public/scans"])("%s is marked noindex", async (path) => {
     const h = (await effectiveHeaders())(path);
     expect(h.get("x-robots-tag")).toMatch(/noindex/);
   });
