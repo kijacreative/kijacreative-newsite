@@ -48,6 +48,7 @@ Automated tests: 59 files, about 2,820 tests, all passing except one skipped fil
 | AI visibility (GEO) | Rules, answer-mention extraction, platform adapters, manual import for Copilot and consumer sessions | No automatic prompt run in the pipeline; no stored runs on a schedule; needs keys |
 | Design and brand | Rules that can be computed from page structure and style | The 16-criterion visual rubric, screenshot review, and the creative director's override screen |
 | Competitive analysis | Complete as a command-line run and as a pure report builder | Not yet a durable job. The studio cannot start one: a built report enters the studio with `npm run studio -- import-report` |
+| PDF of a report | `scripts/export-report.tsx --pdf` renders the self-contained report page to a Letter PDF through a browser given no network and no script, every fold opened, page numbers in the footer (`report-pdf.test.ts`) | No button in the studio, and no stored copy: the studio cannot serve a PDF yet |
 | Compact report sections | Headline, score, comparison, gaps, roadmap, methodology | Search, AI answers, revenue, before and after, journey and visual sections |
 | Leads and CRM | Import, dedupe, suppression, workflow and CRM hand-off engine with idempotency and webhook handling; studio screens for import, review, decision and export | No webhook route, no screen to push a lead to the CRM, no live HighLevel account |
 | GoHighLevel | Contact upsert and webhook signature verification, tested against a mock | Endpoints and header names are unverified against the live reference (see GOHIGHLEVEL.md). Ships disabled. |
@@ -61,7 +62,6 @@ Automated tests: 59 files, about 2,820 tests, all passing except one skipped fil
 - Journey analysis (reading how a customer gets from landing to enquiry or checkout, never submitting anything).
 - Before vs After against a labelled prototype.
 - Proposal and outreach asset generation (never sent automatically).
-- Server-rendered PDF export.
 - Server-sent progress events (progress is polled).
 - A standalone worker process (`scripts/worker.ts`). Today the web process drains the queue after responding.
 - A site icon for the public pages.

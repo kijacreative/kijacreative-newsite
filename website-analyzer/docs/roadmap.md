@@ -34,7 +34,7 @@ With the last two groups in place, the Quick Scan's coverage can clear the 60% l
 | Before vs After against a labelled prototype, starting with the Kija staging site | Staging address |
 | Growth Roadmap and proposal generator; service packages with internal pricing kept out of public reports | Package definitions and pricing from Kija |
 | Report sections for search, AI, revenue, before and after, journey and visual | Items above |
-| PDF export of a report | None |
+| PDF export of a report: the command-line export exists (`export-report.tsx --pdf`); a studio button and stored copy remain | None |
 
 ## 4. Client growth platform (Stage 4)
 

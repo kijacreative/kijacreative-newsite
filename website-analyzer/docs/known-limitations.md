@@ -9,7 +9,7 @@ Written to be read before a decision, not after. The itemised state is in [statu
 - **The Quick Scan usually withholds the overall score.** It measures what a crawl can measure. The score needs at least 60% of the weighted checks, and AI visibility and the visual rubric are not measured yet. Category scores for what was measured are shown, with the gaps named. The threshold was kept deliberately rather than lowered to show a number.
 - **No automatic search, ranking, keyword, backlink, place or AI-answer measurement.** The adapters exist and are tested against recorded responses; the pipeline does not call them, and there are no keys.
 - **No visual design review.** The 16-criterion rubric and the creative director's override screen are not built. Design is scored only from checks computable from page structure and style.
-- **No journey analysis, no Before vs After, no proposals or outreach assets, no revenue simulator screen, no PDF export, no monitoring runs.** Engine pieces exist for the simulator and the potential gap; nothing presents them.
+- **No journey analysis, no Before vs After, no proposals or outreach assets, no revenue simulator screen, no monitoring runs, and no PDF export from the studio (a command-line PDF exists).** Engine pieces exist for the simulator and the potential gap; nothing presents them.
 - **Competitive reports are command-line runs.** They are not durable jobs and cannot be started from a screen; only the finished report can be loaded into the studio.
 - **The scan result page has no screenshots.** Screenshot storage is not wired.
 - **No standalone worker.** The web process runs scans after responding. Heavy or steady traffic needs a worker.
