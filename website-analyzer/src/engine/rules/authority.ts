@@ -17,6 +17,7 @@ import {
   pathOf,
   roundTo,
   type PageEv,
+  homeTailMissing,
 } from "./shared";
 
 const NO_PAGES = "No crawled pages were available, for example because the crawl could not fetch this site.";
@@ -554,4 +555,30 @@ const brandStory: RuleDef = {
     `Expand the about page into a real story (why the business started, what it stands for, where it operates) and name the founder or team with a photo and role${o.affectedUrls.length ? " on the page listed" : ""}.`,
 };
 
-export const AUTHORITY_RULES: RuleDef[] = [trustPages, contactCompleteness, reviewSignals, socialProfiles, localListing, backlinkProfile, securityHeaders, paymentBadges, brandStory];
+/**
+ * Checks that look for something normally in the footer. When the home page was cut at the read limit, a poor result is
+ * "not read", not "not there": a low score becomes unavailable, and a middling one says it may understate the site.
+ */
+function guardCutOffFooter(rule: RuleDef): RuleDef {
+  return {
+    ...rule,
+    evaluate: (ctx) => {
+      const o = rule.evaluate(ctx);
+      if (o.status !== "scored" || o.score >= 1 || !homeTailMissing(ctx)) return o;
+      if (o.score < 0.5) return buildUnavailable("The home page was larger than the read limit, so its footer, where this is usually found, was not read; a missing result cannot be judged.");
+      return { ...o, measuredLabel: `${o.measuredLabel.replace(/\.?$/, ".")} The end of the home page was not read, so this may understate the site.` };
+    },
+  };
+}
+
+export const AUTHORITY_RULES: RuleDef[] = [
+  guardCutOffFooter(trustPages),
+  contactCompleteness,
+  reviewSignals,
+  guardCutOffFooter(socialProfiles),
+  localListing,
+  backlinkProfile,
+  securityHeaders,
+  guardCutOffFooter(paymentBadges),
+  brandStory,
+];

@@ -163,26 +163,30 @@ const variantSelection: RuleDef = {
 
 const sizeGuide: RuleDef = {
   id: "conversion.size-guide.availability",
-  version: 1,
+  version: 2,
   category: "conversion",
   group: "commercial",
   title: "Size guide available",
   weight: 1.5,
   impact: "minor",
   signalFamily: "conv:size-guide",
-  methodology: `Each apparel product page scores 1 with a size guide link, 0.6 with sizing information in its text, 0.4 when a size guide page exists elsewhere on the site, and 0 otherwise. The score is the mean over product pages. Only applies to apparel stores. ${CONVERSION_METHODOLOGY_NOTE}`,
+  methodology: `Each apparel garment page (a mug, sticker or card is not judged, since it has no sizes; when no product page names a garment every product page is judged) scores 1 with a size guide link, 0.6 with sizing information in its text, 0.4 when a size guide page exists elsewhere on the site, and 0 otherwise. The score is the mean over product pages. Only applies to apparel stores. ${CONVERSION_METHODOLOGY_NOTE}`,
   source: SOURCE,
   needs: [EK.PAGE],
   applicability: (ctx) => apparelApplicability(ctx, "A size guide"),
   evaluate: (ctx) => {
     const guideExists = ctx.bundle.pages().some((p) => /size[-_ /]?(guide|chart)/i.test(`${p.payload.url} ${p.payload.h1s.join(" ")}`));
-    const r = productAverage(ctx, (p) => (p.commerce.sizeGuideLink ? 1 : SIZING_TEXT.test(p.textSample) ? 0.6 : guideExists ? 0.4 : 0));
+    // Only things sold in sizes can need a size guide: a mug or a sticker is not missing one. When no product page names a
+    // garment, every product page is judged rather than none.
+    const isGarment = (p: PageSignals) => GARMENT_RE.test(`${p.title ?? ""} ${p.url}`);
+    const anyGarment = productPages(ctx).some((p) => isGarment(p.payload));
+    const r = productAverage(ctx, (p) => (p.commerce.sizeGuideLink ? 1 : SIZING_TEXT.test(p.textSample) ? 0.6 : guideExists ? 0.4 : 0), anyGarment ? isGarment : undefined);
     if (!r) return unavailable(NO_PRODUCTS);
     const linked = r.products.filter((p) => p.payload.commerce.sizeGuideLink).length;
     return scoredOutcome({
       score: r.score,
       measured: r.score,
-      label: `${linked} of ${plural(r.products.length, "product page")} link to a size guide${guideExists ? "; a size guide page exists" : ""}`,
+      label: `${linked} of ${plural(r.products.length, anyGarment ? "garment page" : "product page")} link to a size guide${guideExists ? "; a size guide page exists" : ""}`,
       evidence: r.products,
       urls: pageUrls(r.products.filter((p) => !p.payload.commerce.sizeGuideLink)),
       confidence: confidenceOf(r.products, COMMERCE_CAP),

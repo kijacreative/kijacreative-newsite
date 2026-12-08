@@ -290,3 +290,9 @@ export const roundTo = (n: number, digits = 3) => {
   const f = 10 ** digits;
   return Math.round(n * f) / f;
 };
+
+/**
+ * True when the home page was cut at the read limit. Anything usually near the end of a page (footer links, policy links,
+ * social profiles, payment icons) cannot then be judged absent: it may simply not have been read.
+ */
+export const homeTailMissing = (ctx: RuleContext): boolean => ctx.bundle.home()?.payload.htmlTruncated === true;

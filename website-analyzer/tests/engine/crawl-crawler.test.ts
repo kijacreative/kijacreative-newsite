@@ -174,6 +174,13 @@ describe("crawlSite: page selection", () => {
     expect(result.pages.map((p) => p.pageType).sort()).toEqual(["about", "contact", "home"]);
   });
 
+  it("marks a page the fetcher cut at the read limit, so a missing footer is not read as an empty one", async () => {
+    const cut = siteRoutes({ [`${ORIGIN}/`]: { body: page({ title: "Big", h1: "Big home", links: ["/pages/about"] }), truncated: true } });
+    const { result } = await crawl(cut);
+    expect(result.pages.find((p) => p.pageType === "home")?.htmlTruncated).toBe(true);
+    expect(result.pages.filter((p) => p.pageType !== "home").every((p) => p.htmlTruncated === undefined)).toBe(true);
+  });
+
   it("finds pages that are only listed in the sitemap, and pages only linked from other pages", async () => {
     const home = page({ title: "Sparse", h1: "Sparse home", links: ["/pages/about"] });
     const routes = siteRoutes(

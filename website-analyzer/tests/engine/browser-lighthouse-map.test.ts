@@ -62,6 +62,8 @@ describe("mapLighthouseResult on a real Lighthouse 13.7 result", () => {
       requests: items.find((i) => i.resourceType === "total")?.requestCount,
       thirdPartyBytes: size("third-party"),
       thirdPartyHosts: ["cdn.example.test"],
+      // Rebuilt from the request log of the real result; it agrees with the summary's third-party row.
+      thirdPartyByHost: { "cdn.example.test": size("third-party") },
     });
     expect(num(lab.transfer.thirdPartyBytes)).toBeGreaterThan(0);
   });
@@ -226,6 +228,27 @@ describe("mapLighthouseResult falls back to classic audits (older Lighthouse, as
     expect(lab.transfer.totalBytes).toBe(2_000_000);
     expect(lab.transfer.thirdPartyHosts).toEqual(["connect.facebook.net", "www.facebook.com", "www.googletagmanager.com"]);
     expect(lab.lcpElement).toEqual({ selector: "main > img.hero", kind: "image", url: "https://shop.test/hero.jpg" });
+  });
+
+  it("keeps third-party bytes by host from the request log, largest first, and leaves it out without one", () => {
+    const lhr = classic();
+    lhr.audits["network-requests"] = {
+      details: {
+        type: "table",
+        items: [
+          { url: "https://shop.test/", transferSize: 10_000, resourceType: "Document" },
+          { url: "https://cdn.shopify.com/a.js", transferSize: 40_000, resourceType: "Script" },
+          { url: "https://cdn.shopify.com/b.css", transferSize: 20_000, resourceType: "Stylesheet" },
+          { url: "https://www.googletagmanager.com/gtm.js", transferSize: 90_000, resourceType: "Script" },
+        ],
+      },
+    };
+    lhr.entities = [...(lhr.entities ?? []), { name: "Shopify", origins: ["https://cdn.shopify.com"] }];
+    const lab = map(lhr);
+    expect(lab.transfer.thirdPartyByHost).toEqual({ "www.googletagmanager.com": 90_000, "cdn.shopify.com": 60_000 });
+    expect(Object.keys(lab.transfer.thirdPartyByHost ?? {})).toEqual(["www.googletagmanager.com", "cdn.shopify.com"]);
+    delete lhr.audits["network-requests"];
+    expect(map(lhr).transfer.thirdPartyByHost).toBeUndefined();
   });
 
   it("reads classic uses-http2 as true when it passed", () => {

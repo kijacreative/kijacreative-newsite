@@ -137,6 +137,7 @@ function mapTransfer(lhr: Rec): Transfer {
   const derived = new Map<string, number>();
   let derivedTotal = 0;
   let derivedThirdParty = 0;
+  const thirdByHost = new Map<string, number>();
   const first = firstPartyOrigins(lhr);
   for (const r of requests) {
     const size = num(r.transferSize) ?? 0;
@@ -144,7 +145,11 @@ function mapTransfer(lhr: Rec): Transfer {
     derived.set(type, (derived.get(type) ?? 0) + size);
     derivedTotal += size;
     const origin = str(r.url) ? safeOrigin(String(r.url)) : null;
-    if (origin && first.size > 0 && !first.has(origin)) derivedThirdParty += size;
+    if (origin && first.size > 0 && !first.has(origin)) {
+      derivedThirdParty += size;
+      const host = hostOf(origin);
+      if (host) thirdByHost.set(host, (thirdByHost.get(host) ?? 0) + size);
+    }
   }
   const haveRequests = requests.length > 0;
 
@@ -164,6 +169,10 @@ function mapTransfer(lhr: Rec): Transfer {
       () => (haveRequests && first.size > 0 ? derivedThirdParty : null),
     ),
     thirdPartyHosts: thirdPartyHosts(lhr),
+    // Bytes by host let a report tell a platform's own delivery hosts from add-ons; only when the request log was read.
+    ...(haveRequests && first.size > 0 && thirdByHost.size > 0
+      ? { thirdPartyByHost: Object.fromEntries([...thirdByHost].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 25)) }
+      : {}),
   };
 }
 

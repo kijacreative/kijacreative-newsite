@@ -23,9 +23,17 @@ export type ExtractContext = {
   fetchedAt: string;
   redirected: boolean;
   siteHost: string;
+  /** The response body was cut at the read limit, so the end of the page (usually the footer) was not read. */
+  truncated?: boolean;
 };
 
 const INTERNAL_CAP = 60;
+/**
+ * Links that identify the pages other checks look for (policies, contact, help, about, search) are kept past the cap, as
+ * are footer links, so a large menu at the top of the page cannot crowd out the footer in a list kept in page order.
+ */
+const KEY_LINK_RE = /privacy|terms|policy|policies|refund|return|exchange|shipping|delivery|warranty|contact|about|help|support|faq|size|search|track|gift/i;
+const KEY_LINK_EXTRA = 60;
 const EXTERNAL_CAP = 60;
 const MAX_JSONLD_ITEMS = 40;
 
@@ -593,6 +601,7 @@ function responseOnlySignals(src: string, ctx: ExtractContext): PageSignals {
     h1s: [],
     h2s: [],
     h3Count: 0,
+    h3s: [],
     accordionQuestions: [],
     headingOrderSkips: 0,
     wordCount: 0,
@@ -713,6 +722,7 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
   const h1s = headingEls.filter((el) => el.name === "h1").map(headingText).filter(Boolean).slice(0, 10);
   const h2s = headingEls.filter((el) => el.name === "h2").map(headingText).filter(Boolean).slice(0, 30);
   const h3Count = headingEls.filter((el) => el.name === "h3").length;
+  const h3s = headingEls.filter((el) => el.name === "h3").map(headingText).filter(Boolean).slice(0, 60);
   // An FAQ is usually an accordion: each question is the label on a button that opens its answer. Only labels that
   // read as questions are kept, so "Description" and "Shipping" triggers are not mistaken for questions.
   const accordionQuestions = [
@@ -814,7 +824,8 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
       const key = normalizeCrawlUrl(a.abs) ?? a.abs;
       const at = seenInternal.get(key);
       if (at === undefined) {
-        if (linkStats.internal.length < INTERNAL_CAP) {
+        const keyLink = linkStats.internal.length < INTERNAL_CAP + KEY_LINK_EXTRA && ($(a.el).closest("footer, [role=contentinfo]").length > 0 || KEY_LINK_RE.test(`${u.pathname} ${text}`));
+        if (linkStats.internal.length < INTERNAL_CAP || keyLink) {
           seenInternal.set(key, linkStats.internal.length);
           linkStats.internal.push({ href: sanitizeText(a.abs, 400), text });
         }
@@ -1359,6 +1370,7 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     h1s,
     h2s,
     h3Count,
+    h3s,
     accordionQuestions,
     headingOrderSkips,
     wordCount,
@@ -1392,6 +1404,7 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     injection: { suspicious: patterns.length > 0, patterns },
   };
   if (contentType) signals.contentType = contentType;
+  if (ctx.truncated) signals.htmlTruncated = true;
   if (title) signals.title = title;
   if (metaDescription) signals.metaDescription = metaDescription;
   if (canonicalAbs) signals.canonical = sanitizeText(canonicalAbs, 400);

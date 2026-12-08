@@ -838,3 +838,32 @@ describe("extractPage: the product description, filter trays and review widgets"
     expect(markup.commerce.reviewWidgetHosts).toEqual(["judge.me"]);
   });
 });
+
+describe("extractPage: H3 headings", () => {
+  it("keeps the text of H3 headings so questions laid out as H3s can be read", () => {
+    const p = extractPage(`<!doctype html><html lang="en"><head><title>Help</title></head><body><main><h1>Help</h1><h3>How long does shipping take?</h3><p>Five days.</p><h3>Orders</h3></main></body></html>`, ctx("https://store.test/pages/help"));
+    expect(p.h3s).toEqual(["How long does shipping take?", "Orders"]);
+    expect(p.h3Count).toBe(2);
+  });
+});
+
+describe("extractPage: links past the cap, and a page cut at the read limit", () => {
+  const URL_ = "https://store.test/";
+  const doc = (nav: string, footer: string) => `<!doctype html><html lang="en"><head><title>Store</title></head><body><header><nav>${nav}</nav></header><main><h1>Store</h1></main><footer>${footer}</footer></body></html>`;
+
+  it("keeps the footer's policy links even when a large menu fills the list first", () => {
+    const menu = Array.from({ length: 200 }, (_, i) => `<a href="/collections/c${i}">Collection ${i}</a>`).join("");
+    const p = extractPage(doc(menu, `<a href="/policies/refund-policy">Refund policy</a><a href="/policies/privacy-policy">Privacy policy</a><a href="/pages/help-center">Help center</a>`), ctx(URL_));
+    const hrefs = p.links.internal.map((l) => l.href);
+    expect(hrefs).toContain("https://store.test/policies/refund-policy");
+    expect(hrefs).toContain("https://store.test/policies/privacy-policy");
+    expect(hrefs).toContain("https://store.test/pages/help-center");
+    // Ordinary menu links are still capped.
+    expect(p.links.internal.filter((l) => /\/collections\//.test(l.href)).length).toBeLessThanOrEqual(60);
+  });
+
+  it("marks a page cut at the read limit, and only then", () => {
+    expect(extractPage(doc("", ""), ctx(URL_, { truncated: true })).htmlTruncated).toBe(true);
+    expect(extractPage(doc("", ""), ctx(URL_)).htmlTruncated).toBeUndefined();
+  });
+});

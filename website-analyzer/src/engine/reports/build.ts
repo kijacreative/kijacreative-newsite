@@ -117,6 +117,29 @@ function readingFor(c: CategoryScore, rules: RuleResult[]): string {
 const ON_PAGE_ONLY = "On-page search readiness";
 const visibilityMeasured = (s: SiteScore): boolean => s.rules.some((r) => r.category === "seo" && r.group === "visibility" && r.status === "scored");
 
+/** "1 product page", "4 product pages", "2 FAQ pages": a count of one kind of page, in the right number. */
+function pageKindCount(type: string, n: number): string {
+  const label = (PAGE_TYPE_LABELS[type as keyof typeof PAGE_TYPE_LABELS] ?? type).toLowerCase();
+  if (n === 1) return `1 ${label}`;
+  const plural = label === "faq" || label === "search" ? `${label} pages` : `${label}s`;
+  return `${n} ${plural}`;
+}
+
+/**
+ * The on-page search checks (titles, descriptions, headings, links) read only pages that can appear in search, so a page
+ * marked noindex is left out of them. When that removes a whole kind of page, a reader must be told, or a good score would
+ * read as if it covered the pages that matter. Empty when nothing was left out.
+ */
+function noindexLeftOut(a: SiteAnalysis): string {
+  const pages = a.evidence.filter((e) => e.kind === EK.PAGE).map((e) => e.payload as PageSignals);
+  const left = pages.filter((p) => p.noindex && !["cart", "checkout", "search"].includes(p.pageType));
+  if (!left.length) return "";
+  const byKind = new Map<string, number>();
+  for (const p of left) byKind.set(p.pageType, (byKind.get(p.pageType) ?? 0) + 1);
+  const parts = [...byKind.entries()].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).map(([t, n]) => pageKindCount(t, n));
+  return `${left.length === 1 ? "One page" : `${left.length} pages`} marked noindex (${parts.join(", ")}) ${left.length === 1 ? "was" : "were"} left out of the on-page search checks, which describe only the pages that can appear in search.`;
+}
+
 function scoreView(a: SiteAnalysis): ScoreView {
   const s = a.score;
   const onPageOnly = !visibilityMeasured(s);
@@ -128,7 +151,7 @@ function scoreView(a: SiteAnalysis): ScoreView {
     coverage: c.coverage,
     confidence: c.confidence,
     suppressedReason: c.suppressedReason,
-    reading: `${readingFor(c, s.rules)}${c.id === "seo" && onPageOnly && c.score !== null ? " Rankings, search results and keywords were not measured." : ""}`,
+    reading: `${readingFor(c, s.rules)}${c.id === "seo" && onPageOnly && c.score !== null ? " Rankings, search results and keywords were not measured." : ""}${c.id === "seo" && c.score !== null && noindexLeftOut(a) ? ` ${noindexLeftOut(a)}` : ""}`,
   }));
   return {
     overall: s.overall,
@@ -348,7 +371,7 @@ function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
 /** What the crawl read, by kind of page, and the kinds it never reached, so a reader knows what "on the pages read" covers. */
 function crawlComposition(subject: SiteAnalysis): string {
   const counts = subject.crawl.summary.pageTypes as Record<string, number>;
-  const read = Object.entries(counts).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${n} ${(PAGE_TYPE_LABELS[t as keyof typeof PAGE_TYPE_LABELS] ?? t).toLowerCase()}`);
+  const read = Object.entries(counts).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([t, n]) => pageKindCount(t, n));
   const expected = ["collection", "about", "contact", "cart", "checkout"].filter((t) => !(counts[t] > 0));
   const designs = new Set(subject.evidence.filter((e) => e.kind === EK.PAGE && (e.payload as PageSignals).pageType === "product").map((e) => /\/products?\/(\d+)-/.exec((e.payload as PageSignals).url)?.[1]).filter(Boolean)).size;
   return `The crawl read ${subject.crawl.pageCount} pages (limit ${subject.crawl.summary.limits.maxPages}): ${read.join(", ")}${designs > 0 ? `; the product pages cover ${designs} design${designs === 1 ? "" : "s"}` : ""}.${expected.length ? ` No ${expected.join(", ")} page was read, so results about those, and every statement about "the product pages", describe only the pages read.` : ""} It does not run JavaScript, so content added only after load is not seen by the page checks.`;
@@ -357,7 +380,7 @@ function crawlComposition(subject: SiteAnalysis): string {
 /** "10 product pages, 1 home page" for one crawl, so the sample behind its page-share checks is visible. */
 function pageMix(a: SiteAnalysis): string {
   const counts = a.crawl.summary.pageTypes as Record<string, number>;
-  const parts = Object.entries(counts).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]).map(([t, n]) => `${n} ${(PAGE_TYPE_LABELS[t as keyof typeof PAGE_TYPE_LABELS] ?? t).toLowerCase()}`);
+  const parts = Object.entries(counts).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]).map(([t, n]) => pageKindCount(t, n));
   return parts.length ? parts.join(", ") : "no pages read";
 }
 
@@ -412,9 +435,31 @@ function limitationsOf(subject: SiteAnalysis, peers: PeerInput[], hostedPlatform
   for (const p of peers) if (!p.analysis) out.push(`${p.selected.profile.name} was not compared: ${p.notComparableReason ?? "it could not be measured."}`);
   // Speed is compared only when every site has a lab result under the same conditions.
   const subjectLab = subject.evidence.some((e) => e.kind === EK.LAB_PERF);
-  const peerLab = peers.filter((p) => p.analysis?.evidence.some((e) => e.kind === EK.LAB_PERF)).length;
-  if (cmp && subjectLab && peerLab < peers.filter((p) => p.analysis).length) out.push("The businesses compared were not speed-tested, so performance is not compared. The lab results shown are for the analysed site alone.");
+  const measuredPeers = peers.filter((p) => p.analysis);
+  const hasLab = (p: PeerInput) => !!p.analysis?.evidence.some((e) => e.kind === EK.LAB_PERF);
+  const withLab = measuredPeers.filter(hasLab);
+  const withoutLab = measuredPeers.filter((p) => !hasLab(p));
+  if (cmp && subjectLab && withoutLab.length) {
+    const nameOf = (p: PeerInput) => p.selected.profile.name;
+    const list = (ps: PeerInput[]) => (ps.length > 1 ? `${ps.slice(0, -1).map(nameOf).join(", ")} and ${nameOf(ps[ps.length - 1])}` : nameOf(ps[0]));
+    // The reason the browser test gave, in its own words, so the sentence says what actually stopped it.
+    // A test that ran and failed on this site is the reason to give; "no browser audit is wired" is only a fallback.
+    const browserGaps = (p: PeerInput) => (p.analysis?.gaps ?? []).filter((g) => (g.capability === "lighthouse" || g.capability === "accessibility") && g.message);
+    const failure = (p: PeerInput) => browserGaps(p).find((g) => g.status === "unavailable" || g.status === "error");
+    const failed = [...new Set(withoutLab.map((p) => failure(p)?.message).filter((m): m is string => !!m).map((m) => clean(m, 260)))];
+    const other = [...new Set(withoutLab.filter((p) => !failure(p)).map((p) => browserGaps(p)[0]?.message).filter((m): m is string => !!m).map((m) => clean(m, 260)))];
+    const why = failed.length
+      ? ` ${failed.join(" ")} This says nothing about the site itself.`
+      : other.length
+        ? ` ${other.join(" ")}`
+        : " No result was recorded for it.";
+    out.push(
+      `${withLab.length ? `Speed was measured for ${list(withLab)} and for the analysed site, so those are compared. ` : "No business other than the analysed site was speed-tested, so performance is not compared. "}It could not be measured for ${list(withoutLab)}, so speed, accessibility and screenshots are shown without it.${why}`,
+    );
+  }
   out.push(crawlComposition(subject));
+  const leftOut = noindexLeftOut(subject);
+  if (leftOut) out.push(leftOut);
   const tested = testedPages(subject);
   if (tested) out.push(tested);
   const compared = peers.filter((p) => p.analysis).map((p) => p.analysis as SiteAnalysis);

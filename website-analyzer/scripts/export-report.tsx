@@ -28,7 +28,8 @@ const read = (rel: string) => readFileSync(join(root, rel), "utf8");
 const fontFile = (name: string) => `data:font/woff2;base64,${readFileSync(join(root, "src/app/(kija)/fonts", name)).toString("base64")}`;
 
 type SlimShot = { file: string; device: "mobile" | "desktop"; fullPage: boolean; evidence: { width: number; height: number } };
-type SlimAnalysis = { label: string; domain: string; role: "subject" | "peer"; screenshots?: SlimShot[] };
+type SlimGap = { capability: string; status: string; message: string };
+type SlimAnalysis = { label: string; domain: string; role: "subject" | "peer"; screenshots?: SlimShot[]; gaps?: SlimGap[] };
 
 async function buildGallery(doc: ReportDocument, analysesPath: string, shotsDir: string): Promise<{ items: GalleryItem[]; note?: string }> {
   const analyses = readJson<SlimAnalysis[]>(analysesPath);
@@ -58,7 +59,20 @@ async function buildGallery(doc: ReportDocument, analysesPath: string, shotsDir:
   }
   const missing = [...wanted.keys()].filter((d) => !items.some((i) => i.key.startsWith(`${d}-`)));
   const labelOf = (domain: string) => (domain === doc.subject.domain ? doc.subject.name : (doc.competitors.find((c) => c.domain === domain)?.name ?? domain));
-  const note = missing.length ? `A screenshot could not be taken of ${missing.map(labelOf).join(" or ")} in this run, because the page did not load completely in our test browser. Nothing is shown in its place.` : undefined;
+  // Say what actually stopped it, in the words the test recorded, not a guess. A site we could not test is not a finding about the site.
+  const reasonFor = (domain: string): string => {
+    const gaps = analyses.find((a) => a.domain === domain)?.gaps ?? [];
+    const failed = gaps.find((g) => g.capability === "screenshot" && (g.status === "unavailable" || g.status === "error")) ?? gaps.find((g) => g.capability === "lighthouse" && (g.status === "unavailable" || g.status === "error"));
+    return failed?.message ?? "";
+  };
+  const note = missing.length
+    ? `${missing
+        .map((d) => {
+          const why = reasonFor(d);
+          return `A screenshot could not be taken of ${labelOf(d)} in this run${why ? `: ${why.replace(/\.$/, "")}. That is a limit of our test environment and says nothing about the site itself` : ""}.`;
+        })
+        .join(" ")} Nothing is shown in its place.`
+    : undefined;
   const sorted = items.sort((x, y) => x.order - y.order).map((item): GalleryItem => ({ key: item.key, siteLabel: item.siteLabel, role: item.role, device: item.device, src: item.src, caption: item.caption, width: item.width, height: item.height }));
   return { items: sorted, ...(note ? { note } : {}) };
 }

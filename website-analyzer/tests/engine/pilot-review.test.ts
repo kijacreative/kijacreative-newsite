@@ -8,6 +8,7 @@ import { detectPlatform, HOSTED_STOREFRONT_PLATFORMS, platformFromSignals } from
 import { isPlatformControlled } from "@/engine/opportunity/effort";
 import { deriveOpportunities } from "@/engine/opportunity/derive";
 import { rescoreAnalysis, type SavedAnalysis } from "@/engine/pipeline/rescore";
+import { assembleCompetitive } from "@/engine/pipeline/competitive";
 import { AUTHORITY_RULES } from "@/engine/rules/authority";
 import { TECHNICAL_RULES } from "@/engine/rules/technical";
 import { scoreSite } from "@/engine/scoring/engine";
@@ -476,6 +477,17 @@ describe("the report a client reads", () => {
     expect(mix).toMatch(/Peer Two: /);
   });
 
+  it("tells the reader which pages the on-page search checks left out because they are marked noindex", async () => {
+    const closed = fakeWeb({ "subject.test": shop({ brand: "Subject Shop", noindexProducts: true }), "peer-one.test": shop({ brand: "Peer One" }) });
+    const { result } = await run(closed, [cand("peer-one.test", "Peer One")]);
+    const report = result.report;
+    expect(report.limitations.join(" ")).toMatch(/2 pages marked noindex \(2 product pages\) were left out of the on-page search checks/);
+    const seo = report.score.categories.find((c) => c.id === "seo");
+    if (seo?.score !== null) expect(seo?.reading).toMatch(/marked noindex \(2 product pages\) were left out/);
+    const open = await run(web(), [cand("peer-one.test", "Peer One")]);
+    expect(open.result.report.limitations.join(" ")).not.toMatch(/left out of the on-page search checks/);
+  });
+
   it("says the subject is compared with the best-scoring business on each check", async () => {
     const { result } = await run(web(), [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")]);
     expect(result.report.headline.summary).toMatch(/Against the highest-scoring business on each check, it leads on \d+, trails on \d+ and ties on \d+/);
@@ -498,6 +510,50 @@ describe("the report a client reads", () => {
     const { result } = await run(web(), [cand("peer-one.test", "Peer One")]);
     // The fake web runs no browser, so nothing is claimed about tested pages.
     expect(result.report.limitations.some((l) => /accessibility scan covered/.test(l))).toBe(false);
+  });
+});
+
+describe("the speed limitation names who was and was not measured", () => {
+  const web = () =>
+    fakeWeb({
+      "subject.test": shop({ brand: "Subject Shop" }),
+      "peer-one.test": shop({ brand: "Peer One", withAbout: true }),
+      "peer-two.test": shop({ brand: "Peer Two", withAbout: true }),
+    });
+  const candidates = [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")];
+
+  async function limitationsWith(labFor: string[], gapMessage?: string) {
+    const { result } = await run(web(), candidates);
+    const withLab = (a: (typeof result.analyses)[number]) => (labFor.includes(a.businessProfile.domain) ? { ...a, evidence: [...a.evidence, labEv("mobile")] } : a);
+    const gapped = (a: (typeof result.analyses)[number]) =>
+      gapMessage && !labFor.includes(a.businessProfile.domain) ? { ...a, gaps: [...a.gaps, { capability: "lighthouse" as const, provider: "browser-audit", status: "unavailable" as const, message: gapMessage }] } : a;
+    const subject = gapped(withLab(result.subject));
+    const rebuilt = assembleCompetitive({
+      subject,
+      candidates: result.analyses
+        .filter((a) => a.businessProfile.domain !== result.subject.businessProfile.domain)
+        .map((a) => ({ input: candidates.find((c) => a.businessProfile.domain === new URL(c.url).hostname) ?? candidates[0], analysis: gapped(withLab(a)) })),
+      now: FIXTURE_NOW,
+    });
+    return rebuilt.report.limitations.filter((l) => /^Speed was measured for|^No business other than the analysed site was speed-tested|were not speed-tested/.test(l));
+  }
+
+  it("says who was measured, who was not and why, using the reason the test recorded", async () => {
+    const found = await limitationsWith(["subject.test", "peer-one.test"], "2 stylesheets could not be loaded from this worker (cdnjs.cloudflare.com, fonts.googleapis.com), so the page did not render as a visitor would see it.");
+    const text = found.join(" ");
+    expect(text).toMatch(/Speed was measured for Peer One and for the analysed site/);
+    expect(text).toMatch(/It could not be measured for Peer Two/);
+    expect(text).toMatch(/stylesheets could not be loaded from this worker/);
+    expect(text).toMatch(/This says nothing about the site itself/);
+    expect(text).not.toMatch(/were not speed-tested/);
+  });
+
+  it("says no other business was tested when only the analysed site has a result, and does not invent a reason", async () => {
+    const text = (await limitationsWith(["subject.test"])).join(" ");
+    expect(text).toMatch(/No business other than the analysed site was speed-tested/);
+    // Where the only gap is that no browser audit is wired, that is what it says, with no claim about the sites.
+    expect(text).toMatch(/No local browser audit is available in this environment\./);
+    expect(text).not.toMatch(/says nothing about the site itself/);
   });
 });
 

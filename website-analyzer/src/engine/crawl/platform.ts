@@ -175,6 +175,26 @@ export function platformFromSignals(
 
 /** Platforms where the owner works inside a hosted storefront and cannot change page templates, response headers, or the help and legal pages. */
 export const HOSTED_STOREFRONT_PLATFORMS: ReadonlySet<string> = new Set(["dashery"]);
+/**
+ * Hosts a platform itself serves a store's pages, images, scripts and checkout from. They are part of the store, not an
+ * add-on the owner chose, so a "third-party" measure should not charge the store for them. The same lens applies to every
+ * platform listed; a platform not listed has none set aside. Registrable domains: a subdomain matches too.
+ */
+export const PLATFORM_OWN_HOSTS: Readonly<Record<string, readonly string[]>> = {
+  shopify: ["shopify.com", "shopifycdn.com", "shopifycloud.com", "shopifysvc.com", "myshopify.com", "shop.app"],
+  dashery: ["teepublic.com", "res.cloudinary.com"],
+  wix: ["wix.com", "wixstatic.com", "parastorage.com", "wixapps.net"],
+  squarespace: ["squarespace.com", "squarespace-cdn.com", "sqspcdn.com"],
+  bigcommerce: ["bigcommerce.com", "mybigcommerce.com"],
+  webflow: ["webflow.com", "webflow.io", "website-files.com"],
+};
+export function isPlatformOwnedHost(platform: string | undefined, host: string): boolean {
+  const owned = platform ? PLATFORM_OWN_HOSTS[platform] : undefined;
+  if (!owned) return false;
+  const h = host.toLowerCase();
+  return owned.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
 /** Platforms whose items are made when they are ordered, so there is no stock to report and a stock status does not apply. */
 export const MADE_TO_ORDER_PLATFORMS: ReadonlySet<string> = new Set(["dashery"]);
 export const platformLabel = (platform: string): string => (platform === "dashery" ? "Dashery (a hosted print-on-demand storefront run by TeePublic)" : platform);

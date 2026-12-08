@@ -6,6 +6,7 @@
  * presented as a search ranking measurement, and missing field data is "not available", never a failure.
  * Accessibility is scored only here, and only from automated checks, which are not proof of WCAG conformance.
  */
+import { isPlatformOwnedHost } from "../crawl/platform";
 import { EK, type Device, type Evidence, type LabPerf } from "../core/evidence-kinds";
 import { linear, pct, plural, seconds } from "../scoring/helpers";
 import type { Impact, RuleContext, RuleDef } from "../scoring/types";
@@ -551,23 +552,39 @@ const cachePolicy: RuleDef = {
 
 const thirdParty: RuleDef = {
   id: "technical.thirdparty.weight",
-  version: 1,
+  version: 2,
   category: "technical",
   group: "readiness",
   title: "Third-party weight and number of hosts",
   weight: 1.5,
   impact: "moderate",
   signalFamily: "tech:third-party",
-  methodology: `${PAYLOAD_BASIS}Combines third-party transfer size (60%: 200 KB or less scores 1, 900 KB or more scores 0) and the number of third-party hosts contacted (40%: 8 or fewer scores 1, 25 or more scores 0). The host count comes from the lab results, or from the crawled home page when the lab results list none. When only one of the two is known it is used alone. ${LAB_NOTE}`,
+  methodology: `${PAYLOAD_BASIS}Combines third-party transfer size (60%: 200 KB or less scores 1, 900 KB or more scores 0) and the number of third-party hosts contacted (40%: 8 or fewer scores 1, 25 or more scores 0). The host count comes from the lab results, or from the crawled home page when the lab results list none. When only one of the two is known it is used alone. For a store on a hosted platform (for example Shopify, Wix or Squarespace) the hosts that platform itself serves the store from are set aside, in bytes and in the host count, because the owner did not add them and cannot remove them; the same is done for every platform listed, and the label says how much was set aside. This needs the lab's request log, so it is not applied without one. ${LAB_NOTE}`,
   source: "Kija heuristic informed by Lighthouse: Reduce the impact of third-party code",
   needs: [EK.LAB_PERF, EK.PAGE],
   evaluate: (ctx) => {
     const lab = payloadLab(ctx);
     if (!lab) return buildUnavailable(NO_LAB);
-    const bytes = medianOfValues(lab.recs.map((r) => r.payload.transfer.thirdPartyBytes));
-    const labHosts = medianOfValues(lab.recs.map((r) => r.payload.transfer.thirdPartyHosts.length));
+    // Hosts the platform itself serves the store from are not an add-on. Only set aside when the request log gave bytes by host.
+    const platform = ctx.site.platform;
+    const ownHost = (h: string) => isPlatformOwnedHost(platform, h);
+    const canSplit = !!platform && lab.recs.every((r) => !!r.payload.transfer.thirdPartyByHost);
+    const bytesOf = (r: (typeof lab.recs)[number]) => {
+      const t = r.payload.transfer;
+      if (t.thirdPartyBytes === null) return null;
+      const own = canSplit ? Object.entries(t.thirdPartyByHost ?? {}).filter(([h]) => ownHost(h)).reduce((a, [, n]) => a + n, 0) : 0;
+      return Math.max(0, t.thirdPartyBytes - own);
+    };
+    const ownBytes = canSplit ? medianOfValues(lab.recs.map((r) => (r.payload.transfer.thirdPartyBytes === null ? null : r.payload.transfer.thirdPartyBytes - (bytesOf(r) ?? 0)))) : null;
+    const bytes = medianOfValues(lab.recs.map(bytesOf));
+    const hostsOf = (r: (typeof lab.recs)[number]) => r.payload.transfer.thirdPartyHosts.filter((h) => !canSplit || !ownHost(h));
+    const ownHosts = canSplit ? [...new Set(lab.recs.flatMap((r) => r.payload.transfer.thirdPartyHosts.filter(ownHost)))].sort() : [];
+    const labHosts = medianOfValues(lab.recs.map((r) => hostsOf(r).length));
     const home = ctx.bundle.home();
-    const hostCount = labHosts !== null && labHosts > 0 ? labHosts : home ? home.payload.tech.thirdPartyHosts.length : labHosts;
+    const hostCount = labHosts !== null && (labHosts > 0 || ownHosts.length > 0) ? labHosts : home ? home.payload.tech.thirdPartyHosts.filter((h) => !canSplit || !ownHost(h)).length : labHosts;
+    const topAddOns = canSplit
+      ? Object.entries(lab.recs[0].payload.transfer.thirdPartyByHost ?? {}).filter(([h]) => !ownHost(h)).slice(0, 3).map(([h]) => h)
+      : [];
     if (bytes === null && hostCount === null) return buildUnavailable("The lab tests did not report third-party transfer or hosts.");
     const bytesScore = bytes === null ? null : linear(bytes, 900_000, 200_000);
     const hostScore = hostCount === null ? null : linear(hostCount, 25, 8);
@@ -575,13 +592,19 @@ const thirdParty: RuleDef = {
     return buildScored({
       score,
       measured: bytes === null ? Math.round(hostCount as number) : Math.round(bytes),
-      label: `${bytes !== null ? `Third-party code transfers ${formatBytes(bytes)} on ${lab.device}` : "Third-party transfer size is not reported"}${hostCount !== null ? `, from ${plural(Math.round(hostCount), "host")}` : ""}${medianNote(lab.recs.length)}.`,
+      label: `${bytes !== null ? `Third-party code transfers ${formatBytes(bytes)} on ${lab.device}` : "Third-party transfer size is not reported"}${hostCount !== null ? `, from ${plural(Math.round(hostCount), "host")}` : ""}${topAddOns.length && bytes !== null && bytes > 0 ? `, mostly ${topAddOns.join(", ")}` : ""}${medianNote(lab.recs.length)}${ownHosts.length ? `; ${formatBytes(ownBytes ?? 0)} from ${plural(ownHosts.length, "host")} run by the ${platform} platform itself (${ownHosts.slice(0, 3).join(", ")}${ownHosts.length > 3 ? ", and others" : ""}) is not counted` : ""}.`,
       evidence: home && labHosts === 0 ? [...lab.recs, home] : lab.recs,
       urls: score < 0.95 && home ? [home.payload.url] : [],
       conditions: labConditions(lab.recs),
     });
   },
-  recommend: () => "Review each third-party script (tag manager, chat, reviews, social, ad and analytics tags): remove those no longer used, load the rest after interaction, and consolidate overlapping tools.",
+  recommend: (o) => {
+    const host = "[a-z0-9-]+(?:\\.[a-z0-9-]+)+";
+    const named = new RegExp(`, mostly (${host}(?:, ${host})*)`, "i").exec(o.measuredLabel)?.[1];
+    return named
+      ? `Review what loads from ${named}: remove what is no longer used, load the rest after interaction, and consolidate overlapping tools.`
+      : "Review each third-party script (tag manager, chat, reviews, social, ad and analytics tags): remove those no longer used, load the rest after interaction, and consolidate overlapping tools.";
+  },
 };
 
 const http2: RuleDef = {

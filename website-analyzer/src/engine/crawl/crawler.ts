@@ -334,6 +334,7 @@ export async function crawlSite(opts: CrawlOptions): Promise<CrawlResult> {
       fetchedAt: nowIso(),
       redirected: res.redirects.length > 0 || !sameKey(res.url, res.finalUrl),
       siteHost,
+      ...(res.truncated ? { truncated: true } : {}),
     });
 
   const homePage = buildPage(homeRes);

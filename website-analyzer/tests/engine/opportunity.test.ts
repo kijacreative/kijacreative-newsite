@@ -163,4 +163,18 @@ describe("roadmap", () => {
     expect(items.find((x) => x.title === "seo.r0")!.competitorComparison).toMatch(/Peer Co scores 90%/);
     expect(items.find((x) => x.title === "seo.r1")!.competitorComparison).toMatch(/about the same/);
   });
+
+  it("quotes the peer on the check the card is about, not on whichever check of the same family comes first", () => {
+    // Two checks look at the same observation. The card is about the worse one (t1), where the peer is level; the
+    // other (t2) is one where the peer is far ahead. The card must not borrow t2's gap for t1's finding.
+    const ids = base(2, 0.9);
+    const family = { "seo.t1": { signalFamily: "title" }, "seo.t2": { signalFamily: "title" } };
+    const subject = score("subject", { ...ids, "seo.t1": 0.2, "seo.t2": 0.4 }, family);
+    const peer = score("peer", { ...ids, "seo.t1": 0.22, "seo.t2": 0.95 }, family);
+    const comparison = compareSites([{ key: "subject", label: "S", role: "subject", score: subject }, { key: "peer", label: "P", role: "peer", score: peer }], { profile, minSharedRules: 4 });
+    const i: DeriveInput = { score: subject, profile, comparison, subjectKey: "subject", peerLabels: { peer: "Peer Co" }, packages: [] };
+    const card = buildRoadmap(i, deriveOpportunities(i)).buckets.flatMap((b) => b.items).find((x) => x.title === "seo.t1")!;
+    expect(card.competitorComparison).toMatch(/about the same/);
+    expect(card.competitorComparison).not.toMatch(/95%/);
+  });
 });

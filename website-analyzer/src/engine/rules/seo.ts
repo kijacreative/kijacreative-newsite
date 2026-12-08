@@ -313,7 +313,7 @@ const SHOULD_APPEAR_IN_SEARCH: ReadonlySet<PageType> = new Set<PageType>(["home"
 
 const indexability: RuleDef = {
   id: "seo.indexability.noindex",
-  version: 1,
+  version: 2,
   category: "seo",
   group: "readiness",
   title: "Pages meant for search are not blocked by noindex",
@@ -321,7 +321,7 @@ const indexability: RuleDef = {
   impact: "major",
   signalFamily: "seo:indexability",
   methodology:
-    "Looks at crawled home, product, collection, article, service, location and menu pages, which normally belong in search results. A page carrying a noindex directive (robots meta tag or X-Robots-Tag header) counts as blocked. The score is the share of these pages that are not blocked; if the home page is blocked the score is 0. A noindex on cart, checkout, account or search pages is normal and is not counted.",
+    "Looks at crawled home, product, collection, article, service, location and menu pages, which normally belong in search results. A page carrying a noindex directive (robots meta tag or X-Robots-Tag header) counts as blocked. For each kind of page read, the share not blocked is worked out, and the score is 40% the average over the kinds and 60% the worst kind, so that a kind of page blocked from end to end is not diluted by how many pages of other kinds the crawl happened to read; a few stray blocked pages among many open ones cost little. If the home page is blocked the score is 0. A noindex on cart, checkout, account or search pages is normal and is not counted. When every page of a kind that was read is blocked and the sitemap lists none, the label says so, because that is one setting applied to the whole kind of page and the fix is different.",
   source: "Google Search Central: Block Search indexing with noindex",
   needs: [EK.PAGE],
   evaluate: (ctx) => {
@@ -331,23 +331,31 @@ const indexability: RuleDef = {
     if (!pages.length) return buildUnavailable("No home, product, collection, article, service, location or menu pages were crawled, so indexability could not be checked.");
     const blocked = pages.filter((p) => p.payload.noindex);
     const homeBlocked = blocked.some((p) => p.payload.pageType === "home");
-    const score = homeBlocked ? 0 : 1 - blocked.length / pages.length;
+    const kinds = [...new Set(pages.map((p) => p.payload.pageType))].sort().map((kind) => {
+      const ofKind = pages.filter((p) => p.payload.pageType === kind);
+      const n = ofKind.filter((p) => p.payload.noindex).length;
+      return { kind, total: ofKind.length, blocked: n, open: 1 - n / ofKind.length };
+    });
+    const mean = kinds.reduce((sum, k) => sum + k.open, 0) / kinds.length;
+    const worst = Math.min(...kinds.map((k) => k.open));
+    const score = homeBlocked ? 0 : 0.4 * mean + 0.6 * worst;
     // When every page of a kind that was read is blocked (and the sitemap lists none of that kind), it is one setting
     // applied to a whole kind of page, set by the site or its platform, not a stray tag. The label says so, because the
     // fix and who can make it are different.
     const sm = ctx.bundle.first(EK.SITEMAPS)?.payload;
-    const wholeKinds = [...new Set(blocked.map((p) => p.payload.pageType))].filter((t) => {
-      const ofKind = pages.filter((p) => p.payload.pageType === t);
-      return t !== "home" && ofKind.length >= 3 && ofKind.every((p) => p.payload.noindex);
-    });
+    const wholeKinds = kinds.filter((k) => k.kind !== "home" && k.total >= 3 && k.blocked === k.total).map((k) => k.kind);
     const kindNote = wholeKinds.length
       ? ` Every ${wholeKinds.join(" and ")} page read is blocked${sm && wholeKinds.every((t) => (sm.urlsByType?.[t] ?? 0) === 0) ? " and none is listed in the sitemap" : ""}, which points to one setting applied to the whole kind of page, set by the site or its platform, rather than a stray tag.`
       : "";
+    const noun = (k: { kind: string; total: number }) => `${k.kind} page${k.total === 1 ? "" : "s"}`;
+    const list = (items: string[]) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}` : items[0]);
+    const blockedText = list(kinds.filter((k) => k.blocked > 0).map((k) => `${k.blocked} of ${k.total} ${noun(k)}`));
+    const openKinds = kinds.filter((k) => k.blocked === 0);
     return buildScored({
       score,
-      measured: roundTo(1 - blocked.length / pages.length),
+      measured: roundTo(score),
       label: blocked.length
-        ? `${blocked.length} of ${plural(pages.length, "page")} that normally belong in search carry a noindex directive${homeBlocked ? ", including the home page" : ""}.${kindNote}`
+        ? `Blocked by a noindex directive: ${blockedText}${homeBlocked ? " (including the home page)" : ""}.${kindNote}${openKinds.length ? ` Not blocked: ${list(openKinds.map((k) => `${k.total} ${noun(k)}`))}.` : ""}`
         : `None of the ${plural(pages.length, "page")} that normally belong in search carry a noindex directive.`,
       evidence: pages,
       urls: blocked.map((p) => p.payload.url),

@@ -193,6 +193,8 @@ export type PageSignals = {
   pageTypeBasis: string; //                  why we typed it so (url pattern, schema type, template hint)
   contentType?: string;
   htmlBytes: number;
+  /** True when the page was cut at the read limit: the end of it, usually the footer, was not read. */
+  htmlTruncated?: boolean;
   fetchedAt: string;
   redirected: boolean;
 
@@ -217,6 +219,8 @@ export type PageSignals = {
   h1s: string[];
   h2s: string[];
   h3Count: number;
+  /** H3 heading text (capped), so questions laid out as H3s can be read, not estimated from a count. */
+  h3s?: string[];
   /**
    * Labels of accordion triggers (button[aria-expanded], summary, dt) that read as questions, which is how most
    * stores lay out an FAQ without using headings. Absent in analyses saved before this was read.
@@ -343,7 +347,7 @@ export type LabPerf = {
   scores: { performance: number | null; accessibility: number | null; bestPractices: number | null; seo: number | null }; // 0..100
   metrics: { fcpMs: number | null; lcpMs: number | null; tbtMs: number | null; cls: number | null; speedIndexMs: number | null; ttfbMs: number | null; inpMs: number | null };
   lcpElement?: { selector?: string; kind?: "image" | "text" | "video" | "other"; url?: string };
-  transfer: { totalBytes: number | null; jsBytes: number | null; cssBytes: number | null; imageBytes: number | null; fontBytes: number | null; requests: number | null; thirdPartyBytes: number | null; thirdPartyHosts: string[] };
+  transfer: { totalBytes: number | null; jsBytes: number | null; cssBytes: number | null; imageBytes: number | null; fontBytes: number | null; requests: number | null; thirdPartyBytes: number | null; thirdPartyHosts: string[]; /** Bytes by third-party host (largest first, capped), from the request log. Absent when the log was not available. */ thirdPartyByHost?: Record<string, number> };
   audits: {
     renderBlockingMs: number | null;
     unusedJsBytes: number | null;

@@ -528,9 +528,19 @@ describe("AEO", () => {
       expect(faq.recommend(markupOnly)).toMatch(/visible/);
     });
 
-    it("accepts markup on a page typed as an FAQ page when the body text can hold the answers", () => {
-      const o = scoredOf(faq, ctxOf([pageEv({ url: U("/faq"), pageType: "faq", wordCount: 600, h3Count: 6, structuredData: structured([{ type: ["FAQPage"], props: [], faq: 6 }]) })]));
+    it("accepts markup on an FAQ page whose questions are H3 headings that can be read", () => {
+      const h3s = specificHeadings.slice(0, 6);
+      const o = scoredOf(faq, ctxOf([pageEv({ url: U("/faq"), pageType: "faq", wordCount: 600, h3Count: 6, h3s, structuredData: structured([{ type: ["FAQPage"], props: [], faq: 6 }]) })]));
       expect(o.measuredLabel).toMatch(/matches visible content/);
+    });
+
+    it("does not invent questions from word and heading counts on a page whose headings are not questions", () => {
+      const categories = ["Orders", "Shipping", "Returns", "Sizing", "Care", "Contact us", "Gift cards"];
+      const page = pageEv({ url: U("/pages/help-center"), pageType: "faq", wordCount: 87, h3Count: 7, h3s: categories });
+      const o = scoredOf(faq, ctxOf([page]));
+      expect(o.score).toBe(0);
+      const marked = scoredOf(faq, ctxOf([pageEv({ url: U("/faq"), pageType: "faq", wordCount: 2500, h3Count: 35, h3s: categories, structuredData: structured([{ type: ["FAQPage"], props: [], faq: 35 }]) })]));
+      expect(marked.measuredLabel).not.toMatch(/matches visible content/);
     });
 
     it("penalises FAQ stuffing: many generic questions over thin content", () => {
@@ -1272,6 +1282,17 @@ describe("conversion: product completeness reads the description itself", () => 
     expect(hosted.score).toBeGreaterThan(open.score);
     expect(open.measuredLabel).toMatch(/availability/);
     expect(hosted.measuredLabel).not.toMatch(/availability/);
+  });
+
+  it("judges size guides on garment pages only, so a mug or a sticker is not missing one", () => {
+    const sizeGuide = byId("conversion.size-guide.availability");
+    const tee = strongProduct(1, { title: "Ranch Life T-Shirt", url: U("/products/1-ranch-life-t-shirt"), textSample: "A tee.", commerce: commerce({ sizeGuideLink: true }) });
+    const mug = strongProduct(2, { title: "Ranch Life Mug", url: U("/products/2-ranch-life-mug"), textSample: "A mug.", commerce: commerce({ sizeGuideLink: false }) });
+    const o = scoredOf(sizeGuide, ctxOf([tee, mug], apparelSite));
+    expect(o.score).toBe(1);
+    expect(o.measuredLabel).toMatch(/^1 of 1 garment page link to a size guide/);
+    const noGarment = scoredOf(sizeGuide, ctxOf([mug], apparelSite));
+    expect(noGarment.measuredLabel).toMatch(/0 of 1 product page/);
   });
 
   it("counts a Sort & Filter tray as filtering on a collection page", () => {

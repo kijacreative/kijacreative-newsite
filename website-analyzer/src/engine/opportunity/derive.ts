@@ -205,7 +205,12 @@ export function buildRoadmap(input: DeriveInput, opps: Opportunity[]): Roadmap {
   const rebuild = fullRebuildJustified(input.score);
   const items = opps.map((o): { bucket: RoadmapBucketId; rec: Omit<RecommendationView, "id"> } => {
     const w = o.worst;
-    const row = input.comparison?.rows.find((r) => o.ruleIds.includes(r.ruleId));
+    // The comparison quoted is the one for the check this card is about (its worst-scoring check); when that check was not
+    // compared, the weakest compared check of the same observation, never whichever row happens to come first.
+    const rowsOfCard = (input.comparison?.rows ?? []).filter((r) => o.ruleIds.includes(r.ruleId) && r.cells[input.subjectKey]);
+    const row =
+      rowsOfCard.find((r) => r.ruleId === w.ruleId) ??
+      [...rowsOfCard].sort((a, b) => a.cells[input.subjectKey].score - b.cells[input.subjectKey].score || (a.ruleId < b.ruleId ? -1 : 1))[0];
     let competitorComparison: string | null = null;
     if (row) {
       const peers = Object.entries(row.cells).filter(([k]) => k !== input.subjectKey).sort((a, b) => b[1].score - a[1].score);

@@ -122,9 +122,9 @@ const POOR: Record<string, Poor> = {
   },
   "seo.indexability.noindex": {
     mutate: (r) => patchPages(r, PRODUCTS, { noindex: true }),
-    max: 0.55,
+    max: 0.4,
     affected: PRODUCTS.map(U),
-    label: /3 of 6 pages/,
+    label: /3 of 3 product pages/,
   },
   "seo.links.anchor-quality": {
     mutate: (r) => patchPages(r, PRODUCTS, (p) => ({ links: { ...p.links, genericAnchorCount: 10 } })),
@@ -817,6 +817,68 @@ describe("field data", () => {
   });
 });
 
+describe("third-party weight sets aside what the platform itself serves, for every platform alike", () => {
+  const thirdParty = rule("technical.thirdparty.weight");
+  const lab = (byHost: Record<string, number> | undefined, hosts: string[]) =>
+    mapKind(perfectRecords(), EK.LAB_PERF, (p) => ({
+      ...p,
+      transfer: { ...p.transfer, thirdPartyBytes: Object.values(byHost ?? { x: 868_000 }).reduce((a, n) => a + n, 0), thirdPartyHosts: hosts, ...(byHost ? { thirdPartyByHost: byHost } : {}) },
+    }));
+  const outcome = (records: Evidence[], platform?: string) => scoredOf(runRule(thirdParty, records, platform ? { platform } : {}));
+
+  const dashery = { "assets.teepublic.com": 300_000, "images.teepublic.com": 250_000, "res.cloudinary.com": 200_000, "app.usercentrics.eu": 60_000, "api.usercentrics.eu": 58_000 };
+  const shopify = { "cdn.shopify.com": 700_000, "shop.app": 90_000, "connect.facebook.net": 70_000, "www.googletagmanager.com": 8_000 };
+
+  it("does not charge a hosted store for the platform's own hosts, and names what was set aside and what remains", () => {
+    const o = outcome(lab(dashery, Object.keys(dashery)), "dashery");
+    expect(o.measuredLabel).toMatch(/Third-party code transfers 118 KB .*from 2 hosts, mostly app\.usercentrics\.eu, api\.usercentrics\.eu/);
+    expect(o.measuredLabel).toMatch(/750 KB from 3 hosts run by the dashery platform itself \(assets\.teepublic\.com, images\.teepublic\.com, res\.cloudinary\.com\) is not counted/);
+    expect(o.score).toBeGreaterThan(outcome(lab(dashery, Object.keys(dashery))).score);
+    expect(thirdParty.recommend(o)).toMatch(/^Review what loads from app\.usercentrics\.eu, api\.usercentrics\.eu: /);
+  });
+
+  it("applies the same lens to Shopify as to Dashery, and to no site without a listed platform", () => {
+    const hosts = Object.keys(shopify);
+    const withPlatform = outcome(lab(shopify, hosts), "shopify");
+    expect(withPlatform.measuredLabel).toMatch(/from 2 hosts, mostly connect\.facebook\.net/);
+    expect(withPlatform.measuredLabel).toMatch(/from 2 hosts run by the shopify platform itself \(cdn\.shopify\.com, shop\.app\) is not counted/);
+    const custom = outcome(lab(shopify, hosts), "woocommerce");
+    expect(custom.measuredLabel).not.toMatch(/platform itself/);
+    expect(custom.measuredLabel).toMatch(/from 4 hosts/);
+    expect(withPlatform.score).toBeGreaterThan(custom.score);
+  });
+
+  it("does not set anything aside without the request log's bytes by host, so the two halves never disagree", () => {
+    const o = outcome(lab(undefined, Object.keys(dashery)), "dashery");
+    expect(o.measuredLabel).not.toMatch(/platform itself/);
+    expect(o.measuredLabel).toMatch(/from 5 hosts/);
+  });
+
+  it("only sets aside hosts that really belong to the platform: a lookalike host is still third party", () => {
+    const byHost = { "cdn.shopify.com.evil.example": 200_000, "notshopify.com": 100_000 };
+    const o = outcome(lab(byHost, Object.keys(byHost)), "shopify");
+    expect(o.measuredLabel).not.toMatch(/platform itself/);
+  });
+});
+
+describe("footer checks do not read a cut-off page as an empty one", () => {
+  for (const id of ["authority.trust.pages", "authority.social.profiles", "authority.badges.payment-trust"]) {
+    it(`${id}: a poor result on a home page cut at the read limit is unavailable, not zero`, () => {
+      const poor = POOR[id].mutate(perfectRecords());
+      const open = scoredOf(runRule(rule(id), poor));
+      expect(open.score).toBeLessThan(0.5);
+      const cut = runRule(rule(id), patchPages(poor, ["/"], { htmlTruncated: true }));
+      expect(cut.status).toBe("unavailable");
+      expect(unavailableReason(cut)).toMatch(/larger than the read limit/);
+    });
+  }
+
+  it("a good result is left alone, and a cut-off page does not make a check unavailable when it found everything", () => {
+    const good = scoredOf(runRule(rule("authority.trust.pages"), patchPages(perfectRecords(), ["/"], { htmlTruncated: true })));
+    expect(good.score).toBe(1);
+  });
+});
+
 describe("accessibility is automated testing only", () => {
   const a11y = rule("technical.a11y.automated");
   it("methodology and every measured label say automated testing is not proof of WCAG conformance", () => {
@@ -1131,6 +1193,42 @@ describe("on-page rule details", () => {
     const o = scoredOf(runRule(rule("seo.indexability.noindex"), patchPages(perfectRecords(), ["/"], { noindex: true })));
     expect(o.score).toBe(0);
     expect(o.measuredLabel).toMatch(/including the home page/);
+  });
+
+  describe("noindex is scored by kind of page, not by the mix the crawl happened to read", () => {
+    const noindexRule = () => rule("seo.indexability.noindex");
+    const crawl = (products: number, blockedProducts: number, collections = 4) => [
+      pageEv({ url: U("/"), pageType: "home" }),
+      ...Array.from({ length: collections }, (_, i) => pageEv({ url: U(`/collections/c${i}`), pageType: "collection" })),
+      ...Array.from({ length: products }, (_, i) => pageEv({ url: U(`/products/p${i}`), pageType: "product", noindex: i < blockedProducts })),
+    ];
+
+    it("scores a kind of page blocked end to end low, whatever share of the crawl it was", () => {
+      const few = scoredOf(runRule(noindexRule(), crawl(4, 4)));
+      const many = scoredOf(runRule(noindexRule(), crawl(30, 30)));
+      expect(few.score).toBeLessThan(0.35);
+      // The same finding on a crawl that read more products is the same finding.
+      expect(many.score).toBeCloseTo(few.score, 5);
+    });
+
+    it("costs little when a few stray pages are blocked among many open ones", () => {
+      const o = scoredOf(runRule(noindexRule(), crawl(20, 1)));
+      expect(o.score).toBeGreaterThan(0.9);
+    });
+
+    it("says which kind is blocked and what is open, without a percentage of the crawl", () => {
+      const o = scoredOf(runRule(noindexRule(), crawl(4, 4)));
+      expect(o.measuredLabel).toMatch(/^Blocked by a noindex directive: 4 of 4 product pages\./);
+      expect(o.measuredLabel).toMatch(/Every product page read is blocked/);
+      expect(o.measuredLabel).toMatch(/Not blocked: 4 collection pages and 1 home page\./);
+      expect(rule("seo.indexability.noindex").recommend(o)).toMatch(/asking the provider first/);
+    });
+
+    it("does not call a stray block a whole-kind setting", () => {
+      const o = scoredOf(runRule(noindexRule(), crawl(10, 2)));
+      expect(o.measuredLabel).toMatch(/2 of 10 product pages/);
+      expect(o.measuredLabel).not.toMatch(/whole kind of page/);
+    });
   });
 
   it("a noindex on a cart page is normal", () => {

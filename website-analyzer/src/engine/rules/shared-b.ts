@@ -177,22 +177,17 @@ export type FaqPageStat = {
   schemaMatches: boolean | null;
 };
 
-/** About 40 words is what a real one-question answer needs. Used only to accept body text on pages typed as FAQ pages. */
-const WORDS_PER_ANSWER = 40;
-
 export function faqPageStats(pages: ReadonlyArray<PageEv>): FaqPageStat[] {
   return pages.map((page) => {
     const p = page.payload;
-    // Questions are read from H2 headings and from accordion triggers, the two ways a visible FAQ is usually laid out.
-    // A question that is both a heading and an accordion label is one question.
-    const questionHeadings = [...p.h2s, ...(p.accordionQuestions ?? []).filter((q) => !p.h2s.includes(q))].filter(isQuestionHeading);
+    // Questions are read from H2 and H3 headings and from accordion triggers, the ways a visible FAQ is usually laid out.
+    // A question that is both a heading and an accordion label is one question. Nothing is estimated from word or
+    // heading counts: a page whose questions cannot be read has none that we can show.
+    const headings = [...p.h2s, ...(p.h3s ?? []).filter((q) => !p.h2s.includes(q))];
+    const questionHeadings = [...headings, ...(p.accordionQuestions ?? []).filter((q) => !headings.includes(q))].filter(isQuestionHeading);
     const schemaItems = p.structuredData.items.filter((i) => i.type.some((t) => t.toLowerCase() === "faqpage"));
     const schemaQuestions = schemaItems.length ? sum(schemaItems.map((i) => i.faq ?? 0)) : null;
-    const capacity = Math.floor(p.wordCount / WORDS_PER_ANSWER);
-    const visible =
-      p.pageType === "faq"
-        ? Math.max(questionHeadings.length, Math.min(capacity, Math.max(p.h3Count, schemaQuestions ?? 0)))
-        : questionHeadings.length;
+    const visible = questionHeadings.length;
     const q = Math.max(questionHeadings.length, schemaQuestions ?? 0);
     const wordsPerQuestion = q > 0 && p.wordCount > 0 ? p.wordCount / q : Number.POSITIVE_INFINITY;
     const genericShare = questionHeadings.length ? questionHeadings.filter((h) => !isSpecificQuestion(h)).length / questionHeadings.length : 0;
