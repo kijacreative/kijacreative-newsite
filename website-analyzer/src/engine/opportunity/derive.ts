@@ -1,4 +1,5 @@
 import type { Comparison } from "../scoring/compare";
+import { SAME_OBSERVATION } from "../scoring/observations";
 import type { CategoryId, IndustryProfile, RuleResult, SiteScore } from "../scoring/types";
 import type { OpportunityPoint, RecommendationView, RoadmapBucketId } from "../reports/types";
 import { effortFor, FEASIBILITY, isPlatformControlled, type Effort } from "./effort";
@@ -43,13 +44,6 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export const OPPORTUNITY_THRESHOLD = 0.85;
 /** A swing of this many points on the 100-point score is treated as the maximum impact. */
 export const FULL_IMPACT_POINTS = 4;
-
-/** Families of checks that observe the same thing from different categories. */
-const SAME_OBSERVATION: string[][] = [
-  ["conv:reviews", "auth:reviews"],
-  ["conv:checkout-trust", "auth:payment-badges"],
-  ["conv:contact-action", "auth:contact"],
-];
 
 export function deriveOpportunities(input: DeriveInput): Opportunity[] {
   const { score, profile, comparison } = input;

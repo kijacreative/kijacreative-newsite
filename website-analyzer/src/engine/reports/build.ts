@@ -9,6 +9,7 @@ import { buildRoadmap, deriveOpportunities, toOpportunityPoints, type Opportunit
 import type { SiteAnalysis } from "../pipeline/analyze-site";
 import { compareSites, type Comparison } from "../scoring/compare";
 import { METHODOLOGY } from "../scoring/methodology";
+import { distinctObservations } from "../scoring/observations";
 import type { CategoryId, CategoryScore, GroupId, RuleResult, SiteScore } from "../scoring/types";
 import {
   PAGE_TYPE_LABELS,
@@ -72,7 +73,7 @@ const GROUPS: Record<GroupId, { label: string; description: string }> = {
 };
 
 const FAIRNESS_NOTE =
-  "Only checks that could be measured on every site, under matching conditions, are compared. A check that could not be measured for one site is left out for all of them, so no site is penalised for missing data.";
+  "Only checks that could be measured on every site, under matching conditions, are compared. A check that could not be measured for one site is left out for all of them, so no site is penalised for missing data. A few checks look at the same thing from two angles, such as customer reviews, which bear on both trust and conversion; when checks are counted they count once.";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 /** Ends a fragment with exactly one full stop. */
@@ -255,7 +256,8 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
   const radar = included.map((s) => ({ key: s.key, label: s.label, role: s.role, values: s.categories }));
   const bars = included.map((s) => ({ key: s.key, label: s.label, role: s.role, value: s.overall, band: s.band, rank: s.rank }));
 
-  const rows = cmp.rows;
+  // One row per thing observed, so a missing review widget is one gap and not two.
+  const rows = distinctObservations(cmp.rows);
   const heatmap = {
     rows: rows.map((r) => ({ id: r.ruleId, label: r.title, category: r.category, weight: r.weight })),
     cols: included.map((s) => ({ key: s.key, label: s.label, role: s.role })),
@@ -282,7 +284,7 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
   trails.sort((a, b) => a.delta * weightOf(a.ruleId) - b.delta * weightOf(b.ruleId));
 
   return {
-    sharedChecks: cmp.sharedRuleCount,
+    sharedChecks: cmp.sharedObservationCount,
     subjectChecks: cmp.subjectRuleCount,
     radar,
     bars,
@@ -448,7 +450,7 @@ function headlineOf(subject: SiteAnalysis, view: ScoreView, cmp: Comparison | un
     const top = cmp.sites.find((x) => x.key === cmp.strongestPeerKey);
     const direct = peers.find((p) => p.selected.strongestComparable);
     const strongestNote = direct ? ` The strongest comparable is ${direct.selected.profile.name}.` : top ? ` The highest-scoring business in the set is ${top.label}.` : "";
-    summaryParts.push(`It was compared with ${peerSetPhrase(peers, industry)} on ${cmp.sharedRuleCount} shared checks. Against the highest-scoring business on each check, it leads on ${cmp.summary.subjectLeads}, trails on ${cmp.summary.subjectTrails} and ties on ${cmp.summary.ties}.${strongestNote}`);
+    summaryParts.push(`It was compared with ${peerSetPhrase(peers, industry)} on ${cmp.sharedObservationCount} shared checks. Against the highest-scoring business on each check, it leads on ${cmp.summary.subjectLeads}, trails on ${cmp.summary.subjectTrails} and ties on ${cmp.summary.ties}.${strongestNote}`);
   }
   const strengths: string[] = [];
   for (const c of measured.filter((x) => (x.score ?? 0) >= 70).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 2)) strengths.push(`${c.label} is solid at ${Math.round(c.score ?? 0)} out of 100.`);

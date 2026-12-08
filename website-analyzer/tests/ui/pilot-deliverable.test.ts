@@ -26,6 +26,15 @@ describe("the committed Punchy Cowboy pilot deliverable", () => {
     expect(html).toMatch(/Overall score withheld/i);
   });
 
+  it("tallies leads, trails and ties over the same shared checks it states", () => {
+    const text = html.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+    const shared = /on (\d+) shared checks/.exec(text);
+    const tally = /leads on (\d+), trails on (\d+) and ties on (\d+)/.exec(text);
+    expect(shared).not.toBeNull();
+    expect(tally).not.toBeNull();
+    expect(Number(tally![1]) + Number(tally![2]) + Number(tally![3])).toBe(Number(shared![1]));
+  });
+
   it("is backed by a snapshot that is real measurement, not a demo fixture", () => {
     const snapshot = JSON.parse(gunzipSync(readFileSync(`${dir}/snapshot.analyses.json.gz`)).toString("utf8")) as Array<{ domain: string; label?: string }>;
     expect(snapshot.length).toBeGreaterThanOrEqual(3);

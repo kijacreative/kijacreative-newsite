@@ -1,6 +1,7 @@
 import { bandFor } from "./engine";
 import { CATEGORY_IDS, type CategoryId, type GroupId, type IndustryProfile, type RuleResult, type ScoreBand, type SiteScore } from "./types";
 import { METHODOLOGY } from "./methodology";
+import { distinctObservations, observationOf } from "./observations";
 
 /**
  * Like-for-like comparison. Two sites are only compared on checks that BOTH
@@ -32,6 +33,8 @@ export type ComparisonRow = {
   category: CategoryId;
   group: GroupId;
   weight: number;
+  /** Rules that look at the same thing share this, so tallies of checks can count it once. */
+  observation: string;
   conditions: string;
   cells: Record<string, ComparisonCell>;
   leaderKeys: string[];
@@ -65,6 +68,8 @@ export type Comparison = {
   rows: ComparisonRow[];
   excluded: ExcludedCheck[];
   sharedRuleCount: number;
+  /** The shared checks counted once per thing observed: what a tally of "checks" should use. */
+  sharedObservationCount: number;
   subjectRuleCount: number;
   /** Share of the weighted checks the shared set covers, and whether that is enough to publish an overall figure per site. */
   sharedCoverage: number;
@@ -146,6 +151,7 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
       category: sr.category,
       group: sr.group,
       weight: sr.weight,
+      observation: observationOf(sr.signalFamily, sr.ruleId),
       conditions: sr.conditions,
       cells,
       leaderKeys,
@@ -198,6 +204,7 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
     c.rank = i > 0 && c.overall === ranked[i - 1].overall ? ranked[i - 1].rank : i + 1;
   });
   const strongestPeer = ranked.find((c) => c.role === "peer");
+  const distinct = distinctObservations(rows);
 
   return {
     methodologyVersion: subject.score.methodologyVersion,
@@ -206,14 +213,15 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
     rows,
     excluded,
     sharedRuleCount: sharedKeys.length,
+    sharedObservationCount: distinct.length,
     subjectRuleCount: subjectMap.size,
     sharedCoverage: Math.round(overallCoverage * 1000) / 1000,
     overallPublishable,
     strongestPeerKey: strongestPeer?.key ?? null,
     summary: {
-      subjectLeads: rows.filter((r) => r.subjectOutcome === "leads").length,
-      subjectTrails: rows.filter((r) => r.subjectOutcome === "trails").length,
-      ties: rows.filter((r) => r.subjectOutcome === "ties").length,
+      subjectLeads: distinct.filter((r) => r.subjectOutcome === "leads").length,
+      subjectTrails: distinct.filter((r) => r.subjectOutcome === "trails").length,
+      ties: distinct.filter((r) => r.subjectOutcome === "ties").length,
     },
   };
 }

@@ -258,6 +258,39 @@ describe("like-for-like comparison", () => {
     expect(c.excluded).toEqual([{ comparabilityKey: "seo.r0", title: "seo.r0", reason: "not_scored_for_all", siteKeys: ["peer"] }]);
   });
 
+  it("counts a thing observed from two categories once when tallying leads, trails and ties", () => {
+    // Reviews are looked at by a conversion rule and an authority rule: one missing widget, not two gaps.
+    const build = (k: string, reviews: number) => {
+      const rules = [
+        ...Object.entries({ ...ids(5, "seo"), ...ids(5, "technical") }).map(([id, s]) => rule({ id, category: id.split(".")[0] as never }, s)),
+        rule({ id: "conversion.proof.reviews", category: "conversion", signalFamily: "conv:reviews" }, reviews),
+        rule({ id: "authority.reviews.signals", category: "authority", signalFamily: "auth:reviews" }, reviews),
+      ];
+      return { key: k, label: k, score: scoreSite({ rules, bundle: bundle(), site: site(k), profile, now: NOW }) };
+    };
+    const subject = build("subject", 0);
+    const peer = build("peer", 1);
+    const c = compareSites([{ ...subject, role: "subject" }, { ...peer, role: "peer" }], { profile, minSharedRules: 5 });
+    expect(c.sharedRuleCount).toBe(12);
+    expect(c.sharedObservationCount).toBe(11);
+    expect(c.summary.subjectTrails).toBe(1);
+    expect(c.summary.subjectLeads + c.summary.subjectTrails + c.summary.ties).toBe(11);
+    // Every rule is still a row, so the scores keep the weights the methodology gives each rule.
+    expect(c.rows.filter((r) => r.observation === c.rows.find((x) => x.ruleId === "conversion.proof.reviews")!.observation)).toHaveLength(2);
+  });
+
+  it("does not merge two rules that merely share a signal family", () => {
+    const rules = (k: string, s: number) => [
+      ...Object.entries({ ...ids(5, "seo"), ...ids(5, "technical") }).map(([id, v]) => rule({ id, category: id.split(".")[0] as never }, v)),
+      rule({ id: "seo.x1", category: "seo", signalFamily: "seo:shared" }, s),
+      rule({ id: "seo.x2", category: "seo", signalFamily: "seo:shared" }, s),
+    ];
+    const mkSite = (k: string, s: number) => ({ key: k, label: k, score: scoreSite({ rules: rules(k, s), bundle: bundle(), site: site(k), profile, now: NOW }) });
+    const c = compareSites([{ ...mkSite("subject", 0), role: "subject" }, { ...mkSite("peer", 1), role: "peer" }], { profile, minSharedRules: 5 });
+    expect(c.sharedObservationCount).toBe(c.sharedRuleCount);
+    expect(c.summary.subjectTrails).toBe(2);
+  });
+
   it("refuses to compare checks measured under different conditions", () => {
     const base = { ...ids(6, "seo"), ...ids(6, "technical") };
     const subject = mk("subject", base, { "technical.r0": "mobile|slow4g" });
