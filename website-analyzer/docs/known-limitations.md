@@ -42,6 +42,6 @@ A pilot report is built with this engine but is not stored in it: it describes a
 - **Rate limits trust `X-Forwarded-For`.**
 - **A link-preview robot can use up a shared link's view limit.**
 - **No favicon** for the public pages, so browsers log a 404 for it.
-- **No committed browser end-to-end suite** unless [testing.md](testing.md) says otherwise.
+- **The browser end-to-end suite is not wired into CI.** `npm run e2e` exists and passes ([testing.md](testing.md)), but nothing runs it automatically.
 - **The product name is undecided.** It is "KIJA Growth Intelligence". "Signal Test" already names the Brand Signal Test on the Kija site. Renaming is one file (`src/engine/brand.ts`) plus the tests that pin it, but it also changes the crawler's name and `robots.txt` token, which site owners may already be blocking.
 - **GoHighLevel is disabled and unverified** ([GOHIGHLEVEL.md](GOHIGHLEVEL.md)).

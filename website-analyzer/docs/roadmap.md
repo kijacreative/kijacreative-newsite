@@ -46,6 +46,6 @@ Recurring monitoring and re-measurement with a budget cap per monitor, progress 
 - Independent security review of the network layer, the browser proxy and the link model; a penetration test before public launch.
 - A full Content-Security-Policy.
 - Fix the legacy database connection's certificate verification.
-- A committed browser end-to-end suite in CI.
+- Run the browser end-to-end suite (`npm run e2e`) in CI after every build.
 - Decide the product name before the crawler's name goes into any third party's logs in production.
-- Decide on the Next.js upgrade.
+- Keep Next.js current: 16.5.1 is pinned exactly; re-run `npm audit --omit=dev` on every dependency change.
