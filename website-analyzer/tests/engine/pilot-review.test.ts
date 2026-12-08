@@ -119,6 +119,18 @@ describe("how a peer is described", () => {
   });
 });
 
+describe("why a candidate was not used", () => {
+  it("names what drove a low relevance, so a person can judge the call", () => {
+    const subject = profile("subject.test", { priceMedian: 23, businessModel: "national_ecommerce", audience: ["men", "women", "western"], terms: terms("design", "tee", "hoodie") });
+    const premium = profile("premium.test", { priceMedian: 90, businessModel: "regional", audience: ["luxury"], terms: terms("saddle", "boot", "belt") });
+    const relevance = scoreRelevance(subject, premium, { serp: null });
+    const c = classifyPeer({ subject, cand: premium, relevance, intentOverlap: null });
+    expect(c.class).toBe("excluded");
+    expect(c.reason).toMatch(/^Not similar enough to compare fairly \(relevance 0\.\d\d: .+\)$/);
+    expect(c.reason).toMatch(/price 23 versus 90|national ecommerce versus regional/i);
+  });
+});
+
 /* ---------------------------------- profile ---------------------------------- */
 
 describe("typical price", () => {

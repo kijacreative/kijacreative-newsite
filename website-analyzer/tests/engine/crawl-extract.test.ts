@@ -702,6 +702,33 @@ describe("extractPage: product options and forms on a hosted storefront", () => 
     expect(p.commerce.variantSelectors).toBe(3);
   });
 
+  // Modelled on markup observed on a hosted storefront (rebuilt, not copied): the choices are radio buttons with no
+  // name, each wrapped in a label, and the Add To Cart button is outside the form that holds them.
+  const unnamed = (labels: string[]) => `<div class="radio-selector__radios">${labels.map((l, i) => `<label><input class="radio-selector__radio" type="radio" value="${i}"><span>${l}</span></label>`).join("")}</div>`;
+  const storefront = (extra = "") =>
+    `<div class="buy"><form><div class="option"><div class="lbl">Style</div>${unnamed(["Classic", "Heavyweight", "Vintage"])}</div><div class="option"><div class="lbl">Size</div>${unnamed(["S", "M", "L", "XL"])}</div>${extra}<input type="hidden" id="product_id" value="333"></form><div class="ctas"><button class="jsAddToCart">Add To Cart</button></div></div>`;
+
+  it("counts option groups whose radio buttons have no name and whose add-to-cart button is outside the form", () => {
+    const p = extractPage(html(storefront()), ctx(URL_));
+    expect(p.commerce.variantSelectors).toBe(2);
+    expect(p.commerce.addToCartControls).toBe(1);
+  });
+
+  it("counts a product-type list in the same place, but not a quantity list", () => {
+    const p = extractPage(html(storefront(`<select id="type"><option>Coffee Mug</option><option>Travel Mug</option></select><select name="quantity"><option>1</option><option>2</option></select>`)), ctx(URL_));
+    expect(p.commerce.variantSelectors).toBe(3);
+  });
+
+  it("does not count unnamed radio buttons that are far from any add-to-cart control", () => {
+    const p = extractPage(html(`<section><h2>Poll</h2>${unnamed(["Yes", "No", "Maybe"])}</section><div><div><div><div><div><div><button class="jsAddToCart">Add To Cart</button></div></div></div></div></div></div>`), ctx(URL_));
+    expect(p.commerce.variantSelectors).toBe(0);
+  });
+
+  it("does not count a choice list on a page with no add-to-cart control at all", () => {
+    const p = extractPage(html(`<form>${unnamed(["Yes", "No", "Maybe"])}<button>Vote</button></form>`), ctx(URL_));
+    expect(p.commerce.variantSelectors).toBe(0);
+  });
+
   it("does not count a quantity or country list, or a form that is not about buying", () => {
     const p = extractPage(html(`<form action="/cart/add"><select name="quantity"><option>1</option><option>2</option></select><button>Add To Cart</button></form><form action="/poll"><fieldset>${radios("q_1", 3)}</fieldset><button>Vote</button></form>`), ctx(URL_));
     expect(p.commerce.variantSelectors).toBe(0);

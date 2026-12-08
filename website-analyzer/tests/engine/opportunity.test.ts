@@ -82,6 +82,18 @@ describe("opportunity derivation", () => {
     expect(open.differentiation).toBeGreaterThan(0.5);
   });
 
+  it("says so when no compared business does the thing well, instead of reporting 0% against 0%", () => {
+    const ids = base(2, 0.9);
+    const subject = score("subject", { ...ids, "seo.r0": 0, "seo.r1": 0.3 });
+    const peer = score("peer", { ...ids, "seo.r0": 0, "seo.r1": 0.9 });
+    const comparison = compareSites([{ key: "subject", label: "S", role: "subject", score: subject }, { key: "peer", label: "P", role: "peer", score: peer }], { profile });
+    const o = deriveOpportunities({ score: subject, profile, comparison, subjectKey: "subject", peerLabels: { peer: "P" }, packages: [] });
+    const nobody = o.find((x) => x.key === "seo.r0")!;
+    expect(nobody.basis).toMatch(/None of the compared businesses does this well either/);
+    expect(nobody.basis).not.toMatch(/0% against 0%/);
+    expect(o.find((x) => x.key === "seo.r1")!.basis).toMatch(/best peer reaches 90%/);
+  });
+
   it("says plainly when no comparison exists instead of inventing differentiation", () => {
     const [o] = deriveOpportunities(input({ ...base(2, 0.9), "seo.r0": 0.2 }));
     expect(o.differentiation).toBe(0.5);

@@ -885,38 +885,74 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
       }
     });
 
-  // Stores whose option inputs carry opaque names (ids, numbers) never match the name test above. A group of
-  // radio buttons, or a choice list, inside the form that adds the item to the cart is an option picker whatever
-  // it is called, so those are counted too. A quantity or country list is not a size or colour.
+  // Stores whose option inputs carry opaque names, or no name at all, never match the name test above. A group of
+  // radio buttons, or a choice list, in the purchase area is an option picker whatever it is called, so those are
+  // counted too. The purchase area is the neighbourhood of the add-to-cart control: on a hosted storefront the
+  // button can sit outside the form that holds the options. A quantity or country list is not a size or colour.
   const NOT_AN_OPTION_RE = /qty|quantity|country|region|currency|language|locale|shipping|state|province/i;
-  $("form")
+  const PURCHASE_AREA_LEVELS = 4;
+  const purchaseArea = new Set<unknown>();
+  for (const control of atcSet) {
+    let up = (control as DNode).parent;
+    for (let level = 0; up && level < PURCHASE_AREA_LEVELS; level++) {
+      if (up.name === "body" || up.name === "html") break;
+      purchaseArea.add(up);
+      up = up.parent;
+    }
+  }
+  const inPurchaseArea = (el: unknown): boolean => {
+    let p = (el as DNode).parent;
+    let guard = 0;
+    while (p && guard++ < 100) {
+      if (purchaseArea.has(p) || atcSet.has(p)) return true;
+      p = p.parent;
+    }
+    return false;
+  };
+  // A form with its own submit button that is not the cart button (a poll, a newsletter, a search) is a different
+  // action; the option form of a hosted storefront has no submit button of its own.
+  const notAPurchaseForm = (el: Element): boolean => {
+    const form = $(el).closest("form");
+    if (form.length === 0) return false;
+    if (form.find("input[type=password], input[type=search], textarea").length > 0) return true;
+    return form
+      .find('button:not([type="button"]):not([type="reset"]), input[type=submit]')
+      .toArray()
+      .some((b) => !atcSet.has(b) && !$(b).find("*").toArray().some((d) => atcSet.has(d)));
+  };
+
+  // Radios are grouped by name when they have one, and otherwise by the element that holds their labels.
+  const radioGroups = new Map<unknown, { count: number; name: string; first: Element }>();
+  $("input[type=radio]")
     .toArray()
-    .forEach((f) => {
-      if ($(f).find('input[type=password], input[type=search], textarea').length > 0) return;
-      const holdsAddToCart = atcSet.has(f) || $(f).find("button, input[type=submit], input[type=button], a, [role=button]").toArray().some((el) => atcSet.has(el));
-      if (!holdsAddToCart) return;
-      const byName = new Map<string, number>();
-      $(f)
-        .find("input[type=radio]")
-        .toArray()
-        .forEach((el) => byName.set(el.attribs.name ?? "", (byName.get(el.attribs.name ?? "") ?? 0) + 1));
-      for (const [name, n] of byName) {
-        if (!name || n < 2 || variantGroups.has(name) || NOT_AN_OPTION_RE.test(name)) continue;
-        variantGroups.add(name);
-        variantSelectors += 1;
-      }
-      $(f)
-        .find("select")
-        .toArray()
-        .forEach((el) => {
-          const a = el.attribs;
-          const id = `${a.name ?? ""}|${a.id ?? ""}`;
-          if (variantGroups.has(id) || NOT_AN_OPTION_RE.test(id) || $(el).find("option").length < 2) return;
-          // A select the name test above already counted is not counted twice.
-          if (VARIANT_NAME_RE.test(`${a.name ?? ""} ${a.id ?? ""} ${a["aria-label"] ?? ""} ${a.class ?? ""} ${a["data-option"] ?? ""} ${a["data-index"] ?? ""}`)) return;
-          variantGroups.add(id);
-          variantSelectors += 1;
-        });
+    .forEach((el) => {
+      const name = el.attribs.name ?? "";
+      const parent = (el as DNode).parent;
+      const holder = parent && parent.name === "label" ? parent.parent : parent;
+      const key = name ? `name:${name}` : holder;
+      if (!key) return;
+      const g = radioGroups.get(key);
+      if (g) g.count += 1;
+      else radioGroups.set(key, { count: 1, name, first: el });
+    });
+  for (const [key, g] of radioGroups) {
+    const named = typeof key === "string";
+    if (g.count < 2 || (named && variantGroups.has(g.name)) || NOT_AN_OPTION_RE.test(g.name)) continue;
+    if (!inPurchaseArea(g.first) || notAPurchaseForm(g.first)) continue;
+    if (named) variantGroups.add(g.name);
+    variantSelectors += 1;
+  }
+  $("select")
+    .toArray()
+    .forEach((el) => {
+      const a = el.attribs;
+      const id = `${a.name ?? ""}|${a.id ?? ""}`;
+      if (variantGroups.has(id) || NOT_AN_OPTION_RE.test(id) || $(el).find("option").length < 2) return;
+      // A select the name test above already counted is not counted twice.
+      if (VARIANT_NAME_RE.test(`${a.name ?? ""} ${a.id ?? ""} ${a["aria-label"] ?? ""} ${a.class ?? ""} ${a["data-option"] ?? ""} ${a["data-index"] ?? ""}`)) return;
+      if (!inPurchaseArea(el) || notAPurchaseForm(el)) return;
+      variantGroups.add(id);
+      variantSelectors += 1;
     });
 
   const interactive = $("a, button, summary, [role=button], label").toArray();

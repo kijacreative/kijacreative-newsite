@@ -107,7 +107,12 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
       // Two ways a check can set the business apart: open space (even the peers do it badly, so doing it well
       // stands out) and catch-up (a peer is clearly ahead, so closing the gap removes a visible disadvantage).
       differentiation = clamp01(Math.max(1 - meanPeer, bestPeer - subjectScore));
-      diffBasis = `Peers average ${Math.round(meanPeer * 100)}% on this check and the best peer reaches ${Math.round(bestPeer * 100)}% against ${Math.round(subjectScore * 100)}% here.`;
+      const bestPct = Math.round(bestPeer * 100);
+      // When nobody in the comparison does it, say that, rather than "the best peer reaches 0% against 0% here".
+      diffBasis =
+        bestPct <= 5
+          ? `None of the compared businesses does this well either (the best scores ${bestPct}%, this business ${Math.round(subjectScore * 100)}%), so doing it would set the business apart.`
+          : `Peers average ${Math.round(meanPeer * 100)}% on this check and the best peer reaches ${bestPct}% against ${Math.round(subjectScore * 100)}% here.`;
       peerNote = diffBasis;
     }
 

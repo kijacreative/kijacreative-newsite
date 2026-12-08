@@ -83,7 +83,15 @@ export function classifyPeer(args: { subject: BusinessProfile; cand: BusinessPro
   if (searchOverlap || relevance.total >= SEARCH_MIN_RELEVANCE) {
     return { class: "search", reason: searchOverlap ? "Competes for the same searches but is less similar as a business" : `Partly similar (relevance ${relevance.total.toFixed(2)})`, needsJustification: false };
   }
-  return { class: "excluded", reason: `Not similar enough to compare fairly (relevance ${relevance.total.toFixed(2)})`, needsJustification: false };
+  // Say what drove the number, so a person can judge the call and override it with a written reason if they disagree.
+  const drivers = relevance.components
+    .filter((c) => c.score !== null && c.weight >= 15)
+    .sort((a, b) => b.weight * (1 - (b.score as number)) - a.weight * (1 - (a.score as number)))
+    .slice(0, 2)
+    .map((c) => c.note.split(";")[0].trim())
+    .filter((n, i, all) => n.length > 0 && all.indexOf(n) === i);
+  const because = drivers.length ? `: ${drivers.join("; ")}` : "";
+  return { class: "excluded", reason: `Not similar enough to compare fairly (relevance ${relevance.total.toFixed(2)}${because})`, needsJustification: false };
 }
 
 export type ScoredCandidate = {
