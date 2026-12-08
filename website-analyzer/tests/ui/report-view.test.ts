@@ -65,7 +65,7 @@ describe("ReportView", () => {
   it("accounts for every check in the method and shows how much of each category was measured", () => {
     const html = render(doc);
     expect(html).toMatch(/Of the \d+ checks in the method, \d+ were measured and \d+ could not be measured/);
-    expect(html).toMatch(/\d+% of its checks measured/);
+    expect(html).toMatch(/\d+ of \d+ checks measured/);
   });
 
   it("tells a category the comparison could not use apart from one that was not measured", () => {
@@ -104,7 +104,10 @@ describe("ReportView", () => {
 
   it("puts each expanded table in a box that scrolls on a narrow screen", () => {
     const html = render(doc, { expandAll: true });
-    expect(html).toMatch(/<div class="rp-scroll" role="region" aria-label="View as a table, scrolls sideways on small screens" tabindex="0"><table class="rp-table">/);
+    // Each box is named for the chart its table belongs to, so landmark navigation can tell them apart.
+    const labels = [...html.matchAll(/<div class="rp-scroll" role="region" aria-label="([^"]*table, scrolls sideways on small screens)" tabindex="0"><table class="rp-table">/g)].map((m) => m[1]);
+    expect(labels.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(labels).size).toBe(labels.length);
   });
 
   it("shows no price or discount anywhere in the public service descriptions", () => {

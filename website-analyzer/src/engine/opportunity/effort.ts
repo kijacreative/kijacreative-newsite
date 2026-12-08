@@ -40,8 +40,9 @@ const PLATFORM_CONTROLLED = new RegExp(
     "^seo\\.(?:indexability|canonical|schema|meta|title|social\\.opengraph|hreflang|robots|sitemap|structured|headings|h1|duplicate|links)",
     // Help and legal pages, payment and trust marks, the footer, review apps, security headers, contact details.
     "^authority\\.(?:trust|security|badges|contact|social|reviews)",
-    // A question-and-answer section, its structured data, and the files that tell AI crawlers what they may read.
-    "^aeo\\.(?:faq|entity)",
+    // A question-and-answer section and its structured data, and the files that tell AI crawlers what they may read.
+    // The sentence on the home page that says who, what and where is the owner's copy, so it is not here.
+    "^aeo\\.faq",
     "^geo\\.access",
   ].join("|"),
 );

@@ -1,6 +1,7 @@
 import { PRODUCT_NAME } from "@/engine/brand";
 import type { Notice, PeerClass, RecommendationView, ReportDocument, RoadmapBucketId } from "@/engine/reports/types";
 import { CategoryStrips, Heatmap, Meter, PriorityBars, RankedScoreBars } from "./charts";
+import { plural } from "@/engine/scoring/helpers";
 import { dateText, endSentence, MODE_LABELS, NOT_MEASURED, pct, safeHref, SEVERITY_LABELS, SEVERITY_ORDER, scoreText } from "./format";
 
 /**
@@ -117,7 +118,8 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
   const cmp = doc.comparison;
   const hasPeers = !!cmp && cmp.bars.length > 1;
   const caution = doc.notices.filter((n) => n.level === "caution");
-  const comparisonNotes = doc.notices.filter((n) => n.area === "comparison" && n.level !== "caution");
+  // The position section already prints the fairness note, so the list under the peers does not repeat it.
+  const comparisonNotes = doc.notices.filter((n) => n.area === "comparison" && n.level !== "caution" && !(hasPeers && n.text === cmp?.fairnessNote));
   const roadmapNotes = doc.notices.filter((n) => n.area === "roadmap" && n.level !== "caution");
   const readinessNotes = doc.notices.filter((n) => n.area === "readiness" && n.level !== "caution");
   const otherNotes = doc.notices.filter((n) => n.level !== "caution" && n.area !== "comparison" && n.area !== "roadmap" && n.area !== "readiness");
@@ -251,7 +253,7 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
               <li key={c.id}>
                 <div className="rp-cats__head">
                   <span className="rp-cats__name">{c.label}</span>
-                  <span className="rp-cats__weight">{c.weight}% of the score · {pct(c.coverage)} of its checks measured</span>
+                  <span className="rp-cats__weight">{c.weight}% of the score{c.applicableChecks > 0 ? ` · ${c.measuredChecks} of ${c.applicableChecks} checks measured` : ""}</span>
                   <span className={c.score === null ? "rp-cats__score rp-cats__score--none" : "rp-cats__score"}>{c.score === null ? NOT_MEASURED : Math.round(c.score)}</span>
                 </div>
                 <Meter value={c.score} label={c.label} />
@@ -273,8 +275,8 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
               {strongest ? <>The highest-scoring business on the shared checks is {strongest.label}. </> : null}
               Scores here use only the checks that could be measured on every site, so nobody is marked down for something we could not see.
               {cmp.twinChecks.length
-                ? ` That is ${cmp.sharedRules} checks scored, covering ${cmp.sharedChecks} distinct things, because ${cmp.twinChecks.length === 1 ? "one thing is" : `${cmp.twinChecks.length} things are`} judged under two categories.`
-                : ` That is ${cmp.sharedChecks} checks.`}
+                ? ` That is ${plural(cmp.sharedRules, "check")} scored, covering ${plural(cmp.sharedChecks, "distinct thing")}, because ${cmp.twinChecks.length === 1 ? "one thing is" : `${cmp.twinChecks.length} things are`} judged under two categories.`
+                : ` That is ${plural(cmp.sharedChecks, "check")}.`}
             </p>
             {!overallComparable ? (
               <p className="rp-note rp-note--limitation">The shared checks cover {pct(cmp.sharedCoverage ?? 0)} of the weighted checks, which is not enough for an overall comparison score. The checks that could be compared are listed below, and categories with enough shared checks are scored.</p>

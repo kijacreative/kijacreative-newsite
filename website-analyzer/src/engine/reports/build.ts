@@ -80,8 +80,21 @@ export const READINESS_NOTE =
   "These scores describe how ready the website is, as measured on the day of the analysis. No score, check or recommendation here predicts or guarantees search rankings, mentions in AI answers, traffic or sales.";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-/** Ends a fragment with exactly one full stop. */
-const sentence = (s: string) => `${s.replace(/[.\s]+$/, "")}.`;
+/** Ends a fragment with exactly one full stop, and leaves an ellipsis that marks a cut as it is. */
+const sentence = (s: string) => (/\.\.\.$/.test(s) ? s : `${s.replace(/[.\s]+$/, "")}.`);
+/**
+ * The first whole sentences of a measured label that fit in `max` characters. When the first sentence alone is longer it is
+ * kept whole, up to a hard limit with a visible ellipsis, so a headline line is never cut in the middle of a clause.
+ */
+const lead = (s: string, max: number): string => {
+  const parts = s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/);
+  let out = parts[0] ?? "";
+  for (const part of parts.slice(1)) {
+    if (out.length + 1 + part.length > max) break;
+    out = `${out} ${part}`;
+  }
+  return clean(out, Math.max(max, 400));
+};
 /**
  * Tidies text for display and shortens it without leaving a half sentence: when it must be cut it
  * stops at the last full sentence that fits, or at a word with an ellipsis, never mid-word.
@@ -110,7 +123,7 @@ function readingFor(c: CategoryScore, rules: RuleResult[]): string {
   const head = `${passing} of ${scored.length} measured checks pass.`;
   if (!gap || (gap.score ?? 1) >= 0.85) return `${head} Nothing measured falls short.`;
   // A check title states what a good site does, so the result follows it as its own sentence.
-  return `${head} Weakest check: ${gap.title}.${gap.measuredLabel ? ` ${sentence(clean(gap.measuredLabel, 160))}` : ""}`;
+  return `${head} Weakest check: ${gap.title}.${gap.measuredLabel ? ` ${sentence(lead(gap.measuredLabel, 200))}` : ""}`;
 }
 
 /**
@@ -153,6 +166,8 @@ function scoreView(a: SiteAnalysis): ScoreView {
     weight: c.weight,
     score: c.score,
     coverage: c.coverage,
+    measuredChecks: s.rules.filter((r) => r.category === c.id && r.status === "scored" && r.score !== null).length,
+    applicableChecks: s.rules.filter((r) => r.category === c.id && (r.status === "scored" || r.status === "unavailable")).length,
     confidence: c.confidence,
     suppressedReason: c.suppressedReason,
     reading: `${readingFor(c, s.rules)}${c.id === "seo" && onPageOnly && c.score !== null ? " Rankings, search results and keywords were not measured." : ""}${c.id === "seo" && c.score !== null && noindexLeftOut(a) ? ` ${noindexLeftOut(a)}` : ""}`,
@@ -321,7 +336,12 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
   const categoryComparison = CATEGORY_IDS.map((id) => {
     const c = cmp.categories[id];
     const worst = c.missingOn[0];
-    const limitedBy = !c.compared && worst ? `${labelOf(worst.siteKey)} could not be measured on ${worst.checks} of the ${c.applicableChecks} checks` : null;
+    const odd = c.mismatchedOn[0];
+    const limits = [
+      worst ? `${labelOf(worst.siteKey)} could not be measured on ${worst.checks} of the ${c.applicableChecks} ${worst.checks === 1 && c.applicableChecks === 1 ? "check" : "checks"}` : null,
+      odd ? `${labelOf(odd.siteKey)} was tested under different conditions on ${odd.checks} of the ${c.applicableChecks} ${odd.checks === 1 && c.applicableChecks === 1 ? "check" : "checks"}` : null,
+    ].filter((x): x is string => x !== null);
+    const limitedBy = !c.compared && limits.length ? limits.join("; ") : null;
     const subjectScored = subject.score.categories.find((x) => x.id === id)?.score != null;
     return { id, sharedChecks: c.sharedChecks, applicableChecks: c.applicableChecks, compared: c.compared, subjectScored, limitedBy };
   }).filter((c) => c.applicableChecks > 0);
@@ -359,8 +379,11 @@ function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
         const l = e.payload as LabPerf;
         // The test machine could not load some requests (blocked third-party hosts, for example). The run was kept because no
         // stylesheet and few scripts failed, but the share is part of the conditions a reader should see.
-        const lost = /^(\d+) of (\d+) requests could not be loaded/.exec(e.provenance.note ?? "");
-        if (lost && Number(lost[2]) > 0) lostBySite.set(a.label, Math.max(lostBySite.get(a.label) ?? 0, Number(lost[1]) / Number(lost[2])));
+        // The sentence can follow others ("2 of 3 runs completed."), so it is searched for, and the worst figure on the page is used.
+        const losses = [...(e.provenance.note ?? "").matchAll(/(\d+) of (\d+) requests could not be loaded/g)].filter((m) => Number(m[2]) > 0);
+        const lost = losses.sort((x, y) => Number(y[1]) / Number(y[2]) - Number(x[1]) / Number(x[2]))[0];
+        // A site that was tested and lost nothing counts as 0%, so a site that lost a lot is compared with it.
+        lostBySite.set(a.label, Math.max(lostBySite.get(a.label) ?? 0, lost ? Number(lost[1]) / Number(lost[2]) : 0));
         lab.push({
           device: l.device,
           siteKey: a.siteKey,
@@ -383,8 +406,13 @@ function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
   const subjectLab = lab.some((l) => l.siteKey === sites[0]?.siteKey);
   // Sites whose tests lost very different shares of their requests were not tested under quite the same conditions.
   const shares = [...lostBySite.entries()];
-  const unevenLoss = shares.length > 1 && Math.max(...shares.map(([, v]) => v)) - Math.min(...shares.map(([, v]) => v)) > 0.1;
-  const lossNote = unevenLoss ? ` The share of requests the test machine could not load differed between sites (${shares.map(([name, v]) => `${name} ${Math.round(v * 100)}%`).join(", ")}), so the speeds are not strictly like for like.` : "";
+  const worstLoss = shares.length ? Math.max(...shares.map(([, v]) => v)) : 0;
+  const unevenLoss = shares.length > 1 && worstLoss - Math.min(...shares.map(([, v]) => v)) > 0.1;
+  const lossNote = unevenLoss
+    ? ` The share of requests the test machine could not load differed between sites (${shares.map(([name, v]) => `${name} ${Math.round(v * 100)}%`).join(", ")}), so the speeds are not strictly like for like.`
+    : worstLoss > 0.1
+      ? ` The test machine could not load ${shares.length > 1 ? "about " : ""}${Math.round(worstLoss * 100)}% of the requests${shares.length === 1 ? ` for ${shares[0][0]}` : ""}, so the speeds may differ from what a visitor sees.`
+      : "";
   return {
     lab,
     field: field.length ? field : "unavailable",
@@ -435,6 +463,12 @@ function testedPages(a: SiteAnalysis): string | null {
 
 const CAPABILITY_LABELS: Record<string, string> = { crux: "Field performance", pagespeed: "PageSpeed Insights", lighthouse: "Lighthouse lab test", accessibility: "Accessibility scan", screenshot: "Screenshots" };
 
+/** "Title (why it does not apply)": the reason is shown whole, because a reason cut mid-clause reads as a different claim. */
+function inapplicableLine(r: RuleResult): string {
+  const why = r.reason ? clean(r.reason, 400).replace(/(?<!\.)[.!?]$/, "") : "";
+  return why ? `${r.title} (${why})` : r.title;
+}
+
 function limitationsOf(subject: SiteAnalysis, peers: PeerInput[], hostedPlatform: string | null, cmp: Comparison | undefined): string[] {
   const out: string[] = [];
   const s = subject.score;
@@ -443,14 +477,15 @@ function limitationsOf(subject: SiteAnalysis, peers: PeerInput[], hostedPlatform
   const tally = (status: RuleResult["status"]) => s.rules.filter((r) => r.status === status);
   const notApplicable = tally("not_applicable");
   const inapplicable = notApplicable.length
-    ? ` ${notApplicable.length === 1 ? "One does" : `${notApplicable.length} do`} not apply to this business and ${notApplicable.length === 1 ? "is" : "are"} left out of every score: ${notApplicable.map((r) => (r.reason ? `${r.title} (${clean(r.reason, 110).replace(/[.!?]+$/, "")})` : r.title)).join("; ")}.`
+    ? ` ${notApplicable.length === 1 ? "One does" : `${notApplicable.length} do`} not apply to this business and ${notApplicable.length === 1 ? "is" : "are"} left out of every score: ${notApplicable.map(inapplicableLine).join("; ")}.`
     : "";
-  out.push(`Of the ${s.rules.length} checks in the method, ${tally("scored").length} were measured and ${tally("unavailable").length} could not be measured.${inapplicable}`);
+  out.push(`Of the ${s.rules.length} checks in the method, ${tally("scored").length} ${tally("scored").length === 1 ? "was" : "were"} measured and ${tally("unavailable").length} could not be measured.${inapplicable}`);
   if (hostedPlatform) out.push(`The store runs on ${hostedPlatform}. Its page templates, indexing settings, response headers, checkout and help and legal pages belong to the provider, so what the owner can change there depends on what the provider allows.`);
-  const openPeers = peers.filter((p) => p.analysis && !p.selected.profile.hostedStorefront);
+  // Only a platform that was detected and is not a hosted storefront counts: an undetected platform supports no claim either way.
+  const openPeers = peers.filter((p) => p.analysis && p.selected.profile.platform && !p.selected.profile.hostedStorefront);
   if (hostedPlatform && openPeers.length) {
     const names = openPeers.map((p) => p.selected.profile.name);
-    out.push(`${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} run` : `${names[0]} runs`} ${names.length > 1 ? "their" : "its"} own range on ${names.length > 1 ? "storefronts" : "a storefront"} the owner controls, while ${subject.label} sells through a hosted service. Product range, prices and what each business can change are therefore not the same kind of business, and the comparison shows how the sites measure, not how the businesses are run.`);
+    out.push(`${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} run` : `${names[0]} runs`} on ${names.length > 1 ? "storefronts" : "a storefront"} the owner controls, while ${subject.label} sells through a hosted service. What each business can change, and how its range is made and priced, may therefore differ, and the comparison shows how the sites measure, not how the businesses are run.`);
   }
   const seen = new Set<string>();
   for (const g of subject.gaps) {
@@ -544,10 +579,10 @@ function headlineOf(subject: SiteAnalysis, view: ScoreView, cmp: Comparison | un
   const strengths: string[] = [];
   for (const c of measured.filter((x) => (x.score ?? 0) >= 70).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 2)) strengths.push(`${c.label} is solid at ${Math.round(c.score ?? 0)} out of 100.`);
   const wins = s.rules.filter((r) => r.status === "scored" && (r.score ?? 0) >= 0.95 && r.measuredLabel).sort((a, b) => b.weight - a.weight).slice(0, 3);
-  for (const r of wins) strengths.push(`${r.title}: ${sentence(clean(r.measuredLabel ?? "", 150))}`);
+  for (const r of wins) strengths.push(`${r.title}: ${sentence(lead(r.measuredLabel ?? "", 220))}`);
   // Check title, then what was found, then how peers do (only if peers were compared), then the effort.
   const opportunities = opps.slice(0, 4).map((o) => {
-    const found = o.worst.measuredLabel ? `${o.title}: ${sentence(clean(o.worst.measuredLabel, 170))}` : sentence(o.title);
+    const found = o.worst.measuredLabel ? `${o.title}: ${sentence(lead(o.worst.measuredLabel, 260))}` : sentence(o.title);
     return [found, o.peerNote, `Effort: ${o.effort}${o.platformDependent ? platformDependentNote : ""}.`].filter(Boolean).join(" ");
   });
   return {

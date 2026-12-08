@@ -265,10 +265,21 @@ describe("like-for-like comparison", () => {
     const c = compareSites([{ ...mk("subject", subjectScores), role: "subject" }, { ...mk("peer", peerScores), role: "peer" }], { profile, minSharedRules: 5 });
     expect(c.categories.technical).toMatchObject({ sharedChecks: 4, applicableChecks: 10, compared: false });
     expect(c.categories.technical.missingOn).toEqual([{ siteKey: "peer", checks: 6 }]);
-    expect(c.categories.seo).toMatchObject({ sharedChecks: 6, applicableChecks: 6, compared: true, missingOn: [] });
+    expect(c.categories.technical.mismatchedOn).toEqual([]);
+    expect(c.categories.seo).toMatchObject({ sharedChecks: 6, applicableChecks: 6, compared: true, missingOn: [], mismatchedOn: [] });
     // The subject's own technical score exists; only the comparison withholds it.
     expect(c.sites.find((x) => x.key === "subject")!.categories.technical).toBeNull();
     expect(c.sites.find((x) => x.key === "subject")!.ownOverall).not.toBeUndefined();
+  });
+
+  it("does not say a site lacked a measurement when it was scored under different conditions", () => {
+    const base = { ...ids(6, "seo"), ...ids(5, "geo") };
+    const subjectConditions = Object.fromEntries(Object.keys(ids(5, "geo")).map((id) => [id, "ai|api_simulated"]));
+    const peerConditions = { ...subjectConditions, "geo.r0": "ai|consumer", "geo.r1": "ai|consumer", "geo.r2": "ai|consumer" };
+    const c = compareSites([{ ...mk("subject", base, subjectConditions), role: "subject" }, { ...mk("peer", base, peerConditions), role: "peer" }], { profile, minSharedRules: 5 });
+    expect(c.categories.geo).toMatchObject({ sharedChecks: 2, applicableChecks: 5, compared: false, missingOn: [] });
+    expect(c.categories.geo.mismatchedOn).toEqual([{ siteKey: "peer", checks: 3 }]);
+    expect(c.excluded.filter((x) => x.category === "geo").every((x) => x.reason === "condition_mismatch")).toBe(true);
   });
 
   it("counts a thing observed from two categories once when tallying leads, trails and ties", () => {

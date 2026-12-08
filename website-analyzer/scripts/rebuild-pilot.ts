@@ -38,7 +38,7 @@ const candidates = analyses
 const result = assembleCompetitive({ subject, candidates, now, depth: "competitive", onStatus: (m) => console.error(`> ${m}`) });
 // The file for the client carries no internal sales material; the full document, which does, is kept beside it.
 writeFileSync(out, JSON.stringify(toClient(result.report), null, 2));
-const internalOut = out.replace(/\.json$/, ".internal.json");
+const internalOut = /\.json$/.test(out) ? out.replace(/\.json$/, ".internal.json") : `${out}.internal.json`;
 writeFileSync(internalOut, JSON.stringify(result.report, null, 2));
 console.error(`wrote ${out} (client) and ${internalOut} (internal, do not send)`);
 const engine = (() => {

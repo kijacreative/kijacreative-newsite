@@ -162,12 +162,15 @@ function labRule(metric: LabMetric, device: Device): RuleDef {
       let reconciled = "";
       const singleRun = measured.every((r) => r.payload.runs < 3);
       if (metric.key === "ttfb" && singleRun) {
-        const crawlByUrl = new Map(ctx.bundle.pages().map((p) => [sameUrl(p.payload.url), p.payload.tech.ttfbMs] as const));
+        // The lab runs on the address the home page ended at, the crawler records the one it asked for: a page is known by both.
+        const crawlByUrl = new Map(ctx.bundle.pages().flatMap((p) => [p.payload.url, p.payload.finalUrl].filter(Boolean).map((u) => [sameUrl(u), p.payload.tech.ttfbMs] as const)));
         const paired = measured.map((r) => crawlByUrl.get(sameUrl(r.payload.url))).filter((n): n is number => typeof n === "number" && n > 0);
         const crawlMedian = paired.length === measured.length ? medianOfValues(paired) : null;
         if (crawlMedian !== null && labValue > 2 * crawlMedian) {
           value = crawlMedian;
-          reconciled = ` The lab test measured ${metric.fmt(labValue)} in a single run, but the crawler's own request to ${paired.length === 1 ? "the same page" : `the same ${paired.length} pages`} took ${paired.length === 1 ? "" : "a median of "}${metric.fmt(crawlMedian)}, so that is used: one run can catch a slow first request.`;
+          const nRuns = Math.max(...measured.map((r) => r.payload.runs));
+          const ran = nRuns <= 1 ? "in a single run" : `as the median of only ${nRuns} runs`;
+          reconciled = ` The lab test measured ${metric.fmt(labValue)} ${ran}, but the crawler's own request to ${paired.length === 1 ? "the same page" : `the same ${paired.length} pages`} took ${paired.length === 1 ? "" : "a median of "}${metric.fmt(crawlMedian)}, so that is used: a lab test with so few runs can catch a slow first request.`;
         }
       }
       const band = vitalBand(value, metric.good, metric.poor);

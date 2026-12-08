@@ -13,10 +13,10 @@ type Role = "subject" | "peer" | "strongest";
 const roleOf = (role: "subject" | "peer", key: string, strongest: string | null): Role => (role === "subject" ? "subject" : key === strongest ? "strongest" : "peer");
 
 // The expanded table scrolls inside its own box, so a wide table never pushes the page sideways on a phone.
-const Details = ({ summary, children, open }: { summary: string; children: React.ReactNode; open?: boolean }) => (
+const Details = ({ summary, caption, children, open }: { summary: string; caption: string; children: React.ReactNode; open?: boolean }) => (
   <details className="rp-twin" {...(open ? { open: true } : {})}>
     <summary>{summary}</summary>
-    <div className="rp-scroll" role="region" aria-label={`${summary}, scrolls sideways on small screens`} tabIndex={0}>
+    <div className="rp-scroll" role="region" aria-label={`${caption}, table, scrolls sideways on small screens`} tabIndex={0}>
       {children}
     </div>
   </details>
@@ -71,7 +71,7 @@ export function RankedScoreBars({ bars, strongestKey, caption, expandAll }: { ba
           );
         })}
       </ol>
-      <Details summary="View as a table" {...(expandAll ? { open: true } : {})}>
+      <Details summary="View as a table" caption={caption} {...(expandAll ? { open: true } : {})}>
         <table className="rp-table">
           <caption className="rp-sr">{caption}</caption>
           <thead>
@@ -151,7 +151,7 @@ export function CategoryStrips({ comparison, categories, caption, expandAll }: {
         <span>50</span>
         <span>100</span>
       </div>
-      <Details summary="View as a table" {...(expandAll ? { open: true } : {})}>
+      <Details summary="View as a table" caption={caption} {...(expandAll ? { open: true } : {})}>
         <table className="rp-table">
           <caption className="rp-sr">{caption}</caption>
           <thead>
@@ -290,7 +290,7 @@ export function PriorityBars({ points, categoryLabels, caption, limit = 8, expan
           </li>
         ))}
       </ol>
-      <Details summary="View as a table" {...(expandAll ? { open: true } : {})}>
+      <Details summary="View as a table" caption={caption} {...(expandAll ? { open: true } : {})}>
         <table className="rp-table">
           <caption className="rp-sr">{caption}</caption>
           <thead>

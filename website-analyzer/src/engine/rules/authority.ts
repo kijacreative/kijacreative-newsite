@@ -78,7 +78,7 @@ const trustPages: RuleDef = {
     return buildScored({
       score: found.length / required.length,
       measured: found.length,
-      label: `${found.length} of ${required.length} expected trust pages found${found.length ? ` (${found.join(", ")})` : ""}${hosted.length ? `; linked on every page but hosted on a help centre outside the site: ${hosted.join(", ")}` : ""}${missing.length ? `; not found: ${missing.join(", ")}` : ""}.`,
+      label: `${found.length} of ${required.length} expected trust pages found${found.length ? ` (${found.join(", ")})` : ""}${hosted.length ? `; linked from the pages read but hosted on a help centre outside the site: ${hosted.join(", ")}` : ""}${missing.length ? `; not found: ${missing.join(", ")}` : ""}.`,
       evidence: pages,
       urls: [],
     });
@@ -99,9 +99,19 @@ function schemaItems(p: PageSignals): JsonLdItem[] {
   return p.structuredData.items;
 }
 
+/** A visible way to reach the business: a link to a contact or support page on the site, or to a help centre that handles it. */
+const CONTACT_LINK_TEXT = /contact|get[- ]in[- ]touch|reach[- ]us|customer (?:service|care|support)|support|help/i;
+const hasContactLink = (pages: PageEv[]): boolean =>
+  pages.some(
+    (p) =>
+      p.payload.pageType === "contact" ||
+      p.payload.links.internal.some((l) => /contact|get-in-touch|reach-us|support/i.test(`${pathOf(l.href)} ${l.text}`)) ||
+      p.payload.links.external.some((l) => HELP_CENTRE_HOST.test(hostOf(l.href)) && CONTACT_LINK_TEXT.test(l.text)),
+  );
+
 const contactCompleteness: RuleDef = {
   id: "authority.contact.completeness",
-  version: 1,
+  version: 2,
   category: "authority",
   group: "readiness",
   title: "Contact details are complete and consistent",
@@ -109,7 +119,7 @@ const contactCompleteness: RuleDef = {
   impact: "major",
   signalFamily: "auth:contact",
   methodology:
-    "Looks across all crawled pages for a phone number, an email address or contact form, and, for businesses with a physical or local presence, a street address. Presence is the share of expected details found. Consistency then checks that the structured data telephone and address match what the pages show, and that no more than 3 different phone numbers appear. The score is 70% presence plus 30% consistency, or presence alone when nothing can be compared. Online-only businesses are not expected to show a street address.",
+    "Looks across all crawled pages for a way to get in touch: an email address, a contact form, or a link to a contact page or help centre (a store on a hosted platform often keeps its contact form there). For businesses with a physical or local presence it also expects a phone number and a street address; online-only businesses are expected to offer neither. Presence is the share of expected details found. Consistency then checks that the structured data telephone and address match what the pages show, and that no more than 3 different phone numbers appear. The score is 70% presence plus 30% consistency, or presence alone when nothing can be compared. The check does not open the contact page or the help centre, so a link counts as a route, not as proof that it works.",
   source: "Kija heuristic informed by Google Search Central: Local business structured data (name, address and phone should match the visible site)",
   needs: [EK.PAGE],
   evaluate: (ctx) => {
@@ -125,11 +135,11 @@ const contactCompleteness: RuleDef = {
       if (p.payload.contact.contactFormPresent) form = true;
       if (nonEmpty(p.payload.contact.addressText)) addressTexts.push((p.payload.contact.addressText as string).toLowerCase());
     }
+    // A phone number and a street address are expected of a business customers visit or call; an online store is expected to offer a route to a person.
     const needsAddress = isLocalModel(ctx);
-    const checks: Array<{ name: string; ok: boolean }> = [
-      { name: "phone number", ok: tels.size > 0 },
-      { name: "email address or contact form", ok: emails.size > 0 || form },
-    ];
+    const checks: Array<{ name: string; ok: boolean }> = [];
+    if (needsAddress) checks.push({ name: "phone number", ok: tels.size > 0 });
+    checks.push({ name: "email address, contact form or contact link", ok: emails.size > 0 || form || hasContactLink(pages) });
     if (needsAddress) checks.push({ name: "street address", ok: addressTexts.length > 0 });
     const presence = checks.filter((c) => c.ok).length / checks.length;
 
@@ -180,7 +190,7 @@ const contactCompleteness: RuleDef = {
       urls: mismatched.map((p) => p.payload.url),
     });
   },
-  recommend: () => "Show a phone number, an email address or contact form and, for a local business, the full street address in the header, footer and contact page, and make the structured data telephone and address match exactly what is displayed.",
+  recommend: () => "Show a clear way to get in touch (an email address, a contact form or a link to a contact page or help centre) in the header, footer and contact page and, for a local business, the phone number and full street address, and make any structured data telephone and address match exactly what is displayed.",
 };
 
 /* ============================ reviews ============================ */

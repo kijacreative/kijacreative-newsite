@@ -370,9 +370,13 @@ const POOR: Record<string, Poor> = {
     label: /not found: about page, contact page, privacy policy, shipping information, returns or refund policy/,
   },
   "authority.contact.completeness": {
-    mutate: (r) => patchPages(r, everyPage, (p) => ({ contact: { ...p.contact, tel: [], email: [], contactFormPresent: false, addressText: undefined } })),
+    mutate: (r) =>
+      patchPages(r, everyPage, (p) => ({
+        contact: { ...p.contact, tel: [], email: [], contactFormPresent: false, addressText: undefined },
+        links: { ...p.links, internal: p.links.internal.filter((l) => !/contact|support/i.test(`${l.href} ${l.text}`)), external: [] as typeof p.links.external },
+      })).filter((x) => x.kind !== EK.PAGE || !/\/contact/.test(x.url ?? "")),
     max: 0.01,
-    label: /missing: phone number/,
+    label: /missing: phone number.*email address, contact form or contact link/,
   },
   "authority.reviews.signals": {
     mutate: (r) => patchPages(r, PRODUCTS, (p) => ({ commerce: { ...p.commerce, reviewWidgetHosts: [] } })),

@@ -75,8 +75,10 @@ export type CategoryComparison = {
   coverage: number;
   /** Whether that is enough to publish a score for the category. */
   compared: boolean;
-  /** Sites that lacked a measurement for checks the others had, with how many, most first. */
+  /** Sites with no scored result for checks the others had, with how many, most first. */
   missingOn: Array<{ siteKey: string; checks: number }>;
+  /** Sites that did score checks the others had, but under different test conditions, with how many, most first. */
+  mismatchedOn: Array<{ siteKey: string; checks: number }>;
 };
 
 export type Comparison = {
@@ -201,13 +203,20 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
   const categoryComparison = Object.fromEntries(
     CATEGORY_IDS.map((c) => {
       const missing = new Map<string, number>();
-      for (const x of excluded) if (x.category === c) for (const sk of x.siteKeys) missing.set(sk, (missing.get(sk) ?? 0) + 1);
+      const mismatched = new Map<string, number>();
+      for (const x of excluded) {
+        if (x.category !== c) continue;
+        const into = x.reason === "not_scored_for_all" ? missing : mismatched;
+        for (const sk of x.siteKeys) into.set(sk, (into.get(sk) ?? 0) + 1);
+      }
+      const mostFirst = (m: Map<string, number>) => [...m.entries()].map(([siteKey, checks]) => ({ siteKey, checks })).sort((a, b) => b.checks - a.checks || (a.siteKey < b.siteKey ? -1 : 1));
       const entry: CategoryComparison = {
         sharedChecks: rows.filter((r) => r.category === c).length,
         applicableChecks: subject.score.rules.filter((r) => r.category === c && (r.status === "scored" || r.status === "unavailable")).length,
         coverage: Math.round(sharedCoverage(c) * 1000) / 1000,
         compared: sharedCoverage(c) >= METHODOLOGY.minCategoryCoverage && rows.some((r) => r.category === c),
-        missingOn: [...missing.entries()].map(([siteKey, checks]) => ({ siteKey, checks })).sort((a, b) => b.checks - a.checks || (a.siteKey < b.siteKey ? -1 : 1)),
+        missingOn: mostFirst(missing),
+        mismatchedOn: mostFirst(mismatched),
       };
       return [c, entry] as const;
     }),

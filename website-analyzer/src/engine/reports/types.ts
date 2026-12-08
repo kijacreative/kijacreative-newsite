@@ -56,6 +56,9 @@ export type CategoryView = {
   weight: number;
   score: number | null;
   coverage: number;
+  /** Checks of this category that were measured, and those that apply to the business (measured or not), so a label can count checks. */
+  measuredChecks: number;
+  applicableChecks: number;
   confidence: number | null;
   suppressedReason: string | null;
   /** The best one-line reading of this category, built deterministically from its rules. */

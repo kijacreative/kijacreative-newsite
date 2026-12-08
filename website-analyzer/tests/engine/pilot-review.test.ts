@@ -319,6 +319,47 @@ describe("checks that were wrong on real data", () => {
     const o = scoredOf(runRule(rule("authority.trust.pages"), stripped, { businessModel: "national_ecommerce" }));
     expect(o.score).toBeCloseTo(3 / 5, 5);
   });
+
+  // A store whose only way to reach a person is a help centre on another host: no email, form or contact page of its own.
+  const helpCentreOnly = (link: { href: string; text: string } | null) =>
+    patchPages(perfectRecords(), () => true, (p) => ({
+      contact: { ...p.contact, tel: [], email: [], contactFormPresent: false, addressText: undefined },
+      structuredData: { ...p.structuredData, items: [] },
+      links: {
+        ...p.links,
+        internal: p.links.internal.filter((l) => !/contact|support/i.test(`${l.href} ${l.text}`)),
+        external: link ? ([{ ...link, rel: "" }] as PageSignals["links"]["external"]) : ([] as PageSignals["links"]["external"]),
+      },
+    })).filter((x) => x.kind !== EK.PAGE || !/\/contact/.test(x.url ?? ""));
+
+  it("counts a link to a help centre as the contact route, so contact details agree with the trust pages", () => {
+    const records = helpCentreOnly({ href: "https://help.acme-shop.com/hc/en-us/requests/new", text: "Contact us" });
+    const contact = scoredOf(runRule(rule("authority.contact.completeness"), records, { businessModel: "national_ecommerce" }));
+    const trust = scoredOf(runRule(rule("authority.trust.pages"), records, { businessModel: "national_ecommerce" }));
+    expect(trust.measuredLabel).toMatch(/contact page/);
+    expect(trust.measuredLabel).toMatch(/linked from the pages read but hosted on a help centre/);
+    expect(trust.measuredLabel).not.toMatch(/every page/);
+    expect(contact.score).toBe(1);
+    expect(contact.measuredLabel).toMatch(/found: email address, contact form or contact link/);
+  });
+
+  it("does not expect a phone number or street address from an online-only store, and still expects them locally", () => {
+    const records = helpCentreOnly({ href: "https://help.acme-shop.com/hc/en-us", text: "Contact us" });
+    expect(scoredOf(runRule(rule("authority.contact.completeness"), records, { businessModel: "national_ecommerce" })).score).toBe(1);
+    const local = scoredOf(runRule(rule("authority.contact.completeness"), records, { businessModel: "local_physical" }));
+    expect(local.score).toBeLessThan(1);
+    expect(local.measuredLabel).toMatch(/missing: phone number, street address/);
+  });
+
+  it("reports no way to get in touch when there is no email, form, contact link or help centre", () => {
+    const records = helpCentreOnly(null);
+    const o = scoredOf(runRule(rule("authority.contact.completeness"), records, { businessModel: "national_ecommerce" }));
+    expect(o.score).toBe(0);
+    expect(o.measuredLabel).toMatch(/missing: email address, contact form or contact link/);
+    // An unrelated external link is not a route to a person.
+    const blog = helpCentreOnly({ href: "https://example-blog.com/about-us", text: "Contact the author" });
+    expect(scoredOf(runRule(rule("authority.contact.completeness"), blog, { businessModel: "national_ecommerce" })).score).toBe(0);
+  });
 });
 
 /* ---------------------------------- opportunities ---------------------------------- */
@@ -361,7 +402,7 @@ describe("opportunities", () => {
       expect(isPlatformControlled(id), id).toBe(true);
     }
     // Copy, off-site presence and brand stay the owner's.
-    for (const id of ["seo.images.alt", "seo.content.duplicates", "authority.local.listing", "authority.backlinks.profile", "authority.brand.story", "aeo.answers.directness"]) {
+    for (const id of ["seo.images.alt", "seo.content.duplicates", "authority.local.listing", "authority.backlinks.profile", "authority.brand.story", "aeo.answers.directness", "aeo.entity.clarity"]) {
       expect(isPlatformControlled(id), id).toBe(false);
     }
     const plain = derive(rules);
@@ -526,8 +567,13 @@ describe("the report a client reads", () => {
     expect(open.result.report.limitations.join(" ")).not.toMatch(/left out of the on-page search checks/);
   });
 
-  it("says a hosted store and peers that run their own storefronts are not the same kind of business", async () => {
-    const { result } = await run(web(), [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")]);
+  it("says a hosted store and peers that run their own storefronts may differ in what each can change, and only for peers whose platform was detected", async () => {
+    const openWeb = fakeWeb({
+      "subject.test": shop({ brand: "Subject Shop" }),
+      "peer-one.test": shop({ brand: "Peer One", withAbout: true, withTrust: true, shopify: true }),
+      "peer-two.test": shop({ brand: "Peer Two", withAbout: true, shopify: true }),
+    });
+    const { result } = await run(openWeb, [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")]);
     const peerAnalyses = result.analyses.filter((a) => a.businessProfile.domain !== result.subject.businessProfile.domain);
     const assemble = (platform: string | undefined) =>
       assembleCompetitive({
@@ -535,8 +581,16 @@ describe("the report a client reads", () => {
         candidates: peerAnalyses.map((analysis, i) => ({ input: [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")][i], analysis })),
         now: FIXTURE_NOW,
       }).report.limitations.join(" ");
-    expect(assemble("dashery")).toMatch(/(?:Peer One and Peer Two|Peer Two and Peer One) run their own range on storefronts the owner controls, while Subject Shop sells through a hosted service/);
+    expect(assemble("dashery")).toMatch(/(?:Peer One and Peer Two|Peer Two and Peer One) run on storefronts the owner controls, while Subject Shop sells through a hosted service\. What each business can change, and how its range is made and priced, may therefore differ/);
     expect(assemble(undefined)).not.toMatch(/sells through a hosted service/);
+    // Peers whose platform was not detected support no claim about how they sell.
+    const plain = await run(web(), [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")]);
+    const unknown = assembleCompetitive({
+      subject: { ...plain.result.subject, site: { ...plain.result.subject.site, platform: "dashery" } },
+      candidates: plain.result.analyses.filter((a) => a.businessProfile.domain !== plain.result.subject.businessProfile.domain).map((analysis, i) => ({ input: [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")][i], analysis })),
+      now: FIXTURE_NOW,
+    }).report.limitations.join(" ");
+    expect(unknown).not.toMatch(/storefronts? the owner controls/);
   });
 
   it("says the subject is compared with the best-scoring business on each check", async () => {

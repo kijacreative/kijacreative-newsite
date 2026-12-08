@@ -48,12 +48,12 @@ export function fakeWeb(sites: Record<string, Record<string, Spec>>): { fetcher:
 const copy = (topic: string, brand: string) =>
   `${brand} sells ${topic}. Western graphic tees, hoodies and hats for people who love the West, made in small runs and shipped from the United States. Every design is drawn by hand and every order is packed with care. This page covers ${topic} in plain words.`;
 
-export type ShopOptions = { brand: string; noindexProducts?: boolean; withAbout?: boolean; withTrust?: boolean };
+export type ShopOptions = { brand: string; noindexProducts?: boolean; withAbout?: boolean; withTrust?: boolean; /** Page source carries a Shopify marker, so the platform is detected as an open (not hosted) storefront. */ shopify?: boolean };
 
 export function shop(o: ShopOptions): Record<string, Spec> {
   const head = (extra = "") => `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${extra}`;
   const page = (title: string, h1: string, topic: string, links: string[], more = "", robots = "") =>
-    `<!doctype html><html lang="en"><head>${head(robots)}<title>${title}</title><meta name="description" content="${title}: western apparel from ${o.brand}."><link rel="canonical" href="/"></head><body><header><nav>${links.map((l) => `<a href="${l}">${l}</a>`).join(" ")}</nav></header><main><h1>${h1}</h1><p>${copy(topic, o.brand)}</p>${more}</main></body></html>`;
+    `<!doctype html><html lang="en"><head>${head(`${robots}${o.shopify ? `<script>window.Shopify = { theme: { name: "Dawn" } };</script>` : ""}`)}<title>${title}</title><meta name="description" content="${title}: western apparel from ${o.brand}."><link rel="canonical" href="/"></head><body><header><nav>${links.map((l) => `<a href="${l}">${l}</a>`).join(" ")}</nav></header><main><h1>${h1}</h1><p>${copy(topic, o.brand)}</p>${more}</main></body></html>`;
   const links = ["/collections/all", "/products/a", "/products/b", ...(o.withAbout ? ["/pages/about"] : []), "/pages/contact", ...(o.withTrust ? ["/policies/shipping-policy", "/policies/refund-policy"] : [])];
   const productRobots = o.noindexProducts ? `<meta name="robots" content="noindex, nofollow">` : "";
   const product = (n: string) =>
