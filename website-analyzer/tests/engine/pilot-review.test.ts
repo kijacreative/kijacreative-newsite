@@ -107,6 +107,13 @@ describe("how a peer is described", () => {
     return { profile: p, relevance, classification: classifyPeer({ subject, cand: p, relevance, intentOverlap: null }), growthScore: null, origin: "analyst", sources: [{ url: `https://${domain}`, retrievedAt: FIXTURE_NOW, kind: "home_page_read" }], ...extra };
   };
 
+  it("does not repeat itself when a partly similar peer is explained", () => {
+    const weak = scored("w.test", { terms: terms("design", "tee", "hoodie"), businessModel: "regional", geo: { region: "CA", country: "US" }, audience: ["luxury"], priceMedian: 90 });
+    const [only] = selectPeers(subject, [weak, scored("x.test", { terms: terms("design", "tee"), businessModel: "regional", geo: { region: "CA", country: "US" }, audience: ["luxury"], priceMedian: 90 }), scored("y.test", { terms: terms("design", "tee"), businessModel: "regional", geo: { region: "CA", country: "US" }, audience: ["luxury"], priceMedian: 90 })]).selected;
+    expect(only.rationale).toMatch(/^Partly similar business: Relevance 0\.\d\d, below the 0\.55 needed for a direct peer\./);
+    expect(only.rationale).not.toMatch(/Partly similar business: Partly similar/);
+  });
+
   it("says how many were reviewed and that none reached the direct bar, instead of implying a size gap", () => {
     // Same kind of product but a different market, model and price point: related, not a direct peer.
     const weak = (d: string) => scored(d, { terms: terms("design", "tee", "hoodie"), businessModel: "regional", geo: { region: "CA", country: "US" }, audience: ["luxury"], priceMedian: 90, sitemapUrls: 90, productCount: 40 });

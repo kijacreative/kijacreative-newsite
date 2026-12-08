@@ -81,7 +81,7 @@ export function classifyPeer(args: { subject: BusinessProfile; cand: BusinessPro
     return { class: "direct", reason: `Comparable products, market and business model (relevance ${relevance.total.toFixed(2)})`, needsJustification: false };
   }
   if (searchOverlap || relevance.total >= SEARCH_MIN_RELEVANCE) {
-    return { class: "search", reason: searchOverlap ? "Competes for the same searches but is less similar as a business" : `Partly similar (relevance ${relevance.total.toFixed(2)})`, needsJustification: false };
+    return { class: "search", reason: searchOverlap ? "Competes for the same searches but is less similar as a business" : `Relevance ${relevance.total.toFixed(2)}, below the ${DIRECT_MIN_RELEVANCE.toFixed(2)} needed for a direct peer`, needsJustification: false };
   }
   // Say what drove the number, so a person can judge the call and override it with a written reason if they disagree.
   const drivers = relevance.components
