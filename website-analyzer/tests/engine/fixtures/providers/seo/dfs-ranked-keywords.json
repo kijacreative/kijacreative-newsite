@@ -1,0 +1,66 @@
+{
+  "version": "0.1.20260101",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "1.2 sec.",
+  "cost": 0.0124,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "12071200-1234-0005-0000-eeeeeeeeeeee",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "1.1 sec.",
+      "cost": 0.0124,
+      "result_count": 1,
+      "path": ["v3", "dataforseo_labs", "google", "ranked_keywords", "live"],
+      "data": { "target": "acmerunning.com", "location_name": "United States", "language_code": "en", "limit": 100 },
+      "result": [
+        {
+          "se_type": "google",
+          "target": "acmerunning.com",
+          "location_code": 2840,
+          "language_code": "en",
+          "total_count": 240,
+          "items_count": 6,
+          "metrics": {
+            "organic": { "pos_1": 3, "pos_2_3": 5, "pos_4_10": 20, "pos_11_20": 30, "pos_21_30": 40, "count": 240 }
+          },
+          "items": [
+            {
+              "se_type": "google",
+              "keyword_data": { "keyword": "trail running shoes", "keyword_info": { "search_volume": 33100, "cpc": 1.1, "competition": 0.7 } },
+              "ranked_serp_element": { "serp_item": { "type": "organic", "rank_group": 9, "rank_absolute": 11, "url": "https://www.acmerunning.com/trail/" } }
+            },
+            {
+              "se_type": "google",
+              "keyword_data": { "keyword": "acme running shoes", "keyword_info": { "search_volume": 880 } },
+              "ranked_serp_element": { "serp_item": { "type": "organic", "rank_group": 1, "rank_absolute": 1, "url": "https://www.acmerunning.com/shoes/" } }
+            },
+            {
+              "se_type": "google",
+              "keyword_data": { "keyword": "AcmeRunning reviews", "keyword_info": { "search_volume": null } },
+              "ranked_serp_element": { "serp_item": { "type": "organic", "rank_group": 2, "rank_absolute": 3, "url": "https://www.acmerunning.com/reviews/" } }
+            },
+            {
+              "se_type": "google",
+              "keyword_data": { "keyword": "running store austin", "keyword_info": { "search_volume": 1900 } },
+              "ranked_serp_element": { "serp_item": { "type": "organic", "rank_group": 4, "rank_absolute": 6, "url": "https://www.acmerunning.com/" } }
+            },
+            {
+              "se_type": "google",
+              "keyword_data": { "keyword": "running shoes ad", "keyword_info": { "search_volume": 500 } },
+              "ranked_serp_element": { "serp_item": { "type": "paid", "rank_group": 1, "rank_absolute": 1, "url": "https://www.acmerunning.com/ad/" } }
+            },
+            {
+              "se_type": "google",
+              "keyword_data": { "keyword": "keyword with no rank", "keyword_info": { "search_volume": 10 } },
+              "ranked_serp_element": { "serp_item": { "type": "organic" } }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

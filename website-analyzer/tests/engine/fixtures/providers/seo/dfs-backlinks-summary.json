@@ -1,0 +1,39 @@
+{
+  "version": "0.1.20260101",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "0.9 sec.",
+  "cost": 0.024036,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "12071200-1234-0007-0000-111111111111",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "0.8 sec.",
+      "cost": 0.024036,
+      "result_count": 1,
+      "path": ["v3", "backlinks", "summary", "live"],
+      "data": { "target": "acmerunning.com", "include_subdomains": true },
+      "result": [
+        {
+          "target": "acmerunning.com",
+          "first_seen": "2019-03-04 10:11:12 +00:00",
+          "lost_date": null,
+          "rank": 312,
+          "backlinks": 15234,
+          "backlinks_spam_score": 12,
+          "crawled_pages": 880,
+          "broken_backlinks": 40,
+          "broken_pages": 3,
+          "referring_domains": 640,
+          "referring_main_domains": 410,
+          "referring_ips": 390,
+          "referring_subnets": 350,
+          "referring_pages": 9800
+        }
+      ]
+    }
+  ]
+}

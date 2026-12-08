@@ -1,0 +1,53 @@
+{
+  "version": "0.1.20260101",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "9.3 sec.",
+  "cost": 0.0041,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "12071200-1234-0003-0000-cccccccccccc",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "9.2 sec.",
+      "cost": 0.0041,
+      "result_count": 1,
+      "path": ["v3", "serp", "google", "organic", "live", "advanced"],
+      "data": { "keyword": "best running shoes for beginners" },
+      "result": [
+        {
+          "keyword": "best running shoes for beginners",
+          "type": "organic",
+          "item_types": ["ai_overview", "organic"],
+          "items_count": 2,
+          "items": [
+            {
+              "type": "ai_overview",
+              "rank_group": 1,
+              "rank_absolute": 1,
+              "markdown": "For beginners, many runners recommend Brooks Ghost and Nike Pegasus.\n\n1. Brooks Ghost: cushioned and forgiving.\n2. Nike Pegasus: a versatile daily trainer.",
+              "items": [
+                {
+                  "type": "ai_overview_element",
+                  "title": "Cushioned daily trainers",
+                  "text": "Brooks Ghost is a popular first shoe.",
+                  "references": [
+                    { "type": "ai_overview_reference", "source": "Brooks", "domain": "www.brooksrunning.com", "url": "https://www.brooksrunning.com/en_us/ghost/", "title": "Ghost 16", "text": "..." }
+                  ]
+                }
+              ],
+              "references": [
+                { "type": "ai_overview_reference", "source": "Runner's World", "domain": "www.runnersworld.com", "url": "https://www.runnersworld.com/gear/best-running-shoes/", "title": "Best Running Shoes", "text": "..." },
+                { "type": "ai_overview_reference", "source": "Brooks", "domain": "www.brooksrunning.com", "url": "https://www.brooksrunning.com/en_us/ghost/", "title": "Ghost 16", "text": "..." },
+                { "type": "ai_overview_reference", "source": "bad", "domain": "x", "url": "javascript:alert(1)", "title": "not a web url", "text": "..." }
+              ]
+            },
+            { "type": "organic", "rank_group": 1, "rank_absolute": 2, "domain": "www.runnersworld.com", "title": "Best Running Shoes", "url": "https://www.runnersworld.com/gear/best-running-shoes/", "description": "..." }
+          ]
+        }
+      ]
+    }
+  ]
+}

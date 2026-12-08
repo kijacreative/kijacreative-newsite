@@ -1,0 +1,24 @@
+{
+  "places": [
+    {
+      "id": "ChIJ-fixture-place-id-001",
+      "displayName": { "text": "Joe's Pizza Downtown", "languageCode": "en" },
+      "websiteUri": "https://joespizza.example.test/",
+      "rating": 4.6,
+      "userRatingCount": 312,
+      "primaryTypeDisplayName": { "text": "Pizza restaurant", "languageCode": "en" },
+      "businessStatus": "OPERATIONAL",
+      "formattedAddress": "123 Fixture Street, Austin, TX 78701, USA",
+      "nationalPhoneNumber": "(512) 555-0100",
+      "reviews": [{ "text": { "text": "Best slice in town, friendly staff." } }]
+    },
+    {
+      "id": "ChIJ-fixture-place-id-002",
+      "displayName": { "text": "Joe's Plumbing", "languageCode": "en" },
+      "rating": 3.2,
+      "userRatingCount": 8,
+      "primaryTypeDisplayName": { "text": "Plumber", "languageCode": "en" },
+      "businessStatus": "OPERATIONAL"
+    }
+  ]
+}

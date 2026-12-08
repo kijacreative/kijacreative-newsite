@@ -1,0 +1,13 @@
+{
+  "id": "msg_01ABCDEFGHIJKLMNOPQRSTUV",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    { "type": "thinking", "thinking": "", "signature": "opaque-signature" },
+    { "type": "text", "text": "{\"industry\":\"restaurants_hospitality\",\"signals\":[\"menu page\",\"reservations\"],\"note\":null}" }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": { "input_tokens": 1200, "output_tokens": 300, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0 }
+}

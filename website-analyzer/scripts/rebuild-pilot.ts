@@ -1,0 +1,54 @@
+/**
+ * Rebuilds the pilot report from saved measurements, without recrawling anything:
+ *
+ *   npx tsx scripts/rebuild-pilot.ts <punchycowboy.analyses.json> [--out report.json]
+ *
+ * The score, the business profile, the peer choice and the report are deterministic functions of the saved
+ * evidence, so a stored snapshot is re-scored and re-rendered whenever the rules, the profile builder or the
+ * report builder improve. What was read from each page cannot change this way: extraction fixes only reach a
+ * snapshot when the site is crawled again, and the output says so.
+ */
+import { execSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { readJson } from "./read-json";
+import { assembleCompetitive } from "../src/engine/pipeline/competitive";
+import { rescoreAnalysis, type SavedAnalysis } from "../src/engine/pipeline/rescore";
+import { CANDIDATES } from "./pilot-candidates";
+import { toClient } from "../src/engine/reports/types";
+
+const path = process.argv[2];
+if (!path || path.startsWith("--")) throw new Error("usage: rebuild-pilot.ts <analyses.json> [--out report.json]");
+const i = process.argv.indexOf("--out");
+const out = i >= 0 ? process.argv[i + 1] : "punchycowboy.report.json";
+
+// Saved analyses keep metadata only (no page bodies, no screenshot bytes), which is all the report needs.
+const now = new Date().toISOString();
+const analyses = readJson<SavedAnalysis[]>(path).map((a) => rescoreAnalysis(a, { now }));
+const subject = analyses.find((a) => a.role === "subject");
+if (!subject) throw new Error("no subject analysis in file");
+
+const candidates = analyses
+  .filter((a) => a.role === "peer")
+  .map((analysis) => {
+    const input = CANDIDATES.find((c) => new URL(c.url).hostname.replace(/^www\./, "") === analysis.businessProfile.domain);
+    if (!input) throw new Error(`no candidate definition for ${analysis.businessProfile.domain}`);
+    return { input, analysis };
+  });
+
+const result = assembleCompetitive({ subject, candidates, now, depth: "competitive", onStatus: (m) => console.error(`> ${m}`) });
+// The file for the client carries no internal sales material; the full document, which does, is kept beside it.
+writeFileSync(out, JSON.stringify(toClient(result.report), null, 2));
+const internalOut = /\.json$/.test(out) ? out.replace(/\.json$/, ".internal.json") : `${out}.internal.json`;
+writeFileSync(internalOut, JSON.stringify(result.report, null, 2));
+console.error(`wrote ${out} (client) and ${internalOut} (internal, do not send)`);
+const engine = (() => {
+  try {
+    const rev = execSync("git rev-parse --short HEAD", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const dirty = execSync("git status --porcelain -- src", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().length > 0;
+    return dirty ? `${rev}+uncommitted` : rev;
+  } catch {
+    return "unknown";
+  }
+})();
+console.error(`engine ${engine}`);
+console.log(JSON.stringify({ peers: result.report.competitors.map((c) => [c.name, c.class, c.relevance]), rejected: result.rejected, overall: result.report.score.overall, coverage: result.report.score.coverage, shared: result.report.comparison?.sharedChecks }, null, 1));

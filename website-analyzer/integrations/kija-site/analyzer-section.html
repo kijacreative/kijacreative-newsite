@@ -1,0 +1,23 @@
+<!--
+  Drop this section into the Kija home page directly below the hero.
+
+  The headline and the lead-in are real text in the page, so they are indexed and read by assistive
+  technology like the rest of the site. Only the form lives in the frame. The container reserves the
+  frame's height up front, so nothing on the page moves when it loads (no layout shift), and the frame
+  loads lazily, so it costs nothing until the section is near the screen.
+
+  Change the host name to wherever the analyzer is deployed. Use the staging host until it is approved.
+-->
+<style>
+  /* Reserve the frame's height up front: about 165 px wide, about 255 px when the field and button stack. */
+  .analyzer__frame { min-height: 170px; }
+  @media (max-width: 540px) { .analyzer__frame { min-height: 260px; } }
+</style>
+<section id="analyzer" class="analyzer" aria-labelledby="analyzer-heading">
+  <h2 id="analyzer-heading">Is your website working as hard as you are?</h2>
+  <p>Enter your address and get a plain-language report on how your site performs in search and for customers, with the evidence behind every finding. Free, with no account.</p>
+  <div id="kija-analyzer" class="analyzer__frame">
+    <noscript><a href="https://analyze.kijacreative.com/">Analyze My Website</a></noscript>
+  </div>
+</section>
+<script src="https://analyze.kijacreative.com/embed.js" defer data-target="kija-analyzer"></script>
