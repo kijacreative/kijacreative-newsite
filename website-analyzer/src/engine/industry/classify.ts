@@ -225,7 +225,12 @@ export function classifyIndustry({ pages, domain }: ClassifyInput): IndustryClas
   const hasServiceArea = /service area|we serve|serving\b/i.test(hay.text + " " + hay.h2);
   const onlyDigital = !physical && !isCommerce;
   let businessModel: IndustryClassification["businessModel"] = "unknown";
-  if (isCommerce && !physical) businessModel = "national_ecommerce";
+  // A mailing address and a phone number are normal for any online shop, so they do not make a seller regional. A store people
+  // can visit shows opening hours or a map, a location page, or says so ("visit us in store", "store hours", "showroom").
+  const visitable =
+    ok.some((p) => p.contact.mapEmbed || !!p.contact.hoursText || p.pageType === "location") ||
+    /visit (?:our|us) (?:in|at|store|shop|showroom|location)|store hours|in-store|curbside|pick-?up in (?:store|person)|find a store|store locator|showroom|brick[- ]and[- ]mortar/i.test(hay.text);
+  if (isCommerce && !(physical && visitable)) businessModel = "national_ecommerce";
   else if (isCommerce && physical) businessModel = "regional";
   else if (physical && ["home_services", "professional_services", "medical_dental", "automotive", "fitness_wellness"].includes(industry) && hasServiceArea) businessModel = "local_service";
   else if (physical) businessModel = ["restaurants_hospitality", "retail", "fitness_wellness", "medical_dental", "automotive"].includes(industry) ? "local_physical" : "local_service";

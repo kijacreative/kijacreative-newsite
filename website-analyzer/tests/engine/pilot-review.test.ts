@@ -164,6 +164,13 @@ describe("typical price", () => {
     expect(typicalPrice([gift, withOffer(1, "30"), withOffer(2, "30")]).value).toBeNull();
     expect(typicalPrice([gift, withOffer(1, "30"), withOffer(2, "30"), withOffer(3, "34")]).value).toBe(30);
   });
+  it("takes one price per product page, so a product sold in many sizes does not outweigh the rest", () => {
+    const withOffers = (n: number, prices: string[]): PageSignals =>
+      productPage(n, { structuredData: { blocks: 1, parseErrors: 0, microdata: false, rdfa: false, items: [{ type: ["Product"], name: `Tee ${n}`, props: ["offers"], offers: prices.map((price) => ({ price, priceCurrency: "USD" })) }] } });
+    // One hoodie in eight sizes at 90 against three tees at 30: counted by offer the median is 90, counted by product it is 30.
+    const pages = [withOffers(1, Array(8).fill("90")), withOffers(2, ["30"]), withOffers(3, ["30"]), withOffers(4, ["30"])];
+    expect(typicalPrice(pages)).toEqual({ value: 30, basis: "structured_offers" });
+  });
 });
 
 describe("product vocabulary", () => {
@@ -486,6 +493,19 @@ describe("the report a client reads", () => {
     if (seo?.score !== null) expect(seo?.reading).toMatch(/marked noindex \(2 product pages\) were left out/);
     const open = await run(web(), [cand("peer-one.test", "Peer One")]);
     expect(open.result.report.limitations.join(" ")).not.toMatch(/left out of the on-page search checks/);
+  });
+
+  it("says a hosted store and peers that run their own storefronts are not the same kind of business", async () => {
+    const { result } = await run(web(), [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")]);
+    const peerAnalyses = result.analyses.filter((a) => a.businessProfile.domain !== result.subject.businessProfile.domain);
+    const assemble = (platform: string | undefined) =>
+      assembleCompetitive({
+        subject: { ...result.subject, site: { ...result.subject.site, ...(platform ? { platform } : {}) } },
+        candidates: peerAnalyses.map((analysis, i) => ({ input: [cand("peer-one.test", "Peer One"), cand("peer-two.test", "Peer Two")][i], analysis })),
+        now: FIXTURE_NOW,
+      }).report.limitations.join(" ");
+    expect(assemble("dashery")).toMatch(/(?:Peer One and Peer Two|Peer Two and Peer One) run their own range on storefronts the owner controls, while Subject Shop sells through a hosted service/);
+    expect(assemble(undefined)).not.toMatch(/sells through a hosted service/);
   });
 
   it("says the subject is compared with the best-scoring business on each check", async () => {

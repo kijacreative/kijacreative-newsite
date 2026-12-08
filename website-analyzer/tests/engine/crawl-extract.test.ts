@@ -867,3 +867,18 @@ describe("extractPage: links past the cap, and a page cut at the read limit", ()
     expect(extractPage(doc("", ""), ctx(URL_)).htmlTruncated).toBeUndefined();
   });
 });
+
+describe("extractPage: site search that is not a form", () => {
+  const URL_ = "https://store.test/";
+  const doc = (header: string) => `<!doctype html><html lang="en"><head><title>Store</title></head><body><header>${header}</header><main><h1>Store</h1></main></body></html>`;
+
+  it("finds search offered as an icon button, a link to the search page, or a search landmark", () => {
+    expect(extractPage(doc(`<button type="button" aria-label="Search"><svg><title>Search icon</title></svg></button>`), ctx(URL_)).forms.search).toBe(true);
+    expect(extractPage(doc(`<a href="/search"><svg></svg></a>`), ctx(URL_)).forms.search).toBe(true);
+    expect(extractPage(doc(`<div role="search"><span>Find things</span></div>`), ctx(URL_)).forms.search).toBe(true);
+  });
+
+  it("does not take unrelated controls or a page about searching for search", () => {
+    expect(extractPage(doc(`<button type="button">Menu</button><a href="/pages/search-engine-tips">Tips</a><a href="/searching-for-gifts">Gifts</a>`), ctx(URL_)).forms.search).toBe(false);
+  });
+});

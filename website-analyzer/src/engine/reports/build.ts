@@ -408,6 +408,11 @@ function limitationsOf(subject: SiteAnalysis, peers: PeerInput[], hostedPlatform
   const s = subject.score;
   out.push(`${pct(s.coverage)} of the score's weight could be backed by measured checks for ${subject.label}. A category with too few measured checks counts as unmeasured, so this is lower than the share of individual checks that ran.`);
   if (hostedPlatform) out.push(`The store runs on ${hostedPlatform}. Its page templates, indexing settings, response headers, checkout and help and legal pages belong to the provider, so what the owner can change there depends on what the provider allows.`);
+  const openPeers = peers.filter((p) => p.analysis && !p.selected.profile.hostedStorefront);
+  if (hostedPlatform && openPeers.length) {
+    const names = openPeers.map((p) => p.selected.profile.name);
+    out.push(`${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} run` : `${names[0]} runs`} ${names.length > 1 ? "their" : "its"} own range on ${names.length > 1 ? "storefronts" : "a storefront"} the owner controls, while ${subject.label} sells through a hosted service. Product range, prices and what each business can change are therefore not the same kind of business, and the comparison shows how the sites measure, not how the businesses are run.`);
+  }
   const seen = new Set<string>();
   for (const g of subject.gaps) {
     const label = CAPABILITY_LABELS[g.capability] ?? "Crawl";

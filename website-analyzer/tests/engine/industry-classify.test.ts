@@ -23,6 +23,26 @@ describe("classifyIndustry", () => {
     expect(c.method).toBe("rules");
   });
 
+  describe("a mailing address and a phone number do not make an online seller regional", () => {
+    const shop = (contact: Partial<PageSignals["contact"]>, text = "") => [
+      home({ title: "Western Graphic Tees and Apparel", h1s: ["Original western graphic tees"], metaDescription: "Hoodies, tees and hats designed in Texas", textSample: text, contact: { ...makePage().contact, ...contact } }),
+      makePage({ url: "https://example.test/products/rodeo-tee", pageType: "product", title: "Rodeo Tee", commerce: { ...makePage().commerce, addToCartControls: 1, priceVisible: true } }),
+    ];
+    const footer = { addressText: "500 Ranch Rd, Fort Worth, TX 76102", tel: ["+18175550100"] };
+
+    it("an address and a phone number alone leave it a national online seller", () => {
+      expect(classify(shop(footer)).businessModel).toBe("national_ecommerce");
+    });
+    it("opening hours or a map, or saying customers can visit, make it regional", () => {
+      expect(classify(shop({ ...footer, hoursText: "Mon-Sat 10-6" })).businessModel).toBe("regional");
+      expect(classify(shop({ ...footer, mapEmbed: true })).businessModel).toBe("regional");
+      expect(classify(shop(footer, "Visit us in store at our Fort Worth showroom.")).businessModel).toBe("regional");
+    });
+    it("a phrase like 'welcome to our store' on an online shop is not a visit", () => {
+      expect(classify(shop(footer, "Welcome to our store. Shop our new arrivals.")).businessModel).toBe("national_ecommerce");
+    });
+  });
+
   it("calls an online store with non-apparel goods retail, not apparel", () => {
     const pages = [
       home({ title: "Handmade Candles and Home Fragrance", h1s: ["Shop all candles"], metaDescription: "Our store ships free pickup" }),

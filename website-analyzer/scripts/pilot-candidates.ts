@@ -40,17 +40,16 @@ export const CANDIDATES: CandidateInput[] = [
     label: "Sendero Provisions Co.",
     requested: "aspirational",
     justification:
-      "Independent Texas western brand known for funky art and one-of-a-kind graphic designs, sold direct and through retailers. Its own sitemap lists about 1,800 product pages, far more than any other brand considered, so it is a reference for what a strong brand story and storefront look like in this market and not a like-for-like peer.",
+      "An independent Texas western brand that sells direct and through retailers. Its own sitemap lists about 1,800 product pages, far more than any other business considered, so it was chosen by the operator as a reference for a much larger independent brand in this market. It is not a like-for-like peer, and no check measures how strong its brand story or storefront is.",
     origin: "operator",
     sources: [
       { url: "https://senderopc.com/", title: "Sendero Provisions Co.: high quality goods inspired by the West", retrievedAt: RETRIEVED, kind: "home_page_read" },
-      { url: "https://www.dallasmarketcenter.com/exhibitors/sendero-provisions-co/", title: "Dallas Market Center exhibitor listing", retrievedAt: RETRIEVED, kind: "web_search" },
     ],
   },
   {
     url: "https://thelittlewesternbrand.com/",
     label: "The Little Western Brand",
-    exclude: "it sells baby and kids' western wear, so its customer is a parent buying for a child, not the adult western fan Punchy Cowboy serves",
+    exclude: "it is mostly baby and kids' western wear, so its customer is mainly a parent buying for a child rather than the adult western fan Punchy Cowboy serves",
     origin: "operator",
     sources: [{ url: "https://thelittlewesternbrand.com/", title: "Baby and kids western wear", retrievedAt: RETRIEVED, kind: "home_page_read" }],
   },

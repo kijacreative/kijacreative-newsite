@@ -1265,6 +1265,17 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     if (!isLogin && !isSearch && !isComment && !isProductForm && ((hasTextarea && (hasEmailField || fields.length >= 3)) || (contactHint && fields.length >= 2))) contactFormPresent = true;
   }
   if (!contactFormPresent && $(".wpcf7, .wpforms-container, .gform_wrapper, .contact-form, #ContactForm").length > 0) contactFormPresent = true;
+  // Search is often an icon that opens a drawer, or a link to the site's search page, with no form in the page as fetched.
+  if (!forms.search) {
+    const searchLabel = (el: Element) => (el.attribs["aria-label"] ?? el.attribs.title ?? $(el).clone().find("svg, script, style").remove().end().text()).replace(/\s+/g, " ").trim();
+    const searchLandmark = $('[role="search"], predictive-search, search-form').length > 0;
+    const searchControl = $("button, summary, a, [role=button]").toArray().some((el) => {
+      const label = searchLabel(el);
+      return label.length > 0 && label.length <= 24 && /^search\b/i.test(label);
+    });
+    const searchPageLink = anchors.some((a) => !!a.abs && /^\/search\/?$/i.test(parseHttpUrl(a.abs)?.pathname ?? ""));
+    if (searchLandmark || searchControl || searchPageLink) forms.search = true;
+  }
 
   /* ---- tech ---- */
   const platform = detectPlatform(src, headers);

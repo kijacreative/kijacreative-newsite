@@ -113,8 +113,11 @@ export function typicalPrice(pages: PageSignals[]): { value: number | null; basi
   const offersOf = (p: PageSignals) => p.structuredData.items.flatMap((i) => (i.offers ?? []).map((o) => (o.price ? parsePrice(o.price) : null)).filter((n): n is number => n !== null));
   const products = pages.filter((p) => p.pageType === "product" && notGift(p));
 
+  // One price per product page: its own median. A product sold in six sizes lists six offers, and counting each would make
+  // a store with many sizes weigh more than one with few.
+  const perProduct = (lists: number[][]) => lists.map((l) => median(l)).filter((n): n is number => n !== null);
   const offerPages = products.map(offersOf).filter((o) => o.length > 0);
-  if (offerPages.length >= MIN_PRICED_PAGES) return { value: median(offerPages.flat()), basis: "structured_offers" };
+  if (offerPages.length >= MIN_PRICED_PAGES) return { value: median(perProduct(offerPages)), basis: "structured_offers" };
 
   const perPage = products.map((p) => new Set(p.commerce.visiblePrices.map(parsePrice).filter((n): n is number => n !== null)));
   const counts = new Map<number, number>();
@@ -123,10 +126,10 @@ export function typicalPrice(pages: PageSignals[]): { value: number | null; basi
   if (products.length >= 4) for (const [n, c] of counts) if (c / products.length >= 0.9) sitewide.add(n);
   // Without enough product pages to tell a banner from a price, page text is not trusted.
   const visibleByPage = products.length >= 4 ? perPage.map((set) => [...set].filter((n) => !sitewide.has(n))).filter((v) => v.length > 0) : [];
-  if (visibleByPage.length >= MIN_PRICED_PAGES) return { value: median(visibleByPage.flat()), basis: "visible_prices" };
+  if (visibleByPage.length >= MIN_PRICED_PAGES) return { value: median(perProduct(visibleByPage)), basis: "visible_prices" };
 
   const anyOffers = pages.filter(notGift).map(offersOf).filter((o) => o.length > 0);
-  return anyOffers.length >= MIN_PRICED_PAGES ? { value: median(anyOffers.flat()), basis: "structured_offers" } : { value: null, basis: null };
+  return anyOffers.length >= MIN_PRICED_PAGES ? { value: median(perProduct(anyOffers)), basis: "structured_offers" } : { value: null, basis: null };
 }
 
 export function buildBusinessProfile(args: { url: string; name?: string; pages: PageSignals[]; classification: IndustryClassification; sitemap?: Pick<SitemapEvidence, "totalUrls" | "urlsByType"> }): BusinessProfile {
