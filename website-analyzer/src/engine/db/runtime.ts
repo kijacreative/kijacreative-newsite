@@ -2,7 +2,7 @@ import { getDb, type Db } from "@/lib/db";
 import { applyEngineMigrations } from "./migrate";
 
 /**
- * The database for the Growth Intelligence product, with its tables in place.
+ * The database for the Signal Test product, with its tables in place.
  *
  * The first call applies any pending engine migrations (each once, in a transaction), and the
  * result is shared by every later call in the process. If two server instances start together

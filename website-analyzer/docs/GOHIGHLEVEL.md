@@ -13,7 +13,7 @@
 
 Then it writes a pending row to `gi_crm_sync_log` under an **idempotency key** (integration, lead, campaign, snapshot). The same push twice has the effect of one: the second returns `duplicate`. A failed attempt may be retried.
 
-The contact it sends has the lead's name and website, these **tags**: `kija-growth-intelligence`, `industry:<industry>`, `campaign:<key>`, and, only when the campaign names an approved workflow, that workflow's tag. And these **custom fields** (a field with no mapped HighLevel id is dropped, never guessed): `lead_key`, `growth_score`, `score_band`, `industry`, `top_weaknesses`, `report_url`, `campaign_ref`, `utm_source`, `utm_medium`, `utm_campaign`, `gap_priority`.
+The contact it sends has the lead's name and website, these **tags**: `kija-signal-test`, `industry:<industry>`, `campaign:<key>`, and, only when the campaign names an approved workflow, that workflow's tag. And these **custom fields** (a field with no mapped HighLevel id is dropped, never guessed): `lead_key`, `growth_score`, `score_band`, `industry`, `top_weaknesses`, `report_url`, `campaign_ref`, `utm_source`, `utm_medium`, `utm_campaign`, `gap_priority`.
 
 Email and phone are supplied by an authorised person at push time. They are sent and **never stored** by this engine; the database keeps a hash of the request without them.
 
@@ -21,7 +21,7 @@ On success the lead moves to `in_crm`. Only a completed sync can do that.
 
 ### Workflows
 
-The engine never starts a workflow. Enrolment happens inside HighLevel, by a person-built workflow that triggers on a tag. The engine adds that tag only when **a human has put the workflow's tag on an active campaign**. No campaign, an inactive campaign, or a campaign with no workflow reference means the contact is created and nothing is triggered. Do not build a HighLevel workflow that triggers on `kija-growth-intelligence` alone.
+The engine never starts a workflow. Enrolment happens inside HighLevel, by a person-built workflow that triggers on a tag. The engine adds that tag only when **a human has put the workflow's tag on an active campaign**. No campaign, an inactive campaign, or a campaign with no workflow reference means the contact is created and nothing is triggered. Do not build a HighLevel workflow that triggers on `kija-signal-test` alone.
 
 ### Inbound webhooks
 

@@ -302,7 +302,7 @@ describe.skipIf(!chromiumPath)("browser isolation and audits against a real Chro
     const ib = await launchIsolatedBrowser({ proxyPort: proxy.port });
     try {
       expect(ib.userAgent).toBe(`${ib.baseUserAgent} ${BOT_TOKEN}`);
-      expect(ib.userAgent.endsWith(" KijaGrowthIntelligenceBot/1.0")).toBe(true);
+      expect(ib.userAgent.endsWith(" KijaSignalTestBot/1.0")).toBe(true);
       const context = await ib.newContext("mobile");
       const page = await context.newPage();
       pageRequests.length = 0;

@@ -1,5 +1,5 @@
 /**
- * KIJA Growth Intelligence schema.
+ * Kija Signal Test schema.
  *
  * All tables are prefixed `gi_` so they live beside the legacy analyzer tables in
  * one database without collision. Every tenant-owned row carries organization_id.

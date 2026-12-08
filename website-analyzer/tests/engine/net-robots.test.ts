@@ -208,25 +208,25 @@ describe("group selection", () => {
   });
 
   it("matches case-insensitively and ignores a version suffix on the group name", () => {
-    expect(allowed(lines("user-agent: kijagrowthintelligencebot", "disallow: /x"), "/x")).toBe(false);
-    expect(allowed(lines("User-agent: KIJAGROWTHINTELLIGENCEBOT", "Disallow: /x"), "/x")).toBe(false);
-    expect(allowed(lines("User-agent: KijaGrowthIntelligenceBot/1.0", "Disallow: /x"), "/x")).toBe(false);
+    expect(allowed(lines("user-agent: kijasignaltestbot", "disallow: /x"), "/x")).toBe(false);
+    expect(allowed(lines("User-agent: KIJASIGNALTESTBOT", "Disallow: /x"), "/x")).toBe(false);
+    expect(allowed(lines("User-agent: KijaSignalTestBot/1.0", "Disallow: /x"), "/x")).toBe(false);
   });
 
   it("accepts a full User-Agent string and reduces it to the product token", () => {
-    const r = lines("User-agent: KijaGrowthIntelligenceBot", "Disallow: /x");
-    expect(allowed(r, "/x", "KijaGrowthIntelligenceBot/1.0 (+https://analyze.kijacreative.com/bot)")).toBe(false);
+    const r = lines("User-agent: KijaSignalTestBot", "Disallow: /x");
+    expect(allowed(r, "/x", "KijaSignalTestBot/1.0 (+https://analyze.kijacreative.com/bot)")).toBe(false);
   });
 
   it("does not match on a prefix or substring of the agent name", () => {
     const r = lines("User-agent: Kija", "Disallow: /", "", "User-agent: *", "Allow: /");
     expect(allowed(r, "/")).toBe(true);
-    const r2 = lines("User-agent: KijaGrowthIntelligenceBotExtra", "Disallow: /");
+    const r2 = lines("User-agent: KijaSignalTestBotExtra", "Disallow: /");
     expect(allowed(r2, "/")).toBe(true);
   });
 
   it("merges separate groups that name the same agent", () => {
-    const r = lines("User-agent: kijagrowthintelligencebot", "Disallow: /a", "", "User-agent: other", "Disallow: /z", "", "User-agent: KijaGrowthIntelligenceBot", "Disallow: /b");
+    const r = lines("User-agent: kijasignaltestbot", "Disallow: /a", "", "User-agent: other", "Disallow: /z", "", "User-agent: KijaSignalTestBot", "Disallow: /b");
     expect(allowed(r, "/a")).toBe(false);
     expect(allowed(r, "/b")).toBe(false);
     expect(allowed(r, "/z")).toBe(true);

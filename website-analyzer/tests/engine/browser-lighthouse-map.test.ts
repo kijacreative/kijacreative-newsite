@@ -42,7 +42,7 @@ describe("mapLighthouseResult on a real Lighthouse 13.7 result", () => {
       throttling: "simulated slow 4G, 4x CPU slowdown",
       cpuSlowdown: 4,
       network: "150 ms RTT, 1638 Kbps throughput",
-      userAgent: expect.stringContaining("KijaGrowthIntelligenceBot/1.0"),
+      userAgent: expect.stringContaining("KijaSignalTestBot/1.0"),
     });
     const d = map(desktop(), "desktop");
     expect(d.conditions).toMatchObject({ formFactor: "desktop", throttling: "simulated dense 4G, no CPU slowdown", cpuSlowdown: 1, network: "40 ms RTT, 10240 Kbps throughput" });

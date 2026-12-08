@@ -1,5 +1,5 @@
 /**
- * The public origin of the Growth Intelligence app, without a trailing slash.
+ * The public origin of the Signal Test app, without a trailing slash.
  *
  * This is read when the app is BUILT, not when it starts: the sitemap, the robots file and every page's
  * canonical link are generated at build time. Set PUBLIC_BASE_URL in the build environment, not only in the

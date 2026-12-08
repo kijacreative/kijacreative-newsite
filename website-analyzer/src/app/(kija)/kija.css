@@ -1,12 +1,15 @@
 /*
- * KIJA Growth Intelligence: base layer. Tokens come from kija-tokens.css (a
+ * Kija Signal Test: base layer. Tokens come from kija-tokens.css (a
  * mirror of kijacreative.com). Rules carried over from that site:
  *   - no raw hex outside the tokens file
  *   - mint (--k-mint) means "this is clickable", never a score or a label
  *   - League Gothic for headlines and numbers only; Lato for everything else
  *   - content is visible without JavaScript
  */
-:root {
+/* html:root, not :root. Both rules sit on the same element, and Next orders the shared tokens file's
+   stylesheet differently from one route group to the next. The extra type selector makes this one win
+   wherever it lands, so the self-hosted fonts are always the ones used. */
+html:root {
   --k-display: var(--font-display), 'League Gothic', 'Haettenschweiler', 'Arial Narrow', Impact, sans-serif;
   --k-body: var(--font-body), 'Lato', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

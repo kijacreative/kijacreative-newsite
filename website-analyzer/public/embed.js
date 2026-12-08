@@ -1,5 +1,5 @@
 /*
- * KIJA Growth Intelligence: embed loader.
+ * Kija Signal Test: embed loader.
  *
  * Put an empty element with id "kija-analyzer" on the page, then load this file with defer:
  *   <script src="https://analyze.example.com/embed.js" defer data-target="kija-analyzer"></script>

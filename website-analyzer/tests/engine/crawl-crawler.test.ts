@@ -347,7 +347,7 @@ describe("crawlSite: robots.txt", () => {
   });
 
   it("blocks when only our own bot is named in robots.txt", async () => {
-    const { result, calls } = await crawl(siteRoutes({ [`${ORIGIN}/robots.txt`]: { body: "User-agent: KijaGrowthIntelligenceBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n", headers: { "content-type": "text/plain" } } }));
+    const { result, calls } = await crawl(siteRoutes({ [`${ORIGIN}/robots.txt`]: { body: "User-agent: KijaSignalTestBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n", headers: { "content-type": "text/plain" } } }));
     expect(result.blocked).toBe(true);
     expect(calls).toHaveLength(1);
   });

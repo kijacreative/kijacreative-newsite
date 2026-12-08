@@ -135,7 +135,7 @@ describe("happy path", () => {
     expectOk(await fetcher().fetch(`${s.origin}/`, policy(s.port)));
     const headers = s.seen[0].headers;
     expect(headers["user-agent"]).toBe(BOT_UA);
-    expect(headers["user-agent"]).toContain("KijaGrowthIntelligenceBot");
+    expect(headers["user-agent"]).toContain("KijaSignalTestBot");
     expect(headers["accept-encoding"]).toBe("gzip, deflate, br");
     expect(headers.host).toBe(`127.0.0.1:${s.port}`);
     expect(s.seen[0].method).toBe("GET");
@@ -683,7 +683,7 @@ describe("content-type gating", () => {
 });
 
 describe("robots.txt", () => {
-  const UA_TOKEN = "KijaGrowthIntelligenceBot";
+  const UA_TOKEN = "KijaSignalTestBot";
   const robotsOn = (port: number, extra: Partial<FetchPolicy> = {}) => policy(port, { respectRobots: true, ...extra });
 
   it("blocks a disallowed path without requesting the page", async () => {
@@ -885,7 +885,7 @@ describe("politeness: Crawl-delay and per-host spacing", () => {
 
   it("uses the Crawl-delay of our own group in preference to *", async () => {
     const clock = fakeClock();
-    const s = await serve(route({ "/robots.txt": text("User-agent: *\nCrawl-delay: 9\n\nUser-agent: KijaGrowthIntelligenceBot\nCrawl-delay: 4\n"), "*": html("page") }));
+    const s = await serve(route({ "/robots.txt": text("User-agent: *\nCrawl-delay: 9\n\nUser-agent: KijaSignalTestBot\nCrawl-delay: 4\n"), "*": html("page") }));
     const f = fetcher({ now: clock.now, sleep: clock.sleep });
     expectOk(await f.fetch(`${s.origin}/one`, robotsOn(s.port, { minDelayMs: 100 })));
     expect(clock.sleeps).toEqual([4000]);
@@ -1014,11 +1014,11 @@ describe("blocked by the site: never retried, never bypassed", () => {
   it("refuses to run with a spoofed user agent and makes no request", async () => {
     const s = await serve(html("x"));
     const f = expectFailure(await fetcher().fetch(`${s.origin}/`, policy(s.port, { userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/120" })), "blocked_by_policy");
-    expect(f.message).toContain("KijaGrowthIntelligenceBot");
+    expect(f.message).toContain("KijaSignalTestBot");
     expect(s.seen).toHaveLength(0);
     // A version bump that still identifies the bot is fine.
-    expectOk(await fetcher().fetch(`${s.origin}/`, policy(s.port, { userAgent: "KijaGrowthIntelligenceBot/2.0 (+https://example.com/bot)" })));
-    expect(s.seen[0].headers["user-agent"]).toBe("KijaGrowthIntelligenceBot/2.0 (+https://example.com/bot)");
+    expectOk(await fetcher().fetch(`${s.origin}/`, policy(s.port, { userAgent: "KijaSignalTestBot/2.0 (+https://example.com/bot)" })));
+    expect(s.seen[0].headers["user-agent"]).toBe("KijaSignalTestBot/2.0 (+https://example.com/bot)");
   });
 
   it("does not let caller headers override identity or routing headers", async () => {
@@ -1215,7 +1215,7 @@ describe("hostile and broken servers", () => {
 
   it("does not let a User-Agent or header value inject extra headers", async () => {
     const s = await serve(html("x"));
-    const spoofed = await fetcher().fetch(`${s.origin}/`, policy(s.port, { userAgent: "KijaGrowthIntelligenceBot/1.0\r\nX-Injected: yes" }));
+    const spoofed = await fetcher().fetch(`${s.origin}/`, policy(s.port, { userAgent: "KijaSignalTestBot/1.0\r\nX-Injected: yes" }));
     expect(spoofed.ok).toBe(false);
     const viaHeader = await fetcher().fetch(`${s.origin}/`, policy(s.port, { headers: { "x-a": "b\r\nX-Injected: yes" } }));
     expect(viaHeader.ok).toBe(false);

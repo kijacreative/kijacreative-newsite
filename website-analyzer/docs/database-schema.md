@@ -2,7 +2,7 @@
 
 # Database schema
 
-PostgreSQL through Drizzle ORM. Every table of the Growth Intelligence product starts with `gi_` so it can live beside the legacy Cliqbux tables.
+PostgreSQL through Drizzle ORM. Every table of the Signal Test product starts with `gi_` so it can live beside the legacy Cliqbux tables.
 Without `DATABASE_URL` the app uses an embedded PGlite database, which is for development and tests only.
 
 - Source of truth: `src/engine/db/schema.ts`.

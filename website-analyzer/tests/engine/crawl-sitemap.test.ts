@@ -106,11 +106,11 @@ describe("parseRobots", () => {
 });
 
 describe("analyseRobots", () => {
-  const UA = "KijaGrowthIntelligenceBot/1.0 (+https://analyze.kijacreative.com/bot)";
+  const UA = "KijaSignalTestBot/1.0 (+https://analyze.kijacreative.com/bot)";
   const read = (body: string, status = 200) => analyseRobots("https://shop.test/robots.txt", status, body, UA);
 
   it("extracts the product token from the full user agent", () => {
-    expect(productToken(UA)).toBe("KijaGrowthIntelligenceBot");
+    expect(productToken(UA)).toBe("KijaSignalTestBot");
     expect(productToken("  Mozilla/5.0 x")).toBe("Mozilla");
   });
 
@@ -143,7 +143,7 @@ describe("analyseRobots", () => {
   });
 
   it("detects a full block of our bot and of all crawlers", () => {
-    const named = read("User-agent: KijaGrowthIntelligenceBot\nDisallow: /\n\nUser-agent: *\nDisallow:");
+    const named = read("User-agent: KijaSignalTestBot\nDisallow: /\n\nUser-agent: *\nDisallow:");
     expect(named.evidence.blocksOurBot).toBe(true);
     expect(named.evidence.disallowedAllForStar).toBe(false);
     expect(named.allows("/")).toBe(false);
@@ -156,7 +156,7 @@ describe("analyseRobots", () => {
   });
 
   it("lets a named group for our bot override the wildcard group", () => {
-    const r = read("User-agent: *\nDisallow: /\n\nUser-agent: KijaGrowthIntelligenceBot\nAllow: /");
+    const r = read("User-agent: *\nDisallow: /\n\nUser-agent: KijaSignalTestBot\nAllow: /");
     expect(r.evidence.blocksOurBot).toBe(false);
     expect(r.evidence.disallowedAllForStar).toBe(true);
     expect(r.allows("/products/x")).toBe(true);
@@ -207,7 +207,7 @@ describe("analyseRobots", () => {
 });
 
 describe("readRobots", () => {
-  const UA = "KijaGrowthIntelligenceBot/1.0";
+  const UA = "KijaSignalTestBot/1.0";
 
   it("fetches /robots.txt once with a GET that does not itself apply robots rules", async () => {
     const { fetcher, calls } = fakeFetcher({ [`${ORIGIN}/robots.txt`]: { body: "User-agent: *\nDisallow: /cart\nSitemap: https://shop.test/sitemap.xml", headers: { "content-type": "text/plain" } } });

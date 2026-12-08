@@ -160,7 +160,7 @@ describe("CRM push and inbound webhooks", () => {
     const r = await pushProspectToCrm(db, { organizationId: org, prospectId: p.id, actor: "usr_a", reportUrl: "https://analyze.example/r/abc", scoreBand: "Competitive but improvable", weaknesses: ["Slow mobile pages", "No product schema"] }, crm);
     expect(r).toEqual({ status: "sent", contactId: "ctc_1", created: true, enrolled: false });
     const sent = crm.calls.at(-1)!;
-    expect(sent).toMatchObject({ name: "approved-biz.com", website: "https://approved-biz.com", source: "KIJA Growth Intelligence" });
+    expect(sent).toMatchObject({ name: "approved-biz.com", website: "https://approved-biz.com", source: "Kija Signal Test" });
     expect(sent).not.toHaveProperty("email");
     expect(sent.customFields).toMatchObject({ lead_key: p.leadKey, report_url: "https://analyze.example/r/abc", top_weaknesses: "Slow mobile pages; No product schema", campaign_ref: p.campaignRef });
     expect(JSON.stringify(sent)).not.toMatch(/price|discount|internal/i);
