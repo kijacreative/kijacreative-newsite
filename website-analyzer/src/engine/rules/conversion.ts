@@ -17,6 +17,7 @@ import {
   commerceApplicability,
   confidenceOf,
   isApparel,
+  isMadeToOrder,
   mean,
   pageUrls,
   parsePrice,
@@ -294,26 +295,27 @@ const reviewProof: RuleDef = {
 
 const productCompleteness: RuleDef = {
   id: "conversion.product.completeness",
-  version: 1,
+  version: 2,
   category: "conversion",
   group: "commercial",
   title: "Product pages are complete",
   weight: 3,
   impact: "moderate",
   signalFamily: "conv:product-completeness",
-  methodology: `Each product page is checked for: images (3 or more scores 1, 2 scores 0.7, 1 scores 0.4), description depth (page word count, 150 words scores 1, linear from zero), a visible price, availability information (a stock indicator or availability in markup), and for apparel a size or colour selector. The page score is the mean of those parts and the rule score is the mean over product pages. Word count covers the whole page, so it is a rough proxy for description depth. ${CONVERSION_METHODOLOGY_NOTE}`,
+  methodology: `Each product page is checked for: images (3 or more scores 1, 2 scores 0.7, 1 scores 0.4), description depth (the words in the product's own description, found in a description section, a Description accordion or tab, or Product markup: 150 words scores 1, linear from zero; left out for a page where no description could be found, since the whole page's word count mostly counts menus and footers), a visible price, availability information (a stock indicator or availability in markup; left out for a store whose items are made to order, which has no stock to show), and for apparel a size or colour selector. The page score is the mean of the parts that apply and the rule score is the mean over product pages. ${CONVERSION_METHODOLOGY_NOTE}`,
   source: SOURCE,
   needs: [EK.PAGE],
   applicability: commerceApplicability,
   evaluate: (ctx) => {
     const apparel = isApparel(ctx.site);
+    const madeToOrder = isMadeToOrder(ctx.site);
     const r = productAverage(ctx, (p) => {
       const imgs = p.images.total;
       const parts = [
         imgs >= 3 ? 1 : imgs === 2 ? 0.7 : imgs === 1 ? 0.4 : 0,
-        linear(p.wordCount, 0, 150),
+        ...(p.commerce.descriptionWords !== undefined ? [linear(p.commerce.descriptionWords, 0, 150)] : []),
         p.commerce.priceVisible ? 1 : 0,
-        p.commerce.stockIndicators || offersOf(p).some((o) => !!o.availability) ? 1 : 0,
+        ...(madeToOrder ? [] : [p.commerce.stockIndicators || offersOf(p).some((o) => !!o.availability) ? 1 : 0]),
         ...(apparel ? [p.commerce.variantSelectors > 0 ? 1 : 0] : []),
       ];
       return mean(parts) ?? 0;
@@ -329,7 +331,7 @@ const productCompleteness: RuleDef = {
       confidence: confidenceOf(r.products, 0.85),
     });
   },
-  recommend: () => "On the least complete product pages, add at least three photos, a description of 150 words or more, a visible price and a clear stock status.",
+  recommend: () => "On the least complete product pages, add at least three photos, a description of 150 words or more, a visible price and, where items are held in stock, a clear stock status.",
 };
 
 const collectionNavigation: RuleDef = {

@@ -2,6 +2,7 @@
  * Helpers shared by the AEO, GEO, design and conversion rules.
  * Pure functions only: no clock, no randomness, no network.
  */
+import { MADE_TO_ORDER_PLATFORMS } from "../crawl/platform";
 import { EK, type AiAnswer, type AiObservationMode, type Evidence } from "../core/evidence-kinds";
 import type { Provenance } from "../core/provenance";
 import { clamp01, confidenceFor, confidenceFromProvenance } from "../scoring/helpers";
@@ -91,6 +92,9 @@ export function observationCeiling(p: Provenance): number {
 const LOCAL_MODELS: ReadonlyArray<SiteContext["businessModel"]> = ["local_physical", "local_service", "regional"];
 export const isLocalModel = (site: SiteContext): boolean => LOCAL_MODELS.includes(site.businessModel);
 export const isApparel = (site: SiteContext): boolean => site.industry === "ecommerce_apparel";
+
+/** A store whose items are made when ordered (print on demand), where a stock status is not something it can show. */
+export const isMadeToOrder = (site: SiteContext): boolean => !!site.platform && MADE_TO_ORDER_PLATFORMS.has(site.platform);
 
 export function hasCommerceSignals(ctx: RuleContext): boolean {
   if (ctx.site.industry === "ecommerce_apparel" || ctx.site.industry === "retail") return true;

@@ -442,14 +442,28 @@ const securityHeaders: RuleDef = {
       urls: missing.length ? [evd.payload.url] : [],
     });
   },
-  recommend: (o) => `Add the missing security headers at the server or CDN (${o.measuredLabel.includes("missing ") ? o.measuredLabel.split("missing ")[1].replace(/\.$/, "") : "Content-Security-Policy, X-Content-Type-Options, Referrer-Policy"}), starting with X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin, which rarely break a site.`,
+  recommend: (o) => {
+    // Name only what is actually missing: a header the site already sends is not advice.
+    const missing = o.measuredLabel.includes("missing ") ? o.measuredLabel.split("missing ")[1].replace(/\.$/, "").split(", ") : [];
+    const easy = [
+      { label: "X-Content-Type-Options", value: "X-Content-Type-Options: nosniff" },
+      { label: "Referrer-Policy", value: "Referrer-Policy: strict-origin-when-cross-origin" },
+    ].filter((h) => missing.includes(h.label));
+    const list = missing.length ? missing.join(", ") : "Content-Security-Policy, X-Content-Type-Options, Referrer-Policy";
+    const how = easy.length
+      ? `, starting with ${easy.map((h) => h.value).join(" and ")}, which rarely break a site`
+      : missing.includes("Content-Security-Policy")
+        ? ", and try Content-Security-Policy in report-only mode first because a strict one can break a site"
+        : "";
+    return `Add the missing security headers at the server or CDN (${list})${how}.`;
+  },
 };
 
 /* ============================ payment and trust badges ============================ */
 
 const paymentBadges: RuleDef = {
   id: "authority.badges.payment-trust",
-  version: 1,
+  version: 2,
   category: "authority",
   group: "readiness",
   title: "Secure payment and trust badges are shown on commerce pages",
@@ -457,7 +471,7 @@ const paymentBadges: RuleDef = {
   impact: "moderate",
   signalFamily: "auth:payment-badges",
   methodology:
-    "Applies only when the site shows commerce signals (it sells online, or the crawl found product, cart or checkout pages or add to cart controls). Looks at crawled product, cart and checkout pages for recognisable payment or trust badges. Each page scores 0 with none, 0.8 with one and 1 with two or more; cart and checkout pages count double. Badges are a reassurance cue and are not proof of a secure checkout.",
+    "Applies only when the site shows commerce signals (it sells online, or the crawl found product, cart or checkout pages or add to cart controls). Looks at crawled product, cart and checkout pages for recognisable payment or trust badges. Each page scores 0 with none, 0.8 with one and 1 with two or more; cart and checkout pages count double. Badges are a reassurance cue and are not proof of a secure checkout. When no cart or checkout page was read and no badge is visible on the product pages, the check is unavailable: payment is usually shown in a cart or checkout that was not examined, so a missing badge on a product page is not evidence about it.",
   source: "Kija heuristic",
   needs: [EK.PAGE],
   applicability: (ctx) => {
@@ -481,10 +495,13 @@ const paymentBadges: RuleDef = {
       p.payload.commerce.paymentBadges.forEach((b) => seen.add(b));
       if (n === 0) lacking.push(p);
     }
+    // No badge on the product pages is not evidence about a checkout nobody looked at (often a platform-hosted page).
+    const sawCheckout = pages.some((p) => p.payload.pageType === "cart" || p.payload.pageType === "checkout");
+    if (!sawCheckout && seen.size === 0) return buildUnavailable("No payment badges were visible on the product pages read, and the cart and checkout were not examined, so payment and trust badges cannot be judged.");
     return buildScored({
       score: sum / weightSum,
       measured: pages.length - lacking.length,
-      label: `${pages.length - lacking.length} of ${plural(pages.length, "product, cart or checkout page")} show payment or trust badges${seen.size ? ` (${[...seen].sort().join(", ")})` : ""}.`,
+      label: `${pages.length - lacking.length} of ${plural(pages.length, sawCheckout ? "product, cart or checkout page" : "product page")} show payment or trust badges${seen.size ? ` (${[...seen].sort().join(", ")})` : ""}.`,
       evidence: pages,
       urls: lacking.map((p) => p.payload.url),
     });

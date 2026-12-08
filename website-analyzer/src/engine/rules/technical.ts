@@ -120,7 +120,7 @@ const LAB_METRICS: LabMetric[] = [
     weight: { mobile: 1.5, desktop: 0.75 },
     impact: "moderate",
     source: "web.dev: Time to First Byte (TTFB); Lighthouse documentation",
-    advice: (d) => `Cut server response time on ${d}: enable full page caching or a CDN, check slow database queries and plugins, and remove redirects that happen before the HTML is served.`,
+    advice: (d) => `Cut server response time on ${d}: look at what happens before the HTML is sent (full page caching, slow database queries, plugins and redirects), and ask the host whether a content delivery network already sits in front of the site.`,
   },
 ];
 
@@ -883,6 +883,14 @@ const automatedA11y: RuleDef = {
       }
     }
     const count = (impact: "critical" | "serious" | "moderate" | "minor") => [...worst.values()].filter((i) => i === impact).length;
+    // The rules that were violated, worst first, so the advice can name what was found rather than what is common.
+    const ruleImpact = new Map<string, "critical" | "serious" | "moderate" | "minor">();
+    for (const [key, impact] of worst) {
+      const id = key.slice(key.indexOf("|") + 1);
+      const seen = ruleImpact.get(id);
+      if (!seen || RANK[impact] > RANK[seen]) ruleImpact.set(id, impact);
+    }
+    const ruleIds = [...ruleImpact].sort((a, b) => RANK[b[1]] - RANK[a[1]] || (a[0] < b[0] ? -1 : 1)).map(([id]) => id).slice(0, 6);
     const severe = recs.filter((r) => r.payload.violations.some((v) => v.impact === "critical" || v.impact === "serious"));
     const devices = uniqueSorted(recs.map((r) => r.payload.device)).join("+");
     const versions = uniqueSorted(recs.map((r) => r.payload.engineVersion)).join("+");
@@ -890,13 +898,17 @@ const automatedA11y: RuleDef = {
     return buildScored({
       score: scores.reduce((s, v) => s + v, 0) / scores.length,
       measured: count("critical") + count("serious"),
-      label: `axe-core found ${count("critical")} critical, ${count("serious")} serious, ${count("moderate")} moderate and ${count("minor")} minor rule violations on ${plural(pageCount, "tested page")}${recs.length > pageCount ? `, scanned at ${uniqueSorted(recs.map((r) => r.payload.device)).join(" and ")} sizes` : ""}. ${A11Y_NOTE}`,
+      label: `axe-core found ${count("critical")} critical, ${count("serious")} serious, ${count("moderate")} moderate and ${count("minor")} minor rule violations on ${plural(pageCount, "tested page")}${recs.length > pageCount ? `, scanned at ${uniqueSorted(recs.map((r) => r.payload.device)).join(" and ")} sizes` : ""}${ruleIds.length ? `, including ${ruleIds.join(", ")}` : ""}. ${A11Y_NOTE}`,
       evidence: recs,
       urls: severe.map((r) => r.payload.url),
       conditions: `axe-core ${versions}|${devices}`,
     });
   },
-  recommend: () => "Fix the critical and serious axe-core findings first (commonly low colour contrast, form fields without labels, images without alt text, and buttons or links without names), then do a manual keyboard and screen reader pass, since automated testing is not proof of WCAG conformance.",
+  recommend: (o) => {
+    const named = /, including ([a-z0-9-]+(?:, [a-z0-9-]+)*)\./.exec(o.measuredLabel)?.[1];
+    const what = named ? `the rules that were violated (${named})` : "the critical and serious findings";
+    return `Fix ${what} first, then do a manual keyboard and screen reader pass, since automated testing is not proof of WCAG conformance.`;
+  },
 };
 
 const renderParity: RuleDef = {

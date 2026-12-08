@@ -710,7 +710,7 @@ const schemaValidity: RuleDef = {
   impact: "major",
   signalFamily: "seo:schema-validity",
   methodology:
-    "This is the only rule that scores structured data. For each crawled page that can appear in search, each JSON-LD item of a known type is checked for required properties: Product needs name, image, and offers with price, priceCurrency and availability (6 checks); LocalBusiness needs name, address, a street and locality, and telephone (4); Article needs headline, image, datePublished and author (4); Organization needs name, url and logo (3); FAQPage needs at least one question (1). Markup earns credit only when the page shows matching content: Product markup needs a visible product or price, LocalBusiness markup needs a visible address, phone or map, Article markup needs an article page. Markup without matching visible content scores 0. Product pages with no Product markup score 0, article pages with no Article markup 0.3, and a home page with no Organization or LocalBusiness markup 0.4. JSON-LD that cannot be parsed halves the page score. Pages using only microdata or RDFa are not validated. The rule score is the average page score. Valid markup makes a page eligible for rich results; it does not guarantee them.",
+    "This is the only rule that scores structured data. For each crawled page that can appear in search, each JSON-LD item of a known type is checked for the properties Kija expects, which are the ones Google documents as required or recommended for rich results (Google marks some of them, such as an Organization's logo, as recommended rather than required): Product needs name, image, and offers with price, priceCurrency and availability (6 checks); LocalBusiness needs name, address, a street and locality, and telephone (4); Article needs headline, image, datePublished and author (4); Organization needs name, url and logo (3); FAQPage needs at least one question (1). Markup earns credit only when the page shows matching content: Product markup needs a visible product or price, LocalBusiness markup needs a visible address, phone or map, Article markup needs an article page. Markup without matching visible content scores 0. Product pages with no Product markup score 0, article pages with no Article markup 0.3, and a home page with no Organization or LocalBusiness markup 0.4. JSON-LD that cannot be parsed halves the page score. Pages using only microdata or RDFa are not validated. The rule score is the average page score. Valid markup makes a page eligible for rich results; it does not guarantee them.",
   source: "Google Search Central: Intro to how structured data markup works, and the Product, Local business and Article structured data guides; Schema.org vocabulary",
   needs: [EK.PAGE],
   evaluate: (ctx) => {
@@ -729,7 +729,7 @@ const schemaValidity: RuleDef = {
     return buildScored({
       score: agg.mean,
       measured: share(agg),
-      label: `${agg.passing} of ${plural(agg.items.length, "page")} with structured data, or expected to have it, pass the required property checks (average ${pct(agg.mean)})${gapCounts.size ? `. Most common gaps: ${topCounts(gapCounts)}` : ""}.`,
+      label: `${agg.passing} of ${plural(agg.items.length, "page")} with structured data, or expected to have it, pass the structured data property checks (average ${pct(agg.mean)})${gapCounts.size ? `. Most common gaps: ${topCounts(gapCounts)}` : ""}.`,
       evidence: agg.items.map((i) => i.ev),
       urls: agg.urls,
     });

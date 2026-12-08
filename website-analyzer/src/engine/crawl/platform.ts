@@ -175,4 +175,6 @@ export function platformFromSignals(
 
 /** Platforms where the owner works inside a hosted storefront and cannot change page templates, response headers, or the help and legal pages. */
 export const HOSTED_STOREFRONT_PLATFORMS: ReadonlySet<string> = new Set(["dashery"]);
+/** Platforms whose items are made when they are ordered, so there is no stock to report and a stock status does not apply. */
+export const MADE_TO_ORDER_PLATFORMS: ReadonlySet<string> = new Set(["dashery"]);
 export const platformLabel = (platform: string): string => (platform === "dashery" ? "Dashery (a hosted print-on-demand storefront run by TeePublic)" : platform);

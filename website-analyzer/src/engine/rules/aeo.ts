@@ -15,6 +15,7 @@ import {
   faqPageStats,
   hasCommerceSignals,
   isApparel,
+  isMadeToOrder,
   isLocalModel,
   isQuestionHeading,
   mean,
@@ -269,7 +270,7 @@ const AREA_TEXT = /\b(serving|service area|areas? we serve|we serve|serves|cover
 
 type AnswerCheck = { key: string; met: boolean };
 
-function commerceChecks(p: PageEv["payload"], apparel: boolean): AnswerCheck[] {
+function commerceChecks(p: PageEv["payload"], apparel: boolean, madeToOrder: boolean): AnswerCheck[] {
   const offers = p.structuredData.items.flatMap((i) => i.offers ?? []);
   const text = p.textSample;
   const checks: AnswerCheck[] = [
@@ -277,7 +278,7 @@ function commerceChecks(p: PageEv["payload"], apparel: boolean): AnswerCheck[] {
     { key: "shipping", met: p.commerce.shippingMention || offers.some((o) => o.hasShipping) },
     { key: "returns", met: p.commerce.returnsMention || offers.some((o) => o.hasReturnPolicy) },
     { key: "materials", met: MATERIAL_TEXT.test(text) },
-    { key: "availability", met: p.commerce.stockIndicators || offers.some((o) => !!o.availability) },
+    ...(madeToOrder ? [] : [{ key: "availability", met: p.commerce.stockIndicators || offers.some((o) => !!o.availability) }]),
   ];
   if (apparel) checks.push({ key: "sizing", met: p.commerce.sizeGuideLink || SIZING_TEXT.test(text) });
   return checks;
@@ -285,14 +286,14 @@ function commerceChecks(p: PageEv["payload"], apparel: boolean): AnswerCheck[] {
 
 const productServiceAnswers: RuleDef = {
   id: "aeo.content.product-service-answers",
-  version: 1,
+  version: 2,
   category: "aeo",
   group: "readiness",
   title: "Product and service pages answer the buying questions",
   weight: 3,
   impact: "major",
   signalFamily: "aeo:product-answers",
-  methodology: `For stores, each product page is checked for an on-page answer to price, shipping, returns, materials and availability (and sizing for apparel), and the score is the mean share answered per product page. For local and service businesses, the site is checked for hours (required for local and appointment-based businesses), where it serves or its address, how pricing works (a quote, a rate or a price), and how to book or enquire, scored as the share of required answers found as text. This asks whether one page answers the question for a reader or an answer engine; the Conversion category separately scores whether policies are easy to find across the whole site. Signals are read from the HTML as fetched. ${AEO_METHODOLOGY_NOTE}`,
+  methodology: `For stores, each product page is checked for an on-page answer to price, shipping, returns, materials and availability (and sizing for apparel; availability is left out for a store whose items are made to order, which has no stock to report), and the score is the mean share answered per product page. For local and service businesses, the site is checked for hours (required for local and appointment-based businesses), where it serves or its address, how pricing works (a quote, a rate or a price), and how to book or enquire, scored as the share of required answers found as text. This asks whether one page answers the question for a reader or an answer engine; the Conversion category separately scores whether policies are easy to find across the whole site. Signals are read from the HTML as fetched. ${AEO_METHODOLOGY_NOTE}`,
   source: SOURCE_HEURISTIC,
   needs: [EK.PAGE],
   applicability: (ctx) =>
@@ -302,7 +303,7 @@ const productServiceAnswers: RuleDef = {
       const products = productPages(ctx);
       if (!products.length) return unavailable("No product pages were crawled");
       const apparel = isApparel(ctx.site);
-      const perPage = products.map((p) => commerceChecks(p.payload, apparel));
+      const perPage = products.map((p) => commerceChecks(p.payload, apparel, isMadeToOrder(ctx.site)));
       const score = mean(perPage.map((c) => ratio(c.filter((x) => x.met).length, c.length))) ?? 0;
       const keys = perPage[0].map((c) => c.key);
       const gaps = keys

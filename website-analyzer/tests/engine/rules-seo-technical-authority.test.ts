@@ -653,6 +653,22 @@ describe("not applicable, with a reason, where the rule does not fit the busines
     expect(unavailableReason(o)).toMatch(/commerce/);
   });
 
+  it("payment badges are unavailable, not zero, when no cart or checkout was read and none shows on the product pages", () => {
+    const productsOnly = patchPages(
+      perfectRecords().filter((x) => x.kind !== EK.PAGE || PAGE_PATHS_WITHOUT_CART().some((path) => (x.url ?? "") === U(path) || (x.url ?? "").replace(U(""), "") === path)),
+      everyPage,
+      (p) => ({ commerce: { ...p.commerce, paymentBadges: [] } }),
+    );
+    const o = runRule(rule("authority.badges.payment-trust"), productsOnly, {});
+    expect(o.status).toBe("unavailable");
+    expect(unavailableReason(o)).toMatch(/cart and checkout were not examined/);
+    // A badge that is visible still counts, and the label names only the kind of page that was read.
+    const withBadge = patchPages(productsOnly, PRODUCTS, (p) => ({ commerce: { ...p.commerce, paymentBadges: ["visa", "paypal"] } }));
+    const scored = scoredOf(runRule(rule("authority.badges.payment-trust"), withBadge, {}));
+    expect(scored.measuredLabel).toMatch(/product pages? show payment or trust badges/);
+    expect(scored.measuredLabel).not.toMatch(/cart or checkout/);
+  });
+
   it("shipping and returns pages are only required of businesses that sell online", () => {
     const keep = ["/", "/about", "/contact", "/policies/privacy-policy"];
     const slim = perfectRecords().filter((x) => x.kind !== EK.PAGE || keep.includes((x.url ?? "").replace(U(""), "") || "/"));
@@ -819,6 +835,20 @@ describe("accessibility is automated testing only", () => {
     expect(one("minor")).toBeLessThan(1);
   });
 
+  it("the advice names the rules that were violated, not a generic list", () => {
+    const records = [ev(EK.A11Y, makeA11y("mobile", { violations: [violation("color-contrast", "serious"), violation("label", "critical"), violation("region", "minor")] }))];
+    const o = scoredOf(runRule(a11y, records));
+    expect(o.measuredLabel).toMatch(/including label, color-contrast, region\./);
+    const advice = a11y.recommend(o);
+    expect(advice).toMatch(/label, color-contrast, region/);
+    expect(advice).not.toMatch(/form fields without labels/);
+    expect(advice).not.toMatch(/[.!?]\s+[A-Z]/);
+  });
+
+  it("falls back to a plain sentence when no rule ids are in the label", () => {
+    expect(a11y.recommend(syntheticOutcome(0.4))).toMatch(/^Fix the critical and serious findings first/);
+  });
+
   it("only the technical category scores accessibility", () => {
     const readsA11y = ALL.filter((r) => r.needs.includes(EK.A11Y)).map((r) => r.id);
     expect(readsA11y).toEqual(["technical.a11y.automated"]);
@@ -871,6 +901,31 @@ describe("technical reliability details", () => {
     expect(o.score).toBeCloseTo(0.75, 5);
     const tiny = scoredOf(runRule(rule("technical.https.mixed-content"), mapKind(perfectRecords().filter((x) => x.kind !== EK.PAGE), EK.HTTPS, (h) => ({ ...h, mixedContentPages: [] }))));
     expect(tiny.score).toBe(1);
+  });
+
+  it("security header advice only names headers that are actually missing", () => {
+    const sec = rule("authority.security.headers");
+    const withHeaders = (headers: Record<string, boolean>) =>
+      scoredOf(runRule(sec, mapKind(perfectRecords(), EK.SECURITY_HEADERS, (h) => ({ ...h, headers: { ...h.headers, ...headers } }))));
+    const allOff = { "content-security-policy": false, "x-content-type-options": false, "x-frame-options": false, "referrer-policy": false, "permissions-policy": false };
+    const everything = sec.recommend(withHeaders(allOff));
+    expect(everything).toMatch(/starting with X-Content-Type-Options: nosniff and Referrer-Policy: strict-origin-when-cross-origin/);
+    const onlyCsp = sec.recommend(withHeaders({ ...allOff, "x-content-type-options": true, "referrer-policy": true, "x-frame-options": true, "permissions-policy": true }));
+    expect(onlyCsp).toMatch(/Content-Security-Policy/);
+    expect(onlyCsp).toMatch(/report-only/);
+    expect(onlyCsp).not.toMatch(/nosniff|strict-origin-when-cross-origin/);
+    const onlyReferrer = sec.recommend(withHeaders({ ...allOff, "content-security-policy": true, "x-content-type-options": true, "x-frame-options": true, "permissions-policy": true }));
+    expect(onlyReferrer).toMatch(/Referrer-Policy: strict-origin-when-cross-origin/);
+    expect(onlyReferrer).not.toMatch(/nosniff/);
+    for (const text of [everything, onlyCsp, onlyReferrer]) expect(text).not.toMatch(/[.!?]\s+[A-Z]/);
+  });
+
+  it("server response time advice does not tell a site to add a CDN it may already have", () => {
+    const ttfb = rule("technical.lab.desktop.ttfb");
+    const o = scoredOf(runRule(ttfb, [labEv("desktop", { metrics: { ...makeLab("desktop").metrics, ttfbMs: 2600 } as LabPerf["metrics"] })]));
+    const advice = ttfb.recommend(o);
+    expect(advice).toMatch(/whether a content delivery network already sits in front/);
+    expect(advice).not.toMatch(/enable full page caching or a CDN/);
   });
 
   it("HSTS is scored in Technical only, and the authority security headers rule leaves it out", () => {

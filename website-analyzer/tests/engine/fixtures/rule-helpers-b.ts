@@ -94,7 +94,7 @@ export const strongProduct = (n = 1, over: Partial<PageSignals> = {}) =>
     images: images({ total: 5 }),
     commerce: commerce({
       addToCartControls: 1, priceVisible: true, visiblePrices: ["$29.00"], variantSelectors: 2, sizeGuideLink: true, shippingMention: true,
-      returnsMention: true, reviewWidgetHosts: ["judge.me"], stockIndicators: true,
+      returnsMention: true, reviewWidgetHosts: ["judge.me"], stockIndicators: true, descriptionWords: 180,
     }),
     structuredData: structured([
       { type: ["Product"], props: [], offers: [{ price: "29.00", priceCurrency: "USD", availability: "InStock", hasShipping: true, hasReturnPolicy: true }], aggregateRating: { ratingValue: "4.8", reviewCount: "50" } },
@@ -111,7 +111,7 @@ export const weakProduct = (n = 1, over: Partial<PageSignals> = {}) =>
     hasViewportMeta: false,
     textSample: "A thing.",
     images: images({ total: 1 }),
-    commerce: commerce(),
+    commerce: commerce({ descriptionWords: 4 }),
     ...over,
   });
 

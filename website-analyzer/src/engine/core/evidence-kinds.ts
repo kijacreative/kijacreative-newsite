@@ -175,6 +175,8 @@ export type JsonLdItem = {
   telephone?: string;
   openingHours?: boolean;
   geo?: boolean;
+  /** Words in the item's own description property. */
+  descriptionWords?: number;
   faq?: number; //       question count on a FAQPage
   brand?: string;
   sku?: boolean;
@@ -270,6 +272,8 @@ export type PageSignals = {
     paginationLinks: number;
     filterControls: number;
     stockIndicators: boolean;
+    /** Words in the product description itself (its element, a labelled Description section, or Product markup), not the whole page. Absent when none was found. */
+    descriptionWords?: number;
     paymentBadges: string[];
     guestCheckoutHint: boolean | null;
   };

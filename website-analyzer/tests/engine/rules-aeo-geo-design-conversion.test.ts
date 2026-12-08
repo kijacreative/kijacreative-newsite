@@ -1237,6 +1237,52 @@ describe("conversion", () => {
 
 /* ------------------------------ cross-cutting ------------------------------ */
 
+describe("conversion: product completeness reads the description itself", () => {
+  const completeness = byId("conversion.product.completeness");
+  const apparelSite = { industry: "ecommerce_apparel" } as const;
+  const product = (n: number, over: Parameters<typeof commerce>[0] = {}, pageOver: Record<string, unknown> = {}) =>
+    strongProduct(n, { wordCount: 380, commerce: commerce({ addToCartControls: 1, priceVisible: true, visiblePrices: ["$27.00"], variantSelectors: 2, descriptionWords: 2, stockIndicators: false, ...over }), structuredData: structured([]), ...pageOver });
+
+  it("scores a two word description as thin even when the page around it has hundreds of words", () => {
+    const o = scoredOf(completeness, ctxOf([product(1)], apparelSite));
+    // images 1 + description 2/150 + price 1 + no stock 0 + selector 1 = 3.013 / 5
+    expect(o.score).toBeCloseTo((1 + 2 / 150 + 1 + 0 + 1) / 5, 3);
+  });
+
+  it("leaves the description out, rather than scoring it from the page word count, when none was found", () => {
+    const withoutField = strongProduct(1, { wordCount: 900, commerce: commerce({ addToCartControls: 1, priceVisible: true, variantSelectors: 2, stockIndicators: true }), structuredData: structured([]) });
+    const o = scoredOf(completeness, ctxOf([withoutField], apparelSite));
+    // images 1, price 1, stock 1, selector 1: four parts, all met
+    expect(o.score).toBeCloseTo(1, 5);
+  });
+
+  it("does not ask a made-to-order store for a stock status, and still asks any other store", () => {
+    const page = product(1, { descriptionWords: 150 });
+    const hosted = scoredOf(completeness, ctxOf([page], { ...apparelSite, platform: "dashery" }));
+    const open = scoredOf(completeness, ctxOf([page], { ...apparelSite, platform: "shopify" }));
+    expect(hosted.score).toBeCloseTo(1, 5);
+    expect(open.score).toBeCloseTo(4 / 5, 5);
+  });
+
+  it("leaves availability out of the buying-answers checklist for a made-to-order store only", () => {
+    const answers = byId("aeo.content.product-service-answers");
+    const page = strongProduct(1, { textSample: "Price $27. Free shipping. 30 day returns. Printed on 100% cotton.", commerce: commerce({ addToCartControls: 1, priceVisible: true, visiblePrices: ["$27.00"], shippingMention: true, returnsMention: true, stockIndicators: false }), structuredData: structured([]) });
+    const hosted = scoredOf(answers, ctxOf([page], { ...apparelSite, platform: "dashery" }));
+    const open = scoredOf(answers, ctxOf([page], { ...apparelSite, platform: "shopify" }));
+    expect(hosted.score).toBeGreaterThan(open.score);
+    expect(open.measuredLabel).toMatch(/availability/);
+    expect(hosted.measuredLabel).not.toMatch(/availability/);
+  });
+
+  it("counts a Sort & Filter tray as filtering on a collection page", () => {
+    const nav = byId("conversion.collection.navigation");
+    const collection = (filterControls: number) =>
+      pageEv({ url: U("/t-shirts"), pageType: "collection", commerce: commerce({ productGridItems: 36, paginationLinks: 1, filterControls }) });
+    expect(scoredOf(nav, ctxOf([collection(0)], apparelSite)).score).toBeCloseTo(0.6, 5);
+    expect(scoredOf(nav, ctxOf([collection(1)], apparelSite)).score).toBeCloseTo(1, 5);
+  });
+});
+
 describe("untrusted text", () => {
   it("clean() removes dashes and control characters and bounds length", () => {
     expect(clean(`a ${EM_DASH} b ${EN_DASH} c ${FIGURE_DASH} d ${HORIZONTAL_BAR} e`)).toBe("a - b - c - d - e");

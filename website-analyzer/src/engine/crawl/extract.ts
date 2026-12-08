@@ -257,6 +257,8 @@ function projectNode(node: Record<string, unknown>, resolve: Resolver): JsonLdIt
     image: present(node.image),
     description: present(node.description),
   };
+  const descriptionText = textOf(node.description, 4000);
+  if (descriptionText) item.descriptionWords = countWords(descriptionText);
   const name = textOf(node.name, 200);
   if (name) item.name = name;
   if (typeof node.url === "string" && node.url.trim()) item.url = sanitizeText(node.url, 300);
@@ -438,16 +440,16 @@ const ATC_SELECTORS = [
 
 const VARIANT_NAME_RE = /(?:^|[^a-z])(?:size|colou?r|option|variant|style|material|swatch|length|width|flavou?r|scent)s?(?:[^a-z]|$)/i;
 
-const REVIEW_WIDGETS: Array<{ canonical: string; host: RegExp; marker: RegExp }> = [
-  { canonical: "judge.me", host: /(?:^|\.)judge\.me$/i, marker: /jdgm-|judge\.me/i },
-  { canonical: "yotpo.com", host: /(?:^|\.)yotpo\.com$/i, marker: /yotpo/i },
-  { canonical: "stamped.io", host: /(?:^|\.)stamped\.io$/i, marker: /stamped-/i },
-  { canonical: "loox.io", host: /(?:^|\.)loox\.io$/i, marker: /loox-|loox\.io/i },
-  { canonical: "okendo.io", host: /(?:^|\.)okendo\.io$/i, marker: /data-oke-|okendo/i },
-  { canonical: "trustpilot.com", host: /(?:^|\.)trustpilot\.com$/i, marker: /trustpilot/i },
-  { canonical: "reviews.io", host: /(?:^|\.)reviews\.co\.uk$|(?:^|\.)reviews\.io$/i, marker: /reviews\.io|reviewsio/i },
-  { canonical: "bazaarvoice.com", host: /(?:^|\.)bazaarvoice\.com$|(?:^|\.)bvapi\.com$/i, marker: /bazaarvoice|data-bv-/i },
-  { canonical: "feefo.com", host: /(?:^|\.)feefo\.com$/i, marker: /feefo/i },
+const REVIEW_WIDGETS: Array<{ canonical: string; host: RegExp; marker: RegExp; loaded: RegExp }> = [
+  { canonical: "judge.me", host: /(?:^|\.)judge\.me$/i, marker: /jdgm-|judge\.me/i, loaded: /jdgm|judge\.?me/i },
+  { canonical: "yotpo.com", host: /(?:^|\.)yotpo\.com$/i, marker: /yotpo/i, loaded: /yotpo/i },
+  { canonical: "stamped.io", host: /(?:^|\.)stamped\.io$/i, marker: /stamped-/i, loaded: /stamped(?:\.io|-|\/)/i },
+  { canonical: "loox.io", host: /(?:^|\.)loox\.io$/i, marker: /loox-|loox\.io/i, loaded: /loox(?:\.io|-|\.js|\/)/i },
+  { canonical: "okendo.io", host: /(?:^|\.)okendo\.io$/i, marker: /data-oke-|okendo/i, loaded: /okendo/i },
+  { canonical: "trustpilot.com", host: /(?:^|\.)trustpilot\.com$/i, marker: /trustpilot/i, loaded: /trustpilot/i },
+  { canonical: "reviews.io", host: /(?:^|\.)reviews\.co\.uk$|(?:^|\.)reviews\.io$/i, marker: /reviews\.io|reviewsio/i, loaded: /reviews\.io|reviewsio/i },
+  { canonical: "bazaarvoice.com", host: /(?:^|\.)bazaarvoice\.com$|(?:^|\.)bvapi\.com$/i, marker: /bazaarvoice|data-bv-/i, loaded: /bazaarvoice|bvapi/i },
+  { canonical: "feefo.com", host: /(?:^|\.)feefo\.com$/i, marker: /feefo/i, loaded: /feefo/i },
 ];
 
 const PAYMENT_STRONG: Array<[string, RegExp]> = [
@@ -976,6 +978,13 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     const parsed = u ? parseHttpUrl(u, finalUrl) : null;
     if (parsed && REVIEW_WIDGETS.some((w) => w.host.test(parsed.hostname))) reviewHosts.add(parsed.hostname.toLowerCase());
   }
+  // A widget served through a general CDN names itself in the script's file name (.../okendo.js); that is still a loaded script.
+  const loadedScriptUrls = $("script[src], iframe[src]")
+    .toArray()
+    .map((el) => el.attribs.src ?? "");
+  for (const w of REVIEW_WIDGETS) {
+    if (![...reviewHosts].some((h) => w.host.test(h)) && loadedScriptUrls.some((u) => w.loaded.test(u))) reviewHosts.add(w.canonical);
+  }
   const inlineScripts = $("script:not([src])")
     .toArray()
     .map((el) => $(el).text())
@@ -983,8 +992,12 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     .slice(0, 400_000);
   const attrMarkers = [$("[data-oke-widget]").length ? "data-oke-" : "", $("[data-bv-show]").length ? "data-bv-" : ""].join(" ");
   const markupBlob = `${$("[class]").toArray().slice(0, 4000).map((el) => el.attribs.class).join(" ")} ${attrMarkers}`;
+  // Inline script text counts only where it addresses the provider (a URL on its host); a variable called "okendo" or
+  // "yotpo" that is null on this page is not an installed widget. Page markup (their class names and data attributes) counts.
+  const inlineUrlHosts = [...inlineScripts.matchAll(/(?:https?:)?\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})(?=[/"'`\s?#)]|$)/gi)].map((m) => m[1].toLowerCase());
   for (const w of REVIEW_WIDGETS) {
-    if (![...reviewHosts].some((h) => w.host.test(h)) && (w.marker.test(inlineScripts) || w.marker.test(markupBlob))) reviewHosts.add(w.canonical);
+    if ([...reviewHosts].some((h) => w.host.test(h))) continue;
+    if (inlineUrlHosts.some((h) => w.host.test(h)) || w.marker.test(markupBlob)) reviewHosts.add(w.canonical);
   }
 
   const WISHLIST_RE = /wish[\s_-]?list|add[\s_-]to[\s_-]favou?rites?|save[\s_-]for[\s_-]later|swym|growave/i;
@@ -1034,10 +1047,58 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
   $('a[href*="filter."], a[href*="filter_"], a[href*="?filter="], a[href*="&filter="]').each((_, el) => {
     filterControls.add(el);
   });
+  // A "Sort & Filter" or "Filters" button that opens a tray or drawer: the options are only in the page once it is open.
+  // Sorting alone does not count, and a long sentence is not a button label.
+  const FILTER_LABEL_RE = /\b(?:sort\s*(?:&|and|\/|\+)\s*filter|filters?|refine(?:\s+results)?|narrow\s+by)\b/i;
+  $("button, summary, [role=button]").each((_, el) => {
+    if ($(el).closest("header, footer").length) return;
+    // The visible words, without an icon's <title> and <desc> text, which are not a label.
+    const visible = $(el).clone().find("svg, script, style").remove().end().text();
+    const label = `${visible} ${el.attribs["aria-label"] ?? ""}`.replace(/\s+/g, " ").trim();
+    if (label.length > 0 && label.length <= 40 && FILTER_LABEL_RE.test(label)) filterControls.add(el);
+  });
 
   const stockIndicators =
     /\b(?:in\s+stock|out\s+of\s+stock|sold\s+out|only\s+\d+\s+left|\d+\s+left\s+in\s+stock|low\s+stock|back\s+in\s+stock|pre-?order|notify\s+me\s+when|limited\s+stock)\b/i.test(fullClean) ||
     $('[class*="stock" i], [class*="inventory" i], [data-stock]').length > 0;
+
+  // What the product description says, from the description itself. The whole page's word count is mostly menus, footers and
+  // questions, so it says little about it. Nothing found is "not measured", not zero.
+  const DESCRIPTION_SELECTORS = [
+    '[itemprop="description"]',
+    ".product-description",
+    ".product__description",
+    ".product-single__description",
+    "#product-description",
+    '[class*="product-desc" i]',
+    '[class*="product__desc" i]',
+    "[data-product-description]",
+    ".woocommerce-product-details__short-description",
+    "#tab-description",
+    ".pdp-description",
+  ].join(",");
+  const DESCRIPTION_LABEL_RE = /^(?:product\s+)?(?:description|details|overview|about(?:\s+this\s+(?:item|product))?)$/i;
+  const descriptionCounts: number[] = [];
+  $(DESCRIPTION_SELECTORS)
+    .slice(0, 8)
+    .each((_, el) => {
+      descriptionCounts.push(countWords($(el).text().replace(/\s+/g, " ").trim()));
+    });
+  $("button, summary, [role=tab], h2, h3, h4")
+    .slice(0, 400)
+    .each((_, el) => {
+      const label = $(el).text().replace(/\s+/g, " ").trim();
+      if (!label || label.length > 40 || !DESCRIPTION_LABEL_RE.test(label)) return;
+      const controls = el.attribs["aria-controls"];
+      let body = "";
+      if (controls) body = $(`[id="${controls.replace(/["\\]/g, "")}"]`).text();
+      else if (el.tagName === "summary") body = $(el).parent().text().replace($(el).text(), "");
+      else body = $(el).next().text();
+      descriptionCounts.push(countWords(body.replace(/\s+/g, " ").trim()));
+    });
+  for (const item of ld.items) if (item.type.some((t) => /^(?:product|productgroup|individualproduct)$/i.test(t)) && item.descriptionWords) descriptionCounts.push(item.descriptionWords);
+  const foundDescriptions = descriptionCounts.filter((n) => n > 0);
+  const descriptionWords = foundDescriptions.length ? Math.max(...foundDescriptions) : undefined;
 
   const paymentFound = new Set<string>();
   const payAttrs: string[] = [];
@@ -1177,11 +1238,19 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     if (!isLogin && !isSearch && !hasTextarea && hasEmailField && (fields.length <= 3 || newsletterHint)) forms.emailCapture = true;
     // A form that adds an item to the cart, or lets the buyer pick among options, is a product form. Its field count
     // (every size and colour is an input) says nothing about how long a contact form is.
-    const isProductForm = atcSet.has(f) || $(f).find("button, input[type=submit], input[type=button], a, [role=button]").toArray().some((el) => atcSet.has(el)) || $(f).find("input[type=radio]").length >= 2;
+    const holdsOptions = $(f).find("input[type=radio]").length >= 2 || $(f).find("select").toArray().some((sel) => $(sel).find("option").length >= 2 && !NOT_AN_OPTION_RE.test(`${sel.attribs.name ?? ""} ${sel.attribs.id ?? ""}`));
+    const isProductForm =
+      atcSet.has(f) ||
+      $(f).find("button, input[type=submit], input[type=button], a, [role=button]").toArray().some((el) => atcSet.has(el)) ||
+      $(f).find("input[type=radio]").length >= 2 ||
+      /\/(?:add_to_cart|cart\/add)\b/i.test(a.action ?? "") ||
+      // Options picked next to the add-to-cart control are a product form even when the button sits outside it.
+      (holdsOptions && inPurchaseArea(f) && !notAPurchaseForm(f));
     if (isProductForm) forms.productFormCount = (forms.productFormCount ?? 0) + 1;
     else if (forms.fieldCounts.length < 20) forms.fieldCounts.push(fields.length);
     const isComment = /commentform|wp-comments-post/i.test(hint);
-    const contactHint = /contact|enquir|inquir|wpcf7|wpforms|gform|ninja-forms|cf7/i.test(hint);
+    // Match at the start of a word of the class, id or action, so "jsConfigForm" is not read as Gravity Forms ("gform").
+    const contactHint = /(?:^|[^a-z0-9])(?:contact|enquir|inquir|wpcf7|wpforms|gform|ninja-forms|cf7)/i.test(hint.replace(/([a-z0-9])([A-Z])/g, "$1-$2"));
     if (!isLogin && !isSearch && !isComment && !isProductForm && ((hasTextarea && (hasEmailField || fields.length >= 3)) || (contactHint && fields.length >= 2))) contactFormPresent = true;
   }
   if (!contactFormPresent && $(".wpcf7, .wpforms-container, .gform_wrapper, .contact-form, #ContactForm").length > 0) contactFormPresent = true;
@@ -1312,6 +1381,7 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
       paginationLinks,
       filterControls: filterControls.size,
       stockIndicators,
+      ...(descriptionWords !== undefined ? { descriptionWords } : {}),
       paymentBadges,
       guestCheckoutHint,
     },

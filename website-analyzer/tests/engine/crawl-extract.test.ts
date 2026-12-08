@@ -741,6 +741,28 @@ describe("extractPage: product options and forms on a hosted storefront", () => 
     expect(p.forms.productFormCount).toBe(1);
   });
 
+  // Modelled on a hosted storefront's phone-case page (rebuilt, not copied): two dropdowns in a form whose class ends
+  // in "jsConfigForm", with the Add To Cart button outside the form. "gForm" sits inside "jsConfigForm".
+  it("does not take a form of product dropdowns for a contact form because its class contains 'gForm'", () => {
+    const body = `<div class="buy"><form action="/add_to_cart" class="m-cart-config jsConfigOptions jsConfigForm"><select name="device"><option>Phone A</option><option>Phone B</option></select><select name="style"><option>Slim</option><option>Protective</option></select></form><div class="ctas"><button class="jsAddToCart">Add To Cart</button></div></div>`;
+    const p = extractPage(html(body), ctx(URL_));
+    expect(p.contact.contactFormPresent).toBe(false);
+    expect(p.forms.productFormCount).toBe(1);
+    expect(p.forms.fieldCounts).toEqual([]);
+  });
+
+  it("does not take a two-field form for a contact form on a camel-case class alone", () => {
+    const p = extractPage(html(`<form class="jsConfigForm"><select name="a"><option>x</option><option>y</option></select><input name="b"></form>`), ctx(URL_));
+    expect(p.contact.contactFormPresent).toBe(false);
+  });
+
+  it("still recognises forms named for contact by their class, id or plugin", () => {
+    for (const hint of ['class="contact-form"', 'id="ContactForm"', 'class="gform_wrapper"', 'class="wpcf7-form"', 'action="/pages/contact"', 'class="Enquiry"']) {
+      const p = extractPage(html(`<form ${hint}><input name="a"><input name="b"><button>Send</button></form>`), ctx(URL_));
+      expect(p.contact.contactFormPresent, hint).toBe(true);
+    }
+  });
+
   it("still finds a real contact form on the same page", () => {
     const p = extractPage(html(`<form action="/cart/add"><fieldset>${radios("o_1", 4)}</fieldset><button>Add To Cart</button></form><form action="/contact"><input name="name"><input type="email" name="email"><textarea name="message"></textarea><button>Send</button></form>`), ctx(URL_));
     expect(p.contact.contactFormPresent).toBe(true);
@@ -768,5 +790,51 @@ describe("extractPage: an FAQ laid out as an accordion", () => {
   it("does not take an ordinary button ending in a question mark for a question", () => {
     const p = extractPage(page(`<button type="submit">Ready?</button>`), ctx(URL_));
     expect(p.accordionQuestions).toEqual([]);
+  });
+});
+
+describe("extractPage: the product description, filter trays and review widgets", () => {
+  const URL_ = "https://store.test/products/100389730-ranch-mug";
+  const page = (body: string, head = "") => `<!doctype html><html lang="en"><head><title>Ranch Mug</title>${head}</head><body><main><h1>Ranch Mug</h1>${body}</main></body></html>`;
+  const accordion = (label: string, body: string) => `<div class="acc"><button aria-expanded="false"><div class="acc__text">${label}</div></button><div class="acc__content">${body}</div></div>`;
+
+  it("measures the description from a Description accordion, not from the rest of the page", () => {
+    const filler = Array.from({ length: 300 }, (_, i) => `menu${i}`).join(" ");
+    const p = extractPage(page(`<section><p>${filler}</p></section>${accordion("Description", "<p>WESTERN LIFESTYLE</p>")}${accordion("What material is this item made of?", "<p>High quality polycarbonate with a long and detailed description of the finish that goes on and on.</p>")}`), ctx(URL_));
+    expect(p.commerce.descriptionWords).toBe(2);
+    expect(p.wordCount).toBeGreaterThan(300);
+  });
+
+  it("measures a description element, and takes Product markup into account", () => {
+    const words = Array.from({ length: 40 }, (_, i) => `word${i}`).join(" ");
+    expect(extractPage(page(`<div class="product__description"><p>${words}</p></div>`), ctx(URL_)).commerce.descriptionWords).toBe(40);
+    const ld = `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "Product", name: "Mug", description: words })}</script>`;
+    expect(extractPage(page("<p>Short.</p>", ld), ctx(URL_)).commerce.descriptionWords).toBe(40);
+  });
+
+  it("reports no description, not zero words, when none can be found", () => {
+    expect(extractPage(page(`<p>${"filler ".repeat(200)}</p>`), ctx(URL_)).commerce.descriptionWords).toBeUndefined();
+  });
+
+  it("counts a Sort & Filter button that opens a tray, but not sorting alone or an icon's title text", () => {
+    const icon = `<svg><title>Filters</title><desc>Filter designs in this store</desc></svg>`;
+    const withTray = extractPage(page(`<button type="button">${icon}<div class="button__content">Sort &amp; Filter</div></button>`), ctx(COLLECTION_URL));
+    expect(withTray.commerce.filterControls).toBe(1);
+    expect(extractPage(page(`<button type="button">Sort by</button>`), ctx(COLLECTION_URL)).commerce.filterControls).toBe(0);
+    expect(extractPage(page(`<button type="button">${icon}<span>Menu</span></button>`), ctx(COLLECTION_URL)).commerce.filterControls).toBe(0);
+    expect(extractPage(page(`<header><button>Filters</button></header>`), ctx(COLLECTION_URL)).commerce.filterControls).toBe(0);
+  });
+
+  it("does not report a review provider for a variable of that name, but does for a loaded script", () => {
+    const inlineOnly = extractPage(page("<p>Hi</p>", `<script>var okendo = null; var yotpo = null; window.yotpoWidgetsContainer = undefined;</script>`), ctx(URL_));
+    expect(inlineOnly.commerce.reviewWidgetHosts).toEqual([]);
+    const loaded = extractPage(page("<p>Hi</p>", `<script src="https://cdn-widgetsrepository.yotpo.com/v1/loader/abc"></script>`), ctx(URL_));
+    expect(loaded.commerce.reviewWidgetHosts).toEqual(["cdn-widgetsrepository.yotpo.com"]);
+    const viaCdn = extractPage(page("<p>Hi</p>", `<script src="https://d3hw6dc1ow8pp2.cloudfront.net/reviews-widget-plus/js/okendo.js"></script>`), ctx(URL_));
+    expect(viaCdn.commerce.reviewWidgetHosts).toEqual(["okendo.io"]);
+    const fetched = extractPage(page("<p>Hi</p>", `<script>fetch("https://api.okendo.io/v1/stores/abc/reviews")</script>`), ctx(URL_));
+    expect(fetched.commerce.reviewWidgetHosts).toEqual(["okendo.io"]);
+    const markup = extractPage(page(`<div class="jdgm-widget jdgm-review-widget"></div>`), ctx(URL_));
+    expect(markup.commerce.reviewWidgetHosts).toEqual(["judge.me"]);
   });
 });
