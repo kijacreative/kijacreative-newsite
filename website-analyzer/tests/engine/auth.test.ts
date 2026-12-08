@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import { eng } from "@/engine/db/util";
-import { auditLog, sessions, users, ROLES } from "@/engine/db/schema";
-import { verifyAuditChain } from "@/engine/db/audit-log";
+import { auditLog, rateLimits, sessions, users, ROLES } from "@/engine/db/schema";
+import { touchAuditChain, verifyAuditChain } from "@/engine/db/audit-log";
 import { ACTIONS, atLeast, can, isRole, roleNeeded, type Action } from "@/engine/auth/permissions";
 import { dummyHash, hashPassword, needsRehash, passwordProblem, verifyPassword, DEFAULT_PARAMS, MAX_PASSWORD_BYTES } from "@/engine/auth/password";
 import { createSession, purgeExpiredSessions, resolveSession, revokeSession, revokeUserSessions, SESSION_TTL_MS } from "@/engine/auth/sessions";
@@ -243,6 +243,42 @@ describe("sign-in", () => {
     const u = await makeUser();
     const blocked = await authenticate(db, { email: u.email, password: PASSWORD, addressHash: address, now: T0, params: FAST });
     expect(blocked).toMatchObject({ ok: false, reason: "rate_limited" });
+  });
+
+  it("stops writing counters once an address is blocked, so made-up emails cannot pile up rows", async () => {
+    const address = "flooding-address";
+    for (let i = 0; i < LOGIN_LIMIT_PER_ADDRESS; i++) {
+      await authenticate(db, { email: `flood${i}@kija.test`, password: "some wrong guess", addressHash: address, now: T0, params: FAST });
+    }
+    const accountRows = async () => (await eng(db).select({ key: rateLimits.key }).from(rateLimits).where(like(rateLimits.key, "login:acct:%"))).length;
+    const before = await accountRows();
+    for (let i = 0; i < 25; i++) {
+      const r = await authenticate(db, { email: `more${i}@kija.test`, password: "some wrong guess", addressHash: address, now: T0, params: FAST });
+      expect(r).toMatchObject({ ok: false, reason: "rate_limited" });
+    }
+    expect(await accountRows()).toBe(before);
+  });
+
+  it("a blocked address cannot push a real account toward its own lockout", async () => {
+    const u = await makeUser();
+    const address = "blocked-address-for-real-account";
+    for (let i = 0; i < LOGIN_LIMIT_PER_ADDRESS; i++) {
+      await authenticate(db, { email: `pad${i}-${u.id}@kija.test`, password: "some wrong guess", addressHash: address, now: T0, params: FAST });
+    }
+    for (let i = 0; i < LOGIN_LIMIT_PER_ACCOUNT + 5; i++) {
+      await authenticate(db, { email: u.email, password: "some wrong guess", addressHash: address, now: T0, params: FAST });
+    }
+    // The real person, from their own address, is not locked out by someone else's blocked attempts.
+    const ok = await authenticate(db, { email: u.email, password: PASSWORD, addressHash: `own-${u.id}`, now: T0, params: FAST });
+    expect(ok.ok).toBe(true);
+  });
+
+  it("touching the audit chain reads it and writes nothing", async () => {
+    const count = async () => (await eng(db).select({ seq: auditLog.seq }).from(auditLog).where(eq(auditLog.organizationId, organizationId))).length;
+    const before = await count();
+    await touchAuditChain(db, organizationId);
+    expect(await count()).toBe(before);
+    expect((await verifyAuditChain(db, organizationId)).ok).toBe(true);
   });
 
   it("records sign-ins and refusals on real accounts in an intact audit chain, never a password or a guess", async () => {

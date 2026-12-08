@@ -212,6 +212,9 @@ describe("CRM push and inbound webhooks", () => {
     await eng(db).update(crmIntegrations).set({ enabled: true }).where(eq(crmIntegrations.id, integrationId));
     await eng(db).insert(settings).values({ organizationId: org, dailyUsdCap: 0, perScanUsdCap: { quick: 0, competitive: 0, growth: 0 }, killSwitches: { crm_push: true } }).onConflictDoUpdate({ target: settings.organizationId, set: { killSwitches: { crm_push: true } } });
     expect(await pushProspectToCrm(db, { organizationId: org, prospectId: p.id, actor: "usr_a" }, crm)).toEqual({ status: "skipped", reason: "kill_switch" });
+    // The Everything switch stops the hand-off too, not only the one named for it.
+    await eng(db).update(settings).set({ killSwitches: { all: true } }).where(eq(settings.organizationId, org));
+    expect(await pushProspectToCrm(db, { organizationId: org, prospectId: p.id, actor: "usr_a" }, crm)).toEqual({ status: "skipped", reason: "kill_switch" });
     await eng(db).update(settings).set({ killSwitches: {} }).where(eq(settings.organizationId, org));
     expect((await pushProspectToCrm(db, { organizationId: org, prospectId: p.id, actor: "usr_a" }, crm)).status).toBe("sent");
   });

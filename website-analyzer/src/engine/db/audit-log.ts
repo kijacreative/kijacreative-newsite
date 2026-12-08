@@ -46,6 +46,14 @@ export async function appendAudit(db: Db, entry: Entry, now: Date = new Date()):
   });
 }
 
+/** Takes the same lock and reads the same row an append does, and writes nothing. For a path that must cost about what an append costs. */
+export async function touchAuditChain(db: Db, organizationId: string): Promise<void> {
+  await eng(db).transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"gi_audit:" + organizationId}))`);
+    await tx.select({ hash: auditLog.hash }).from(auditLog).where(eq(auditLog.organizationId, organizationId)).orderBy(desc(auditLog.seq)).limit(1);
+  });
+}
+
 export async function verifyAuditChain(db: Db, organizationId: string): Promise<{ ok: boolean; checked: number; brokenAtSeq?: number }> {
   const rows = await db.select().from(auditLog).where(eq(auditLog.organizationId, organizationId)).orderBy(asc(auditLog.seq));
   let prev = GENESIS;

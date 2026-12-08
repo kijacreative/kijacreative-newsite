@@ -155,6 +155,7 @@ export async function studioChecks(args: { browser: Browser; base: string; check
     await signIn(page, "viewer");
     await signedIn(page);
     check("a viewer has no Usage and limits link", (await page.getByRole("link", { name: "Usage and limits" }).count()) === 0);
+    check("a viewer's overview does not show spend or the daily budget", !/spent today|\$\d/i.test(await page.locator("main").innerText()));
     await page.goto(base + "/studio/usage", { waitUntil: "networkidle" });
     check("a viewer who types the usage address is told it is not for their role", (await page.getByRole("heading", { name: /Not available to your role/ }).count()) === 1);
     await page.goto(base + "/studio/reports", { waitUntil: "networkidle" });
@@ -313,6 +314,26 @@ export async function studioChecks(args: { browser: Browser; base: string; check
   await op.getByRole("button", { name: "Save switches" }).click();
   await op.getByText(/Every switch is off/).waitFor({ timeout: 15_000 });
   check("switches can be turned back off", true);
+
+  // A form drawn before another administrator acted must not undo what they did.
+  const stale = await owner.newPage();
+  await stale.goto(base + "/studio/usage", { waitUntil: "networkidle" });
+  await op.goto(base + "/studio/usage", { waitUntil: "networkidle" });
+  await op.getByRole("checkbox", { name: /^Everything/ }).check();
+  await op.getByRole("button", { name: "Save switches" }).click();
+  await op.getByText(/1 switch is on/).waitFor({ timeout: 15_000 });
+  await stale.getByRole("checkbox", { name: /^Public scans/ }).check();
+  await stale.getByRole("button", { name: "Save switches" }).click();
+  await stale.getByText(/2 switches are on/).waitFor({ timeout: 15_000 });
+  await op.reload({ waitUntil: "networkidle" });
+  check(
+    "a stale switches form turns on what its person chose and does not turn off a switch someone else set",
+    (await op.getByRole("checkbox", { name: /^Everything/ }).isChecked()) && (await op.getByRole("checkbox", { name: /^Public scans/ }).isChecked()),
+  );
+  for (const name of [/^Everything/, /^Public scans/]) await op.getByRole("checkbox", { name }).uncheck();
+  await op.getByRole("button", { name: "Save switches" }).click();
+  await op.getByText(/Every switch is off/).waitFor({ timeout: 15_000 });
+  await stale.close();
 
   // accessibility and width on every studio screen
   console.log("\nStudio: accessibility and phone width");

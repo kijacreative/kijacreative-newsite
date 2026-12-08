@@ -71,6 +71,7 @@ export default async function UsagePage() {
               <legend className="st-sr">Switch these off</legend>
               {KILL_SWITCHES.map((s) => (
                 <label key={s.key} className="st-check">
+                  <input type="hidden" name={`was_${s.key}`} value={isOn(s.key) ? "on" : "off"} />
                   <input type="checkbox" name={`sw_${s.key}`} defaultChecked={isOn(s.key)} />
                   <span><strong>{s.label}</strong> <span className="st-dim">{s.help}</span></span>
                 </label>

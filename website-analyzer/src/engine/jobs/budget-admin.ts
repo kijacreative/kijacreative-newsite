@@ -84,6 +84,22 @@ export async function saveBudgetSettings(db: Db, args: { organizationId: string;
   return after;
 }
 
+/**
+ * Applies the same switch changes to several organizations in one transaction: every one of them or none. The studio
+ * and the public scan keep separate settings, and a switch that reached only one of them would not be a switch.
+ * Returns what the first organization now holds.
+ */
+export async function saveKillSwitchChanges(db: Db, args: { organizationIds: string[]; actor: string; changes: Record<string, boolean>; now?: Date }): Promise<BudgetSettings> {
+  return eng(db).transaction(async (tx) => {
+    let first: BudgetSettings | undefined;
+    for (const organizationId of args.organizationIds) {
+      const after = await saveBudgetSettings(tx as unknown as Db, { organizationId, actor: args.actor, patch: { killSwitches: args.changes }, ...(args.now ? { now: args.now } : {}) });
+      first ??= after;
+    }
+    return first ?? CLOSED_BUDGET;
+  });
+}
+
 export async function settingsView(db: Db, organizationId: string): Promise<{ budget: BudgetSettings; configured: boolean; updatedBy: string | null; updatedAt: Date | null }> {
   const [row] = await eng(db).select({ updatedBy: settings.updatedBy, updatedAt: settings.updatedAt }).from(settings).where(eq(settings.organizationId, organizationId)).limit(1);
   return { budget: row ? await loadBudgetSettings(db, organizationId) : CLOSED_BUDGET, configured: Boolean(row), updatedBy: row?.updatedBy ?? null, updatedAt: row?.updatedAt ?? null };

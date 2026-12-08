@@ -6,7 +6,7 @@ import { auditJobs, auditLog, prospects, settings, usageLogs } from "@/engine/db
 import { verifyAuditChain } from "@/engine/db/audit-log";
 import { newId } from "@/engine/core/ids";
 import { CLOSED_BUDGET, decideSpend, loadBudgetSettings } from "@/engine/jobs/budget";
-import { applyPatch, KILL_SWITCHES, MAX_DAILY_USD, paidServicesOpen, saveBudgetSettings, SettingsError, settingsView } from "@/engine/jobs/budget-admin";
+import { applyPatch, KILL_SWITCHES, MAX_DAILY_USD, paidServicesOpen, saveBudgetSettings, saveKillSwitchChanges, SettingsError, settingsView } from "@/engine/jobs/budget-admin";
 import { approveReport, createShare, publishReport, revokeShare, saveReport } from "@/engine/reports/store";
 import type { ReportDocument } from "@/engine/reports/types";
 import { listReports, recentAudit, studioOverview } from "@/engine/studio/queries";
@@ -91,6 +91,27 @@ describe("budget changes", () => {
     await expect(saveBudgetSettings(db, { organizationId, actor: "usr_admin", patch: { dailyUsdCap: -5 }, now: T0 })).rejects.toBeInstanceOf(SettingsError);
     expect((await settingsView(db, organizationId)).configured).toBe(false);
     expect(await eng(db).select().from(auditLog).where(eq(auditLog.organizationId, organizationId))).toHaveLength(0);
+  });
+
+  it("applies a switch change to every organization it names, and leaves the other switches as they were", async () => {
+    const a = (await seedOrg(db)).organizationId;
+    const b = (await seedOrg(db)).organizationId;
+    await saveBudgetSettings(db, { organizationId: a, actor: "usr_admin", patch: { killSwitches: { serp: true } }, now: T0 });
+    await saveBudgetSettings(db, { organizationId: b, actor: "usr_admin", patch: { killSwitches: { llm: true } }, now: T0 });
+    const after = await saveKillSwitchChanges(db, { organizationIds: [a, b], actor: "usr_admin", changes: { all: true }, now: T0 });
+    expect(after.killSwitches).toEqual({ serp: true, all: true });
+    expect((await loadBudgetSettings(db, b)).killSwitches).toEqual({ llm: true, all: true });
+    // Turning one off leaves a switch somebody else turned on alone.
+    await saveKillSwitchChanges(db, { organizationIds: [a, b], actor: "usr_admin", changes: { all: false }, now: T0 });
+    expect((await loadBudgetSettings(db, a)).killSwitches).toEqual({ serp: true });
+    expect((await loadBudgetSettings(db, b)).killSwitches).toEqual({ llm: true });
+  });
+
+  it("changes every organization or none: a failure on the second leaves the first untouched", async () => {
+    const a = (await seedOrg(db)).organizationId;
+    await expect(saveKillSwitchChanges(db, { organizationIds: [a, "org_that_does_not_exist"], actor: "usr_admin", changes: { all: true }, now: T0 })).rejects.toBeDefined();
+    expect((await loadBudgetSettings(db, a)).killSwitches).toEqual({});
+    expect(await eng(db).select().from(auditLog).where(eq(auditLog.organizationId, a))).toHaveLength(0);
   });
 
   it("offers every capability the budget gate can refuse, so none can be forgotten", () => {

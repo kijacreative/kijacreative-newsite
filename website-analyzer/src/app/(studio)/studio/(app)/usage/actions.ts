@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getEngineDb } from "@/engine/db/runtime";
-import { KILL_SWITCHES, saveBudgetSettings, SettingsError } from "@/engine/jobs/budget-admin";
+import { KILL_SWITCHES, saveBudgetSettings, saveKillSwitchChanges, SettingsError } from "@/engine/jobs/budget-admin";
 import { ensurePublicOrg } from "@/engine/scan/org";
 import type { FormState } from "../../../_lib/form-state";
 import { actorFor } from "../../../_server/staff";
@@ -45,13 +45,22 @@ export async function saveBudgetsAction(_p: FormState, formData: FormData): Prom
 export async function saveSwitchesAction(_p: FormState, formData: FormData): Promise<FormState> {
   const who = await actorFor("settings.change");
   if (!who.ok) return { error: who.error };
-  const killSwitches = Object.fromEntries(KILL_SWITCHES.map((s) => [s.key, formData.get(`sw_${s.key}`) === "on"]));
+  // Only what this person changed is applied. The form says what each switch looked like when it was drawn (was_*); a
+  // switch another administrator has since turned on is left alone rather than quietly turned back off by a stale form.
+  const changes: Record<string, boolean> = {};
+  for (const s of KILL_SWITCHES) {
+    const was = formData.get(`was_${s.key}`);
+    if (was !== "on" && was !== "off") continue;
+    const now = formData.get(`sw_${s.key}`) === "on";
+    if (now !== (was === "on")) changes[s.key] = now;
+  }
+  if (Object.keys(changes).length === 0) return { ok: "Nothing was changed." };
   try {
     const db = await getEngineDb();
-    await saveBudgetSettings(db, { organizationId: who.staff.organizationId, actor: who.staff.id, patch: { killSwitches } });
-    await saveBudgetSettings(db, { organizationId: await ensurePublicOrg(db), actor: who.staff.id, patch: { killSwitches } });
+    // Both organizations or neither: the studio's and the public scan's.
+    const after = await saveKillSwitchChanges(db, { organizationIds: [who.staff.organizationId, await ensurePublicOrg(db)], actor: who.staff.id, changes });
     refresh();
-    const on = Object.values(killSwitches).filter(Boolean).length;
+    const on = Object.values(after.killSwitches).filter(Boolean).length;
     return { ok: on ? `Saved. ${on} ${on === 1 ? "switch is" : "switches are"} on. It takes effect on the next request.` : "Saved. Every switch is off." };
   } catch (e) {
     return fail(e);

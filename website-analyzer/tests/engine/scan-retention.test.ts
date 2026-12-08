@@ -111,19 +111,22 @@ describe("purging public scans", () => {
     expect((await e.select({ n: count() }).from(websites).where(eq(websites.organizationId, other)))[0]!.n).toBe(1);
   });
 
-  it("clears spent scan counters but not counters it does not own", async () => {
+  it("clears spent scan and sign-in counters but not counters it does not own", async () => {
     const db = await fresh();
     await ensurePublicOrg(db);
     const e = eng(db);
     await e.insert(rateLimits).values([
       { key: "scan:visitor-day:abc", windowStart: after(0), count: 3 },
       { key: "scan:visitor-day:def", windowStart: after(59), count: 1 },
+      { key: "login:ip:old", windowStart: after(0), count: 4 },
+      { key: "login:acct:old", windowStart: after(0), count: 8 },
+      { key: "login:ip:recent", windowStart: after(59), count: 1 },
       { key: "studio:login:abc", windowStart: after(0), count: 3 },
     ]);
     const result = await purgeExpiredScans(db, after(60));
-    expect(result.rateLimitWindows).toBe(1);
+    expect(result.rateLimitWindows).toBe(3);
     const left = (await e.select({ key: rateLimits.key }).from(rateLimits)).map((r) => r.key).sort();
-    expect(left).toEqual(["scan:visitor-day:def", "studio:login:abc"]);
+    expect(left).toEqual(["login:ip:recent", "scan:visitor-day:def", "studio:login:abc"]);
   });
 
   it("does nothing when no public scan has ever been made", async () => {

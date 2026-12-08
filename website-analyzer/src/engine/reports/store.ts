@@ -162,13 +162,14 @@ export async function createShare(db: Db, input: CreateShareInput): Promise<{ to
   return { token, id, expiresAt };
 }
 
-export async function revokeShare(db: Db, id: string, organizationId: string, now: Date): Promise<boolean> {
+/** Revokes one link. Returns the report the link belongs to, so callers record that, not what a form claimed. Null if nothing was revoked. */
+export async function revokeShare(db: Db, id: string, organizationId: string, now: Date): Promise<{ reportId: string } | null> {
   const res = await eng(db)
     .update(reportShares)
     .set({ revokedAt: now })
     .where(and(eq(reportShares.id, id), eq(reportShares.organizationId, organizationId), isNull(reportShares.revokedAt)))
-    .returning({ id: reportShares.id });
-  return res.length > 0;
+    .returning({ id: reportShares.id, reportId: reportShares.reportId });
+  return res[0] ? { reportId: res[0].reportId } : null;
 }
 
 export async function listShares(db: Db, reportId: string) {

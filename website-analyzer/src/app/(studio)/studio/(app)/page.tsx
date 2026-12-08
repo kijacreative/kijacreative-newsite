@@ -52,7 +52,7 @@ export default async function OverviewPage() {
         <h2 id="state" className="st-h2">What is switched on</h2>
         <dl className="st-facts">
           <div><dt>Free public scan</dt><dd>{publicPaused ? <Badge tone="bad">Paused</Badge> : <Badge tone="good">Running</Badge>} <span className="st-dim">{overview.publicScans24h.total} in the last 24 hours ({overview.publicScans24h.succeeded} finished, {overview.publicScans24h.failed} failed)</span></dd></div>
-          <div><dt>Paid services</dt><dd>{paidServicesOpen(own.budget) ? <Badge tone="warn">Open, within caps</Badge> : <Badge tone="dim">Closed</Badge>} <span className="st-dim">{fmtUsd(overview.spentTodayUsd)} spent today{own.budget.dailyUsdCap > 0 ? ` of ${fmtUsd(own.budget.dailyUsdCap)}` : ""}</span></dd></div>
+          <div><dt>Paid services</dt><dd>{paidServicesOpen(own.budget) ? <Badge tone="warn">Open, within caps</Badge> : <Badge tone="dim">Closed</Badge>} {can(staff.role, "usage.view") ? <span className="st-dim">{fmtUsd(overview.spentTodayUsd)} spent today{own.budget.dailyUsdCap > 0 ? ` of ${fmtUsd(own.budget.dailyUsdCap)}` : ""}</span> : null}</dd></div>
           <div><dt>Contact with businesses</dt><dd><Badge tone="info">Never automatic</Badge> <span className="st-dim">Approving a lead or report records a decision. Nothing is sent.</span></dd></div>
         </dl>
         {can(staff.role, "usage.view") ? <p><Link href="/studio/usage">Budgets and switches</Link></p> : null}

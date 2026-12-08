@@ -8,7 +8,7 @@ Every paid provider call asks the gate first (`src/engine/jobs/budget.ts`). The 
 
 1. If the kill switch for that capability is on: refused (`kill_switch`).
 2. If the call is free (estimated cost 0): allowed. Free calls are stopped only by kill switches.
-3. If the `global_paid` switch is on: refused.
+3. If the `all` (Everything) or `global_paid` switch is on: refused. `all` also stops public scans and the CRM hand-off; free staff measurements still run.
 4. If the per-scan cap for this scan's level, or the daily cap, is zero or unset: refused (`disabled`). **This is the default.** With no settings row, every cap is zero.
 5. If this scan would pass its cap: refused (`scan_cap`). If today's spend would pass the daily cap: refused (`daily_cap`).
 

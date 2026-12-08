@@ -111,15 +111,15 @@ describe("share links", () => {
     const reportId = await approved();
     const s = await createShare(db, { organizationId, reportId, createdBy: "u", now: T0 });
     expect((await resolveShare(db, s.token, later(10))).ok).toBe(true);
-    expect(await revokeShare(db, s.id, organizationId, later(20))).toBe(true);
-    expect(await revokeShare(db, s.id, organizationId, later(30))).toBe(false);
+    expect(await revokeShare(db, s.id, organizationId, later(20))).toEqual({ reportId });
+    expect(await revokeShare(db, s.id, organizationId, later(30))).toBeNull();
     expect(await resolveShare(db, s.token, later(40))).toEqual({ ok: false, reason: "revoked" });
   });
 
   it("cannot be revoked from another organization", async () => {
     const reportId = await approved();
     const s = await createShare(db, { organizationId, reportId, createdBy: "u", now: T0 });
-    expect(await revokeShare(db, s.id, "org_other", later(10))).toBe(false);
+    expect(await revokeShare(db, s.id, "org_other", later(10))).toBeNull();
     expect((await resolveShare(db, s.token, later(20))).ok).toBe(true);
   });
 

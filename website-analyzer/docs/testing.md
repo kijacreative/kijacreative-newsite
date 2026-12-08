@@ -2,10 +2,10 @@
 
 | Command | What it runs | Needs |
 | --- | --- | --- |
-| `npm test` | About 2,670 unit and integration tests in 58 files (one skipped without a network), in roughly 40 seconds | Nothing: no network, no API key, no browser server |
+| `npm test` | About 2,680 unit and integration tests in 58 files (one skipped without a network), in roughly 40 seconds | Nothing: no network, no API key, no browser server |
 | `npm run typecheck` | `tsc --noEmit`, strict | |
 | `npm run lint` | ESLint over the whole repository | |
-| `npm run e2e` | 129 browser checks against a real production server, public product and private studio. `-- --shots <dir>` also saves screenshots | A production build (`npm run build`, or `npm run e2e -- --build`) and Chromium |
+| `npm run e2e` | 131 browser checks against a real production server, public product and private studio. `-- --shots <dir>` also saves screenshots | A production build (`npm run build`, or `npm run e2e -- --build`) and Chromium |
 | `LIVE=1 npx vitest run tests/live-crawl.test.ts` | The legacy tool's crawl against a real site | Network. Skipped otherwise |
 
 All of these pass on the current branch. The one skipped file is the live crawl above.
@@ -28,7 +28,7 @@ All of these pass on the current branch. The one skipped file is the live crawl 
 - axe-core on every public page: no serious or critical accessibility violation;
 - the headline as real page text, the call-to-action wording, an IP address refused in plain words, a valid address moving to a private result page, and an unreadable site reported honestly with no invented score;
 - a page that is not on the allow-list failing to frame the embed (the browser's own refusal);
-- the studio, signed in as real staff in a throwaway database. The door: every studio page sends a visitor without a session to sign-in, the lead export is not served to them, a wrong password and an unknown address get the same answer, eight wrong guesses lock the account, a forged cookie is turned back, the cookie is HttpOnly, SameSite Lax and limited to `/studio`, and the redirect after sign-in cannot leave the studio. Roles: a viewer can read but is not offered, and cannot perform, approval, import or export. Sales can import leads, approve and suppress, and export a CSV without the suppressed lead; a re-import skips the suppressed one. An owner can approve a report, publish it, create a link (shown once), open the report as a visitor with no account, revoke the link and see it stop working. Usage: a daily cap below a per-scan cap is refused, enabling paid services is explicit, one switch can pause public scans and a visitor then gets an honest refusal. Every studio screen passes axe, none scrolls sideways at phone width, and after sign-out a copied cookie no longer works. The run ends by verifying the audit log's hash chain.
+- the studio, signed in as real staff in a throwaway database. The door: every studio page sends a visitor without a session to sign-in, the lead export is not served to them, a wrong password and an unknown address get the same answer, eight wrong guesses lock the account, a forged cookie is turned back, the cookie is HttpOnly, SameSite Lax and limited to `/studio`, and the redirect after sign-in cannot leave the studio. Roles: a viewer can read but is not offered, and cannot perform, approval, import or export. Sales can import leads, approve and suppress, and export a CSV without the suppressed lead; a re-import skips the suppressed one. An owner can approve a report, publish it, create a link (shown once), open the report as a visitor with no account, revoke the link and see it stop working. A viewer's overview shows no spend. A switches form left open in a second tab does not undo a switch turned on in the first. Usage: a daily cap below a per-scan cap is refused, enabling paid services is explicit, one switch can pause public scans and a visitor then gets an honest refusal. Every studio screen passes axe, none scrolls sideways at phone width, and after sign-out a copied cookie no longer works. The run ends by verifying the audit log's hash chain.
 
 It spends nothing and uses no key. It is not part of `npm test` because it needs a build and a browser; run it in CI after the build.
 

@@ -222,6 +222,13 @@ describe("budget policy: closed by default", () => {
     expect(decideSpend({ ...open, killSwitches: { global_paid: true } }, none, { capability: "lighthouse", estimatedUsd: 0 }, "quick")).toEqual({ ok: true });
     expect(decideSpend({ ...open, killSwitches: { lighthouse: true } }, none, { capability: "lighthouse", estimatedUsd: 0 }, "quick")).toMatchObject({ reason: "kill_switch" });
   });
+  it("the Everything switch refuses every paid call, even with budgets open, while free measurements still run", () => {
+    const stopped = { ...open, killSwitches: { all: true } };
+    for (const capability of ["serp", "keywords", "backlinks", "ai_visibility", "llm", "places", "discovery", "psi", "other"] as const) {
+      expect(decideSpend(stopped, none, { capability, estimatedUsd: 0.1 }, "growth")).toMatchObject({ ok: false, reason: "kill_switch" });
+    }
+    expect(decideSpend(stopped, none, { capability: "lighthouse", estimatedUsd: 0 }, "quick")).toEqual({ ok: true });
+  });
 });
 
 describe("budget gate against the ledger", () => {

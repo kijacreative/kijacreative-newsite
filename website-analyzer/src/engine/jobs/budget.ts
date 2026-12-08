@@ -31,6 +31,8 @@ export function decideSpend(
 ): { ok: true } | Refusal {
   if (cfg.killSwitches[req.capability]) return { ok: false, reason: "kill_switch", message: `The ${req.capability} capability is switched off by an administrator.` };
   if (req.estimatedUsd <= 0) return { ok: true };
+  // "Everything" is the emergency stop. It must refuse every paid call, exactly as the screen that sets it says.
+  if (cfg.killSwitches.all) return { ok: false, reason: "kill_switch", message: "Everything is switched off by an administrator." };
   if (cfg.killSwitches.global_paid) return { ok: false, reason: "kill_switch", message: "All paid services are switched off by an administrator." };
   const jobCap = cfg.perScanUsdCap[level] ?? 0;
   if (jobCap <= 0 || cfg.dailyUsdCap <= 0) {

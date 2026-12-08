@@ -53,7 +53,8 @@ export async function pushProspectToCrm(db: Db, a: PushArgs, client: CrmClient):
   const [integration] = await e.select().from(crmIntegrations).where(and(eq(crmIntegrations.organizationId, a.organizationId), eq(crmIntegrations.provider, client.provider as "gohighlevel"))).limit(1);
   if (!integration) return { status: "skipped", reason: "no_integration" };
   if (!integration.enabled) return { status: "skipped", reason: "disabled" };
-  if ((await loadBudgetSettings(db, a.organizationId)).killSwitches["crm_push"]) return { status: "skipped", reason: "kill_switch" };
+  const switches = (await loadBudgetSettings(db, a.organizationId)).killSwitches;
+  if (switches["crm_push"] || switches["all"]) return { status: "skipped", reason: "kill_switch" };
 
   const [p] = await e.select().from(prospects).where(and(eq(prospects.organizationId, a.organizationId), eq(prospects.id, a.prospectId))).limit(1);
   if (!p) return { status: "skipped", reason: "not_found" };

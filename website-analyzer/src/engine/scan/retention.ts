@@ -1,4 +1,4 @@
-import { and, eq, inArray, like, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, like, lt, or, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import { auditJobs, businesses, organizations, rateLimits, reports, websites } from "../db/schema";
 import { eng } from "../db/util";
@@ -73,10 +73,11 @@ export async function purgeExpiredScans(db: Db, now: Date, days: number = PUBLIC
       .where(and(eq(businesses.organizationId, orgId), sql`NOT EXISTS (SELECT 1 FROM gi_websites w WHERE w.business_id = ${businesses.id})`))
       .returning({ id: businesses.id });
 
-    // Scan counters older than the longest scan window (one day) can never matter again. Other keys are left alone.
+    // Counters older than the longest window in use (one day for scans, 15 minutes for sign-in) can never matter again.
+    // Other keys are left alone.
     const windows = await tx
       .delete(rateLimits)
-      .where(and(like(rateLimits.key, "scan:%"), lt(rateLimits.windowStart, new Date(now.getTime() - 2 * 86_400_000))))
+      .where(and(or(like(rateLimits.key, "scan:%"), like(rateLimits.key, "login:%")), lt(rateLimits.windowStart, new Date(now.getTime() - 2 * 86_400_000))))
       .returning({ key: rateLimits.key });
 
     return { jobs: jobCount, reports: reportCount, websites: orphanSites.length, businesses: orphanBusinesses.length, rateLimitWindows: windows.length };

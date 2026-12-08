@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import { sha256 } from "../core/ids";
-import { appendAudit } from "../db/audit-log";
+import { appendAudit, touchAuditChain } from "../db/audit-log";
 import { organizations, users } from "../db/schema";
 import { eng } from "../db/util";
 import { takeSlot } from "../scan/rate-limit";
@@ -39,13 +39,16 @@ export async function authenticate(
   const accountKey = sha256(`login-account:${email}`);
 
   const byAddress = await takeSlot(db, { key: `login:ip:${args.addressHash}`, limit: LOGIN_LIMIT_PER_ADDRESS, windowMs: LOGIN_WINDOW_MS, now: args.now });
-  const byAccount = await takeSlot(db, { key: `login:acct:${accountKey}`, limit: LOGIN_LIMIT_PER_ACCOUNT, windowMs: LOGIN_WINDOW_MS, now: args.now });
+  // The account is only counted while the address is still within its limit. Otherwise one client could mint a new
+  // counter row per made-up email for as long as it likes, and every refused request would still write to the database.
+  // It also means a blocked address cannot push a real account toward its own lockout.
+  const byAccount = byAddress.allowed ? await takeSlot(db, { key: `login:acct:${accountKey}`, limit: LOGIN_LIMIT_PER_ACCOUNT, windowMs: LOGIN_WINDOW_MS, now: args.now }) : null;
   const [org] = await eng(db).select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, STAFF_ORG_SLUG)).limit(1);
 
-  if (!byAddress.allowed || !byAccount.allowed) {
-    const retryAfterSec = Math.max(byAddress.allowed ? 0 : byAddress.retryAfterSec, byAccount.allowed ? 0 : byAccount.retryAfterSec);
+  if (!byAddress.allowed || (byAccount && !byAccount.allowed)) {
+    const retryAfterSec = Math.max(byAddress.allowed ? 0 : byAddress.retryAfterSec, byAccount && !byAccount.allowed ? byAccount.retryAfterSec : 0);
     // One audit line when a limit is first crossed, not one per refused attempt, so guessing cannot flood the log.
-    const firstTrip = byAddress.count === LOGIN_LIMIT_PER_ADDRESS + 1 || byAccount.count === LOGIN_LIMIT_PER_ACCOUNT + 1;
+    const firstTrip = byAddress.count === LOGIN_LIMIT_PER_ADDRESS + 1 || byAccount?.count === LOGIN_LIMIT_PER_ACCOUNT + 1;
     if (org && firstTrip) await appendAudit(db, { organizationId: org.id, actor: "anonymous", action: "auth.rate_limited", data: { accountRef: accountKey.slice(0, 12) } }, args.now);
     return { ok: false, reason: "rate_limited", message: "Too many sign-in attempts. Wait a few minutes and try again.", retryAfterSec };
   }
@@ -57,6 +60,9 @@ export async function authenticate(
 
   if (!user || !org || !passwordOk || user.disabled || !user.passwordHash) {
     if (user && org) await appendAudit(db, { organizationId: org.id, actor: "anonymous", action: "auth.login_failed", targetType: "user", targetId: user.id, data: { reason: user.disabled ? "disabled" : "bad_password" } }, args.now);
+    // An unknown email gets no audit line (that would let anyone fill the log), but it does the same locked read, so the
+    // two answers do not differ by the cost of the audit write.
+    else if (org) await touchAuditChain(db, org.id);
     return { ok: false, reason: "invalid", message: LOGIN_REFUSED_MESSAGE };
   }
 

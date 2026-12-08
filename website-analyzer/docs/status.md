@@ -7,7 +7,7 @@ Four words are used, and used strictly.
 - **Blocked**: cannot proceed without something only a person can supply (a key, a decision, network access).
 - **Not built**: no code yet.
 
-Automated tests: 58 files, about 2,670 tests, all passing except one skipped file (the live crawl, which needs a network). None of the rest needs a network or an API key. Type check and lint are clean.
+Automated tests: 58 files, about 2,680 tests, all passing except one skipped file (the live crawl, which needs a network). None of the rest needs a network or an API key. Type check and lint are clean.
 "Tested" never means "verified against a paid provider's live API": no provider key exists in the build environment (see Blocked).
 
 ## Completed and tested
@@ -36,7 +36,7 @@ Automated tests: 58 files, about 2,670 tests, all passing except one skipped fil
 | Staff accounts and sign-in | Passwords hashed with scrypt, server-side sessions that store only a hash of the cookie, six roles with one permission table, per-address and per-account lockout, the same answer and timing for every failed sign-in, a redirect that can only land inside the studio, and a tamper-evident audit log | `auth.test.ts` (29), guard tests in `boundaries.test.ts`, `npm run e2e` |
 | Private studio | Overview; reports (list, detail, the exact client preview, approve, publish, retire, create and revoke links, internal brief for roles allowed to see it); leads (import, filters, review, approve, suppress, notes, CSV export); usage (budgets, kill switches, public-scan pause). Every page, action and route re-checks the session and the role. Demonstration reports cannot be published or shared. | `studio.test.ts`, `report-store.test.ts`, boundary guards, `npm run e2e` |
 | Staff command line | `npm run studio` creates staff, lists them, imports a built report as a draft, and verifies the audit chain | run for real; `auth.test.ts` covers the engine it calls |
-| Browser end to end | 129 checks against a production server: headers, every public page at desktop and phone widths, axe accessibility (serious and critical), a Quick Scan from address to an honest failure, an unlisted site refused as a frame, then the studio: the door, lockout, cookie flags, forged cookie, viewer limits, sales import and review, owner approve, publish, link and revoke, budgets and switches, axe on every studio screen, phone widths, sign-out and a stolen cookie, and the audit chain | `npm run e2e` |
+| Browser end to end | 131 checks against a production server: headers, every public page at desktop and phone widths, axe accessibility (serious and critical), a Quick Scan from address to an honest failure, an unlisted site refused as a frame, then the studio: the door, lockout, cookie flags, forged cookie, viewer limits, sales import and review, owner approve, publish, link and revoke, budgets and switches, axe on every studio screen, phone widths, sign-out and a stolen cookie, and the audit chain | `npm run e2e` |
 | Dependencies | Next.js 16.5.1; `npm audit --omit=dev` reports 0 findings | see [known-limitations.md](known-limitations.md) |
 
 ## Partly built

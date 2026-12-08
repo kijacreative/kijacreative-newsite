@@ -113,12 +113,13 @@ export async function revokeShareAction(_p: FormState, formData: FormData): Prom
   const who = await actorFor("report.share");
   if (!who.ok) return { error: who.error };
   const shareId = idOf(formData, "shareId");
-  const reportId = idOf(formData, "id");
-  if (!shareId || !reportId) return { error: "That link does not exist." };
+  if (!shareId) return { error: "That link does not exist." };
   const db = await getEngineDb();
   const now = new Date();
-  const done = await revokeShare(db, shareId, who.staff.organizationId, now);
-  if (!done) return { error: "That link does not exist or was already revoked." };
+  // The report comes from the link itself. A form field naming some other report must not be able to steer the audit entry.
+  const revoked = await revokeShare(db, shareId, who.staff.organizationId, now);
+  if (!revoked) return { error: "That link does not exist or was already revoked." };
+  const reportId = revoked.reportId;
   await appendAudit(db, { organizationId: who.staff.organizationId, actor: who.staff.id, action: "report.share.revoke", targetType: "report", targetId: reportId, data: { shareId } }, now);
   refresh(reportId);
   redirect(withNotice(`/studio/reports/${reportId}`, "link_revoked"));
