@@ -23,7 +23,7 @@ A page that does not render fully (blocked sub-resources, a bot interstitial) is
 
 ### Good manners and no evasion
 
-- The crawler identifies itself: `KijaGrowthIntelligenceBot/1.0 (+https://analyze.kijacreative.com/bot)`. The `/bot` page says what it reads, how often, and how to block it.
+- The crawler identifies itself: `KijaSignalTestBot/1.0 (+https://analyze.kijacreative.com/bot)`. The `/bot` page says what it reads, how often, and how to block it.
 - `robots.txt` is honoured per RFC 9309 (longest match wins, Allow wins ties, a bounded matcher so a hostile file cannot stall the server). Crawl-delay is honoured up to 10 seconds. If the file cannot be parsed in budget, the answer is "disallowed".
 - Limits: 12 pages, 1.5 MB a page, 750 ms between requests to a host, 15 second timeout.
 - **No bypass.** A bot challenge, a login wall or a block is recorded as `blocked_by_site` and the page is left unread. There is no retry loop, no rotating user agent, no attempt to solve a challenge, and no attempt to log in. A peer that cannot be read is reported as not comparable.
@@ -67,12 +67,28 @@ Per-visitor and global rate limits, a hidden honeypot field in the form, a kill 
 
 Staff and system actions are written to a hash-chained log: each row holds a hash of the one before it, appends are serialised per organization, and secret-looking keys are redacted before writing. Editing or deleting a past row breaks verification from that point.
 
-## Staff access: not built
+## Staff access
 
-The route gate sends a request without a studio cookie to a login page. **There are no studio pages and no staff login yet**, so nothing sensitive is exposed, but the roles in `gi_users` have no effect until `requireStaff` and the studio exist. When it is built, the cookie must be verified against the database inside every page, route handler and server action, because a proxy matcher alone can be bypassed by server-function posts. That rule is already written in `src/proxy.ts`.
+The studio is the private side of the product. It is reached at `/studio`, is never indexed, cached or framed, and every way into it checks the person itself.
+
+- **Accounts.** There is no sign-up and no default account. The first owner, and everyone after, is created from the command line by someone with access to the server (`npm run studio -- create-staff`). Roles are viewer, sales, analyst, creative director, admin and owner; what each may do is one table in `src/engine/auth/permissions.ts`, and a test fails if a higher role could do less than a lower one.
+- **Passwords.** scrypt (N=65,536, r=8, p=2) with a random salt per password, Unicode-normalised, at least 12 characters and at most 256 bytes. The password is read from a hidden prompt or standard input, never an argument. A stored hash that asks for absurd memory is refused rather than run. A hash weaker than today's setting is upgraded after the next correct sign-in.
+- **Sessions.** A random 256-bit token in an `HttpOnly`, `SameSite=Lax` cookie limited to the path `/studio` (and `Secure` in production). The database keeps only the token's SHA-256, so a copy of the database cannot be used to sign in. A session ends 12 hours after sign-in whatever the activity. Signing out, disabling an account and changing a password end sessions at once, which a signed cookie could not do.
+- **Guessing.** Attempts are counted before the password is checked, in the database: 10 per 15 minutes per network address and 8 per 15 minutes per account, so the limit holds across servers and parallel guesses. A wrong email, a wrong password, a disabled account and an account with no password get the same words and take the same time (a check against a hash nobody knows). Refusals on real accounts and the first lock-out of a window go to the audit log; passwords and guesses never do.
+- **Every door checks.** The proxy can only see that a cookie exists. Each page, server action and export route verifies the session against the database and the permission it needs, so a forged, expired, revoked or disabled session is refused even if it gets past the proxy. Tests read the source and fail if a studio page lacks `requireStaff()`, if an action does not call `actorFor("permission")` before touching data, or if the export route lacks its checks.
+- **Forgery.** Studio changes are server actions, which are POST-only and which Next compares against the request's origin; the cookie is `SameSite=Lax`. The one GET route is the lead export, which only returns data to the signed-in person.
+- **Redirects.** After sign-in a person goes only to a path inside `/studio`. Anything else, including other hosts, protocol-relative addresses, encoded slashes and control characters, goes to the studio home.
+- **Organizations.** Every studio query is scoped to the person's organization. Approving, publishing or retiring a report requires the organization as an argument, so an id from a form cannot reach another organization's report. An id that belongs to someone else looks the same as one that does not exist.
+- **Reports and links.** A link's token is shown once, when it is created. The audit log names the link, never the token. A report that contains demonstration data cannot be published or shared. Only roles that may see the internal sales brief receive it, and it is never part of the document that links and previews render.
+- **Money and exposure.** Budgets and kill switches can be changed only by an admin or owner, are validated, and are written to the audit log with the before and after.
+- **Sending.** Nothing in the studio contacts a business. Approving a lead or a report records a decision; sending is a separate human act outside the product.
+
+Not built, and said plainly: two-factor sign-in, single sign-on, a screen to manage staff or change a password (use the command line), a list of a person's sessions, and an IP allow-list for the studio.
 
 ## Known weaknesses
 
+- Sign-in is a password alone. There is no two-factor step and no self-service reset.
+- Someone who knows a staff email can keep that account locked out by guessing wrongly eight times every 15 minutes. The limit protects the password and costs availability. An owner can still sign in on another account and the command line is unaffected.
 - Rate limits trust `X-Forwarded-For`. Deploy behind a proxy that overwrites it.
 - The public scan API has no CORS headers, so other sites cannot read its answers, but any site can still cause a visitor's browser to post to it. Rate limits and the kill switch bound the harm.
 - A link preview robot that opens a shared report link counts as a view and can use up a view limit. Use a view limit only where that is acceptable.

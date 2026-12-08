@@ -4,15 +4,14 @@ In the order that unlocks the most value with the least risk. Each item says wha
 
 ## 1. Make the first sales workflow usable (Stage 3)
 
+Built: staff login with roles, the studio shell, the reports screen (preview, approve, publish, issue and revoke links), the lead screens (import, review, suppress, export) and the usage, budgets and kill-switch screen. What remains:
+
 | Item | Needs |
 | --- | --- |
-| Staff login (`requireStaff`, password hashing, sessions) and the studio shell | Decision on who the first users are |
-| Reports screen: list, preview with internal notes, approve, publish, issue and revoke links | None |
-| Lead screens: import CSV, JSON or URL list, review, approve, suppress, export | None |
-| Usage, budgets and kill-switch screen | None |
 | Competitive Analysis as a durable job started from the studio, with a verified peer list that staff can edit | None |
+| Staff management screen, password change, and two-factor sign-in | Decision on the second factor |
 | A standalone worker process, and a scheduler for retention and monitoring | Hosting choice |
-| Webhook route and connection screen for HighLevel | HighLevel account, documentation access, an approved workflow |
+| Campaigns screen, and the webhook route and connection screen for HighLevel | HighLevel account, documentation access, an approved workflow |
 
 ## 2. Measure what is missing (Stage 2)
 

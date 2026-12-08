@@ -15,6 +15,7 @@ One engine, several front ends. Nothing about scoring, evidence or comparison li
 
 | Layer | Where | Rule |
 | --- | --- | --- |
+| Studio | `src/app/(studio)` | The private staff screens: overview, reports, leads, usage and limits. Every page, server action and route calls `requireStaff()` or `actorFor("permission")` itself (enforced by a test). Staff identity lives in `src/engine/auth`. |
 | Pages and routes | `src/app/(kija)`, `src/app/api/v1/public` | Thin. Validate input, call the engine, render. Client components never import a provider or read a secret (enforced by a test). |
 | Legacy tool | `src/app/(cliqbux)`, `src/lib/{checks,copy,offer,...}` | The earlier Cliqbux restaurant analyzer. Unchanged, behind its own password. |
 | Route gate | `src/proxy.ts` | Three classes: public, studio (cookie, verified again inside each page), legacy (shared password). Also sets the per-request embed frame policy. |
@@ -79,6 +80,14 @@ A job is a plan of steps. Steps are claimed with a lease (`FOR UPDATE SKIP LOCKE
 ## Reports
 
 A report is a frozen document built from a snapshot, so it never changes when the engine improves. The stored document has the `internal` section removed; internal sales material goes to its own column. States: draft, approved, published, retired. A share link needs an approved or published report.
+
+## The studio
+
+`src/engine/auth` holds sign-in (`login.ts`), sessions (`sessions.ts`), password hashing (`password.ts`), the role table (`permissions.ts`) and account administration (`staff.ts`), with no framework imports so it is tested against a real in-memory database. `src/engine/studio/queries.ts` holds the read queries behind the screens and `src/engine/jobs/budget-admin.ts` the validated, audited budget and switch changes.
+
+`src/app/(studio)/_server/staff.ts` is the one place that turns the cookie into a person and a permission into an answer. Pages show or hide controls by role, but the action behind each control checks again; hiding a button is a courtesy, never the control. Forms use one small client component (`ActionForm`) that shows the result of a server action in words.
+
+Reports reach the studio as drafts. Today that is `npm run studio -- import-report <file>` for a competitive report built from the command line; the public scan stores its own reports under a separate organization and they are not listed here. A person then reads the staff preview, approves, publishes and issues a link.
 
 ## Provenance
 

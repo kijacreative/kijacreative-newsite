@@ -7,7 +7,7 @@ Four words are used, and used strictly.
 - **Blocked**: cannot proceed without something only a person can supply (a key, a decision, network access).
 - **Not built**: no code yet.
 
-Automated tests: 54 files, about 2,600 tests, all passing, none of them needing a network or an API key. Type check and lint are clean.
+Automated tests: 58 files, about 2,670 tests, all passing except one skipped file (the live crawl, which needs a network). None of the rest needs a network or an API key. Type check and lint are clean.
 "Tested" never means "verified against a paid provider's live API": no provider key exists in the build environment (see Blocked).
 
 ## Completed and tested
@@ -33,7 +33,10 @@ Automated tests: 54 files, about 2,600 tests, all passing, none of them needing 
 | Framing and headers | Every page refuses framing except `/embed`; private pages are never cached or indexed | `headers.test.ts`, checked on a production build |
 | Pilot | A first competitive report from live measurements of a real small business | Built and reviewed. The report and its measurement snapshot describe a named business and are kept privately, not in this public repository. |
 | Retention | Public scans, reports and the entered address are deleted after 30 days; spent counters are cleared | `scan-retention.test.ts` |
-| Browser end to end | 65 checks against a production server: headers, every public page at desktop and phone widths, axe accessibility (serious and critical), a Quick Scan from address to an honest failure, an unlisted site refused as a frame | `npm run e2e` |
+| Staff accounts and sign-in | Passwords hashed with scrypt, server-side sessions that store only a hash of the cookie, six roles with one permission table, per-address and per-account lockout, the same answer and timing for every failed sign-in, a redirect that can only land inside the studio, and a tamper-evident audit log | `auth.test.ts` (29), guard tests in `boundaries.test.ts`, `npm run e2e` |
+| Private studio | Overview; reports (list, detail, the exact client preview, approve, publish, retire, create and revoke links, internal brief for roles allowed to see it); leads (import, filters, review, approve, suppress, notes, CSV export); usage (budgets, kill switches, public-scan pause). Every page, action and route re-checks the session and the role. Demonstration reports cannot be published or shared. | `studio.test.ts`, `report-store.test.ts`, boundary guards, `npm run e2e` |
+| Staff command line | `npm run studio` creates staff, lists them, imports a built report as a draft, and verifies the audit chain | run for real; `auth.test.ts` covers the engine it calls |
+| Browser end to end | 129 checks against a production server: headers, every public page at desktop and phone widths, axe accessibility (serious and critical), a Quick Scan from address to an honest failure, an unlisted site refused as a frame, then the studio: the door, lockout, cookie flags, forged cookie, viewer limits, sales import and review, owner approve, publish, link and revoke, budgets and switches, axe on every studio screen, phone widths, sign-out and a stolen cookie, and the audit chain | `npm run e2e` |
 | Dependencies | Next.js 16.5.1; `npm audit --omit=dev` reports 0 findings | see [known-limitations.md](known-limitations.md) |
 
 ## Partly built
@@ -44,17 +47,17 @@ Automated tests: 54 files, about 2,600 tests, all passing, none of them needing 
 | Provider adapters | PageSpeed Insights, CrUX, Google Places, DataForSEO (SERP, keywords, backlinks), Anthropic, ChatGPT and Perplexity answers, Google AI Overview and AI Mode, manual import | Tested against recorded responses and mock servers only. The analysis pipeline calls PSI, CrUX and the local browser; it does not yet call SERP, keywords, backlinks, Places or the LLM. |
 | AI visibility (GEO) | Rules, answer-mention extraction, platform adapters, manual import for Copilot and consumer sessions | No automatic prompt run in the pipeline; no stored runs on a schedule; needs keys |
 | Design and brand | Rules that can be computed from page structure and style | The 16-criterion visual rubric, screenshot review, and the creative director's override screen |
-| Competitive analysis | Complete as a command-line run and as a pure report builder | Not yet a durable job, not yet reachable from a screen |
+| Competitive analysis | Complete as a command-line run and as a pure report builder | Not yet a durable job. The studio cannot start one: a built report enters the studio with `npm run studio -- import-report` |
 | Compact report sections | Headline, score, comparison, gaps, roadmap, methodology | Search, AI answers, revenue, before and after, journey and visual sections |
-| Leads and CRM | Import, dedupe, suppression, workflow, CRM hand-off engine with idempotency and webhook handling | No screens, no webhook route, no live HighLevel account |
+| Leads and CRM | Import, dedupe, suppression, workflow and CRM hand-off engine with idempotency and webhook handling; studio screens for import, review, decision and export | No webhook route, no screen to push a lead to the CRM, no live HighLevel account |
 | GoHighLevel | Contact upsert and webhook signature verification, tested against a mock | Endpoints and header names are unverified against the live reference (see GOHIGHLEVEL.md). Ships disabled. |
 | Monitoring | Table for monitor definitions | No scheduler and no re-measurement runs |
 | Scan result page | Shows score, categories, gaps | No screenshot gallery (screenshot storage is not wired) |
 
 ## Not built
 
-- The private staff studio and staff login (the route gate exists; `requireStaff` and every page behind it do not).
-- Lead import, review and campaign screens.
+- Staff management, password change and reset screens, and two-factor or single sign-on. Accounts are made with `npm run studio`.
+- Starting an analysis from the studio, and screens for competitor overrides, monitoring and campaigns.
 - Journey analysis (reading how a customer gets from landing to enquiry or checkout, never submitting anything).
 - Before vs After against a labelled prototype.
 - Proposal and outreach asset generation (never sent automatically).
@@ -70,6 +73,6 @@ Automated tests: 54 files, about 2,600 tests, all passing, none of them needing 
 | API keys: PageSpeed, CrUX, DataForSEO, an AI platform, Google Places | Kija | No field data, rankings, keyword volume, backlinks, AI visibility or place data. Reports say so. |
 | Open outbound network for measurement workers | Hosting | In the build sandbox third-party hosts were blocked, so peer pages did not render fully; the engine discarded those lab results and reported them unavailable. |
 | HighLevel account, documentation access and an approved workflow | Kija | GHL stays disabled. No lead can be enrolled in anything. |
-| Product name | Kija | The product is "KIJA Growth Intelligence". "Signal Test" already names the Brand Signal Test on the Kija site. |
+| Name relationship | Kija | The product is "Kija Signal Test" (set on Kija's instruction). Kija should confirm how it relates to the Brand Signal Test on the Kija site: one tool with a shared entry point, or two. Not a blocker for the code. |
 | Kija staging site address | Kija | Needed for Before vs After. |
 | A verified small, independent, direct peer for each pilot business | Kija or a longer search | Discovery finds search competitors and larger reference brands; confirming a like-for-like peer takes a person. Reports say which peers are not like-for-like. |

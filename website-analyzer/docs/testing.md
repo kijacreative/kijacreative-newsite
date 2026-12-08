@@ -2,10 +2,10 @@
 
 | Command | What it runs | Needs |
 | --- | --- | --- |
-| `npm test` | About 2,600 unit and integration tests in 56 files, in roughly 30 seconds | Nothing: no network, no API key, no browser server |
+| `npm test` | About 2,670 unit and integration tests in 58 files (one skipped without a network), in roughly 40 seconds | Nothing: no network, no API key, no browser server |
 | `npm run typecheck` | `tsc --noEmit`, strict | |
 | `npm run lint` | ESLint over the whole repository | |
-| `npm run e2e` | 65 browser checks against a real production server | A production build (`npm run build`, or `npm run e2e -- --build`) and Chromium |
+| `npm run e2e` | 129 browser checks against a real production server, public product and private studio. `-- --shots <dir>` also saves screenshots | A production build (`npm run build`, or `npm run e2e -- --build`) and Chromium |
 | `LIVE=1 npx vitest run tests/live-crawl.test.ts` | The legacy tool's crawl against a real site | Network. Skipped otherwise |
 
 All of these pass on the current branch. The one skipped file is the live crawl above.
@@ -27,7 +27,8 @@ All of these pass on the current branch. The one skipped file is the live crawl 
 - every public page at desktop and phone widths: it loads, throws no script error, does not scroll sideways, has one heading;
 - axe-core on every public page: no serious or critical accessibility violation;
 - the headline as real page text, the call-to-action wording, an IP address refused in plain words, a valid address moving to a private result page, and an unreadable site reported honestly with no invented score;
-- a page that is not on the allow-list failing to frame the embed (the browser's own refusal).
+- a page that is not on the allow-list failing to frame the embed (the browser's own refusal);
+- the studio, signed in as real staff in a throwaway database. The door: every studio page sends a visitor without a session to sign-in, the lead export is not served to them, a wrong password and an unknown address get the same answer, eight wrong guesses lock the account, a forged cookie is turned back, the cookie is HttpOnly, SameSite Lax and limited to `/studio`, and the redirect after sign-in cannot leave the studio. Roles: a viewer can read but is not offered, and cannot perform, approval, import or export. Sales can import leads, approve and suppress, and export a CSV without the suppressed lead; a re-import skips the suppressed one. An owner can approve a report, publish it, create a link (shown once), open the report as a visitor with no account, revoke the link and see it stop working. Usage: a daily cap below a per-scan cap is refused, enabling paid services is explicit, one switch can pause public scans and a visitor then gets an honest refusal. Every studio screen passes axe, none scrolls sideways at phone width, and after sign-out a copied cookie no longer works. The run ends by verifying the audit log's hash chain.
 
 It spends nothing and uses no key. It is not part of `npm test` because it needs a build and a browser; run it in CI after the build.
 
@@ -39,7 +40,10 @@ It spends nothing and uses no key. It is not part of `npm test` because it needs
 - no source references an email or SMS service or a CRM message-sending endpoint;
 - scoring and rules never read the clock or a random number;
 - client components never read a secret or import a provider;
-- no source contains something shaped like a real API key.
+- no source contains something shaped like a real API key;
+- the studio: every page calls `requireStaff()`, every exported action calls `actorFor(permission)` before touching data, the lead export route checks the session and the permission, no studio file uses `dangerouslySetInnerHTML`, client components import no engine or server code, the session cookie is written in one file with `httpOnly: true`, and no studio route handler accepts POST, PUT, PATCH or DELETE.
+
+**Staff accounts and studio** (`tests/engine/auth.test.ts`, `tests/engine/studio.test.ts`): password hashing and rejection of weak passwords, session creation, expiry and revocation, disabled users, lockout and its window, identical failure for every cause, the role table (every action, every role), the safe redirect rules against dozens of hostile paths, the audit log's hash chain and its secret redaction, budget and switch administration (including the public organization), report lifecycle limited to the caller's organization, and the studio's database queries. A mutation check was run by hand: removing a `requireStaff`, an `actorFor` or a `can` call, or enabling a disabled user, makes a test fail.
 
 **Generated documents** (`tests/engine/docs-generated.test.ts`): `docs/database-schema.md` and `docs/scoring-rules.md` must match what the code produces, and every table needs a one-line purpose. After changing the schema or a rule, run `npx tsx scripts/generate-docs.ts`.
 

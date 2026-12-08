@@ -4,12 +4,13 @@ Written to be read before a decision, not after. The itemised state is in [statu
 
 ## What the product cannot do yet
 
-- **There is no staff studio.** No login, no prospect list, no approval screens, no usage or kill-switch screens, no share-link manager. Everything that needs a person (approving a report, issuing a link, suppressing a lead, pausing public scans) can be done today only in code, the command line or SQL.
+- **The studio is small on purpose.** Staff can sign in, read and approve reports, issue and revoke links, import and review leads, suppress businesses, export a CSV, and set budgets and kill switches. They cannot yet start an analysis from a screen, add or manage staff accounts or change a password (command line only), edit a competitor list, connect HighLevel, or see a list of their own sessions. Sign-in is a password alone: no two-factor step, no single sign-on, no self-service reset.
+- **Reports reach the studio from the command line.** A competitive report is built with `scripts/` and loaded with `npm run studio -- import-report`. Public Quick Scan reports belong to the visitor, live in a separate organization and are not listed.
 - **The Quick Scan usually withholds the overall score.** It measures what a crawl can measure. The score needs at least 60% of the weighted checks, and AI visibility and the visual rubric are not measured yet. Category scores for what was measured are shown, with the gaps named. The threshold was kept deliberately rather than lowered to show a number.
 - **No automatic search, ranking, keyword, backlink, place or AI-answer measurement.** The adapters exist and are tested against recorded responses; the pipeline does not call them, and there are no keys.
 - **No visual design review.** The 16-criterion rubric and the creative director's override screen are not built. Design is scored only from checks computable from page structure and style.
 - **No journey analysis, no Before vs After, no proposals or outreach assets, no revenue simulator screen, no PDF export, no monitoring runs.** Engine pieces exist for the simulator and the potential gap; nothing presents them.
-- **Competitive reports are command-line runs.** They are not durable jobs and are not reachable from a screen.
+- **Competitive reports are command-line runs.** They are not durable jobs and cannot be started from a screen; only the finished report can be loaded into the studio.
 - **The scan result page has no screenshots.** Screenshot storage is not wired.
 - **No standalone worker.** The web process runs scans after responding. Heavy or steady traffic needs a worker.
 - **Progress is polled**, not pushed.
@@ -43,5 +44,5 @@ A pilot report is built with this engine but is not stored in it: it describes a
 - **A link-preview robot can use up a shared link's view limit.**
 - **No favicon** for the public pages, so browsers log a 404 for it.
 - **The browser end-to-end suite is not wired into CI.** `npm run e2e` exists and passes ([testing.md](testing.md)), but nothing runs it automatically.
-- **The product name is undecided.** It is "KIJA Growth Intelligence". "Signal Test" already names the Brand Signal Test on the Kija site. Renaming is one file (`src/engine/brand.ts`) plus the tests that pin it, but it also changes the crawler's name and `robots.txt` token, which site owners may already be blocking.
+- **The product is named "Kija Signal Test", and Kija has not yet said how that relates to the Brand Signal Test already on kijacreative.com.** The name was set on Kija's instruction (the original brief called it "KIJA Growth Intelligence" as a working name). If the two are meant to be one tool, the public pages and the Brand Signal Test need a shared entry point; if they are separate, the page copy should say so. The name lives in `src/engine/brand.ts`. It also sets the crawler's user agent (`KijaSignalTestBot`) and `robots.txt` token, so it should be settled before the crawler runs against real sites at volume, because site owners who block a token by name will not know a later rename.
 - **GoHighLevel is disabled and unverified** ([GOHIGHLEVEL.md](GOHIGHLEVEL.md)).

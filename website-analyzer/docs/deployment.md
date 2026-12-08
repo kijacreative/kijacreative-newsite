@@ -39,6 +39,16 @@ All of these are decisions for Kija, in this order.
 4. Add the section to the Kija home page and compare Lighthouse before and after.
 5. Switch on providers one at a time: add the key, make **one** test call, confirm it against the provider's documentation, then open a small budget.
 
+## Creating the first owner
+
+The studio has no sign-up and no default account. On the server, with the production environment set (`DATABASE_URL`):
+
+```bash
+npm run studio -- create-staff --email you@kijacreative.com --name "Your Name" --role owner
+```
+
+It asks for the password twice without showing it. Use `--password-stdin` to pipe one in instead. Never put a password in an argument. Add colleagues the same way with a lower role (`viewer`, `sales`, `analyst`, `creative_director`, `admin`). `set-password` and `disable` change an account, and end its sessions. `import-report <file>` loads a competitive report as a draft for review, and `verify-audit` checks the audit log's hash chain.
+
 ## Running the web app
 
 ```bash
@@ -78,5 +88,8 @@ npx tsx scripts/run-pilot.ts --out ./pilot-out --browser
 - [ ] `PUBLIC_BASE_URL` was set **during the build**: `curl -s https://HOST/sitemap.xml` names the real host, not `localhost`.
 - [ ] `/bot` is reachable on the host named in the crawler's user agent.
 - [ ] Headers checked with the commands above.
+- [ ] `/studio` while signed out redirects to the sign-in page, and the sign-in page is not indexed, cached or framable.
+- [ ] An owner exists, signs in, and `npm run studio -- verify-audit` reports the log intact.
+- [ ] The sign-in limit is per network address, so the host must overwrite `X-Forwarded-For` (same requirement as the public scan limit).
 - [ ] No provider budget is open that you did not mean to open.
 - [ ] The legacy database connection's certificate-verification setting has been reviewed ([security-model.md](security-model.md)).
