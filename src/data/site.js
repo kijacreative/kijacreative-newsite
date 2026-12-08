@@ -7,7 +7,11 @@
    analyze.kijacreative.com is a PROPOSED host name. Nothing is deployed there yet, so confirm it (or change it)
    before this section goes live, and add this site's origins to EMBED_ALLOWED_ORIGINS on the analyzer.
    KIJA_ANALYZER_ORIGIN overrides it at build time (staging, local checks).
-   https only. http is accepted for a loopback address so a local copy can be tested. */
+   https only. http is accepted for a loopback address so a local copy can be tested, but never on a production build.
+
+   A production build (Vercel sets VERCEL_ENV=production) leaves the section out unless KIJA_ANALYZER_ORIGIN names the
+   host explicitly, so merging this does not publish a link to a name nobody operates. Preview and local builds use the
+   proposed default so the section can be reviewed. */
 export const ANALYZER_DEFAULT_ORIGIN = 'https://analyze.kijacreative.com';
 export function analyzerOrigin(raw = process.env.KIJA_ANALYZER_ORIGIN || ANALYZER_DEFAULT_ORIGIN) {
   let u;
@@ -17,6 +21,14 @@ export function analyzerOrigin(raw = process.env.KIJA_ANALYZER_ORIGIN || ANALYZE
   if (u.username || u.password) throw new Error('analyzer origin must not carry credentials');
   if ((u.pathname !== '/' && u.pathname !== '') || u.search || u.hash) throw new Error(`analyzer origin must be a bare origin, without a path: ${raw}`);
   return u.origin;
+}
+const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
+export function analyzerConfig(env = process.env) {
+  const explicit = env.KIJA_ANALYZER_ORIGIN || '';
+  const production = env.VERCEL_ENV === 'production';
+  const origin = analyzerOrigin(explicit || ANALYZER_DEFAULT_ORIGIN);
+  if (production && LOOPBACK.includes(new URL(origin).hostname)) throw new Error(`a production build cannot point the analyzer at a loopback address: ${origin}`);
+  return { origin, explicit: Boolean(explicit), enabled: !production || Boolean(explicit) };
 }
 
 export const site = {
@@ -60,8 +72,9 @@ export const site = {
   // are pasted into GHL, since the site is then on a different origin.
   leadEndpoint: '/api/lead',
 
-  // The website analyzer's deployed origin; see analyzerOrigin() above.
-  analyzer: { origin: analyzerOrigin() },
+  // The website analyzer's deployed origin and whether the home page shows it; see analyzerConfig() above. A getter, so
+  // code that only needs other site constants (the lead function) never evaluates it.
+  get analyzer() { return analyzerConfig(); },
 
   // GHL — see CLAUDE.md before changing any of these.
   ghl: {

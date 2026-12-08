@@ -53,8 +53,8 @@ describe("identity keys", () => {
     expect(normalizeName("The Caf\xe9 Ros\xe9, LLC")).toBe(normalizeName("cafe rose"));
   });
   it("derives a stable lead key from the strongest identity, independent of row order and casing", () => {
-    const k1 = dedupeKeys({ name: "Steel & Saddle", region: "TX" }, "steelandsaddle.com");
-    const k2 = dedupeKeys({ name: "STEEL AND SADDLE LLC", region: "tx" }, "steelandsaddle.com");
+    const k1 = dedupeKeys({ name: "Salt & Sage", region: "TX" }, "saltandsage.com");
+    const k2 = dedupeKeys({ name: "SALT AND SAGE LLC", region: "tx" }, "saltandsage.com");
     expect(leadKeyFor("org_a", k1, "x")).toBe(leadKeyFor("org_a", k2, "y"));
     expect(leadKeyFor("org_a", k1, "x")).not.toBe(leadKeyFor("org_b", k1, "x"));
     expect(leadKeyFor("org_a", k1, "x")).toMatch(/^led_[0-9a-f]{20}$/);

@@ -10,7 +10,7 @@ as this folder:
 | --- | --- |
 | Markup (`analyzerSection()`), placed between the hero and the Signal section | `src/pages/home-b.js` |
 | Styles (`.kb-analyzer*`, design tokens only) | `src/global.css` |
-| The analyzer's address: `site.analyzer.origin`, default `https://analyze.kijacreative.com`, override with the `KIJA_ANALYZER_ORIGIN` build variable | `src/data/site.js` |
+| The analyzer's address: `site.analyzer.origin`, default `https://analyze.kijacreative.com`, override with the `KIJA_ANALYZER_ORIGIN` build variable. A **production** build (`VERCEL_ENV=production`) leaves the section out until that variable is set, so merging does not publish a link to a host nobody operates yet. Preview and local builds show it with the default. | `src/data/site.js` |
 | Placement and loader check (runs in `npm run check`) | `scripts/check.mjs` |
 
 `analyzer-section.html` in this folder is the host-neutral version of the same section, for any other page or site.
@@ -41,15 +41,18 @@ host name that nothing answers on yet.
 
 - The headline and the lead-in are text in the Kija page, so they are indexed and read by screen readers. The frame
   has a title.
-- The container reserves 170 px (260 px on narrow screens), which covers the form's measured height of about 165 px
-  wide and about 255 px when the field and button stack, so nothing shifts when the frame appears. A test page
-  measured zero cumulative layout shift from this section. An error message adds about 40 px after the visitor acts.
-  Set `data-initial-height` on the script tag to override the starting height.
+- The container reserves 190 px (285 px when it is narrower than 520 px), a little above the form's measured height
+  (165 to 184 px in one row, depending on whether the fine print wraps; 255 to 277 px when the field and button stack, which
+  happens below a width of about 510 px), so nothing shifts when the frame appears. A test page measured no added layout
+  shift at 280 to 1280 px viewports. An error message adds about 40 px after the visitor acts. Set `data-initial-height` on the
+  script tag to override the starting height.
 - The frame is lazy, and the script is deferred and about 1 KB, so neither blocks the first paint.
 - Without JavaScript, or if the loader never arrives (blocked, host down), the reserved box shows a plain "Analyze my
-  website" link to the analyzer instead of a hole. The link disappears when the frame is added. If the frame is added but
-  the analyzer refuses to be framed (this site's origin is missing from `EMBED_ALLOWED_ORIGINS`), the browser's own error
-  shows in the box, so check 2 below matters.
+  website" link to the analyzer instead of a hole. The link stays until the loader reports the form is really there (it
+  sets `data-kgi-ready` on the mount after the first valid height message from the frame). If the frame is added but is
+  refused (this site's origin is missing from `EMBED_ALLOWED_ORIGINS`), is down or never reports, the frame stays hidden
+  and the link stays visible. Deploy the analyzer before, or together with, a site build that includes the section: the
+  site's styles rely on that marker, which older copies of `embed.js` do not set.
 
 ## Check it before launch
 

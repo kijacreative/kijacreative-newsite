@@ -21,7 +21,7 @@ import { patchPages, perfectRecords, runRule, scoredOf, urlOf } from "./fixtures
 import type { IndustryClassification } from "@/engine/core/evidence-kinds";
 
 /**
- * Regression tests for the problems a review of the first Punchy Cowboy pilot found. Each one pins a
+ * Regression tests for the problems a review of the first pilot run found. Each one pins a
  * behaviour that was wrong on real data: a peer called "far larger" because a hosted platform keeps products
  * out of its sitemap, a "typical price" taken from two sticker pages, a "search competitor" label with no
  * search ever sampled, and so on. Nothing here is a measurement of a real site.
@@ -43,17 +43,17 @@ const withOffer = (n: number, price: string): PageSignals =>
 /* ---------------------------------- scale and customer ---------------------------------- */
 
 describe("size comparison on hosted platforms that keep products out of the sitemap", () => {
-  // The subject's sitemap lists 22 pages and no products; the candidate's lists 380 including 319 products.
-  const subject = profile("subject.test", { sitemapUrls: 22, productCount: null, productsOutsideSitemap: true });
-  const big = profile("big.test", { sitemapUrls: 380, productCount: 319 });
+  // The subject's sitemap lists 20 pages and no products; the candidate's lists 400 including 300 products.
+  const subject = profile("subject.test", { sitemapUrls: 20, productCount: null, productsOutsideSitemap: true });
+  const big = profile("big.test", { sitemapUrls: 400, productCount: 300 });
 
   it("leaves product pages out of both counts, so a catalogue is not compared with a sitemap that has none", () => {
-    expect(sizeRatio(subject, big)).toEqual({ ratio: (380 - 319) / 22, basis: "non_product_urls" });
+    expect(sizeRatio(subject, big)).toEqual({ ratio: (400 - 300) / 20, basis: "non_product_urls" });
     expect(scaleMismatch(subject, big).mismatch).toBe(false);
   });
   it("compares plain totals when both sitemaps list their products", () => {
-    const listed = profile("subject.test", { sitemapUrls: 22, productCount: 10 });
-    expect(sizeRatio(listed, big)).toEqual({ ratio: 380 / 22, basis: "all_urls" });
+    const listed = profile("subject.test", { sitemapUrls: 20, productCount: 10 });
+    expect(sizeRatio(listed, big)).toEqual({ ratio: 400 / 20, basis: "all_urls" });
     expect(scaleMismatch(listed, big).mismatch).toBe(true);
   });
   it("does not guess when a count is missing", () => {
@@ -66,7 +66,7 @@ describe("size comparison on hosted platforms that keep products out of the site
     expect(scaleMismatch(base, profile("x.test", { sitemapUrls: 12, productCount: 2 })).mismatch).toBe(true);
   });
   it("words the reason as a count of sitemap pages, not a claim about catalogue size", () => {
-    const why = scaleMismatch(profile("subject.test", { sitemapUrls: 22, productCount: 5 }), profile("huge.test", { sitemapUrls: 1868, productCount: 1797 })).why ?? "";
+    const why = scaleMismatch(profile("subject.test", { sitemapUrls: 20, productCount: 5 }), profile("huge.test", { sitemapUrls: 2000, productCount: 1900 })).why ?? "";
     expect(why).toMatch(/sitemap lists about \d+ times as many pages/);
     expect(why).not.toMatch(/catalogue/);
   });
@@ -101,7 +101,7 @@ describe("how a peer is described", () => {
     expect(peerClassLabel("aspirational", false)).toBe("Aspirational reference");
   });
 
-  const subject = profile("subject.test", { sitemapUrls: 22, productCount: null, productsOutsideSitemap: true });
+  const subject = profile("subject.test", { sitemapUrls: 20, productCount: null, productsOutsideSitemap: true });
   const scored = (domain: string, over: Partial<BusinessProfile>, extra: Partial<ScoredCandidate> = {}): ScoredCandidate => {
     const p = profile(domain, over);
     const relevance = scoreRelevance(subject, p, { serp: null });
@@ -188,15 +188,15 @@ describe("product vocabulary", () => {
     expect(p.terms["ranch"] / p.terms["hat"]).toBeLessThan(4);
   });
   it("removes the store's own name as a phrase, not just word by word", () => {
-    const pages = [makePage({ url: "https://s.test/", pageType: "home", title: "Punchy Cowboy | Western Tees", h1s: ["Punchy Cowboy"] })];
-    const p = buildBusinessProfile({ url: "https://s.test", name: "Punchy Cowboy", pages, classification: cls });
-    expect(p.terms["punchy cowboy"]).toBeUndefined();
-    expect(p.terms["punchy"]).toBeUndefined();
+    const pages = [makePage({ url: "https://s.test/", pageType: "home", title: "Sample Store | Western Tees", h1s: ["Sample Store"] })];
+    const p = buildBusinessProfile({ url: "https://s.test", name: "Sample Store", pages, classification: cls });
+    expect(p.terms["sample store"]).toBeUndefined();
+    expect(p.terms["sample"]).toBeUndefined();
     expect(p.terms["western"]).toBeGreaterThan(0);
   });
   it("notes when a site sells products that its sitemap leaves out", () => {
     const pages = [makePage({ url: "https://s.test/", pageType: "home" }), withPrice(1, "$20"), withPrice(2, "$22")];
-    const outside = buildBusinessProfile({ url: "https://s.test", name: "S", pages, classification: cls, sitemap: { totalUrls: 22, urlsByType: { home: 1, other: 21 } } });
+    const outside = buildBusinessProfile({ url: "https://s.test", name: "S", pages, classification: cls, sitemap: { totalUrls: 20, urlsByType: { home: 1, other: 19 } } });
     expect(outside.productsOutsideSitemap).toBe(true);
     const listed = buildBusinessProfile({ url: "https://s.test", name: "S", pages, classification: cls, sitemap: { totalUrls: 60, urlsByType: { product: 50, other: 10 } } });
     expect(listed.productsOutsideSitemap).toBe(false);
@@ -406,11 +406,11 @@ describe("opportunities", () => {
       expect(isPlatformControlled(id), id).toBe(false);
     }
     const plain = derive(rules);
-    const hosted = derive(rules, { hostedStorefront: { platform: "Dashery" } });
+    const hosted = derive(rules, { hostedStorefront: { platform: "ExampleHost" } });
     const noindex = hosted.find((o) => o.key === "seo.indexability.noindex");
     const depth = hosted.find((o) => o.key === "seo.content.depth");
     expect(noindex?.platformDependent).toBe(true);
-    expect(noindex?.basis).toMatch(/if Dashery allows the change/);
+    expect(noindex?.basis).toMatch(/if ExampleHost allows the change/);
     expect(noindex?.feasibility).toBeLessThanOrEqual(0.4);
     expect(depth?.platformDependent).toBe(false);
     expect(plain.find((o) => o.key === "seo.indexability.noindex")?.platformDependent).toBe(false);

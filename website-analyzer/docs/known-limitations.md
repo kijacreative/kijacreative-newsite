@@ -16,15 +16,15 @@ Written to be read before a decision, not after. The itemised state is in [statu
 - **Progress is polled**, not pushed.
 - **Old scans are deleted when the next scan is submitted**, not on a schedule. A quiet site keeps expired data until its next visitor.
 
-## What a first competitive report may not show
+## What a competitive report may leave out
 
-A pilot report is built with this engine but is not stored in it: it describes a named business, so it is kept privately. Reports built with the engine as it stands can be expected to lack some things:
+Reports built with the engine as it stands leave some things out, and say so. Pilot reports are kept privately (see [MIGRATION.md](../MIGRATION.md)).
 
-- **No overall score** when fewer than 60% of the weighted checks were measured (or fewer than 50% within a category). The thresholds are deliberate and were not lowered to show a number.
-- **No like-for-like peer comparison** unless a small, independent, direct peer was confirmed by a person. Discovery finds search competitors and larger reference brands.
-- **No speed comparison against peers whose pages did not fully load** in the measurement sandbox. Third-party hosts were blocked there, so those lab results are discarded and reported as unavailable.
-- **No field data or rankings** without provider keys.
-- **Fixes that depend on a hosted platform.** Whether a recommended change is possible can depend on what the platform allows, so the report asks that question before recommending it.
+- **An overall score**, when too little was measured: under 60% of the weighted checks overall, or under 50% within a category. The thresholds are deliberate.
+- **A like-for-like comparison**, until a person has confirmed a small, independent, direct peer. Discovery finds search competitors and larger reference brands.
+- **Lab speed for peers whose pages did not load fully** in the measurement environment. Those results are discarded, not estimated.
+- **Field data and rankings**, without provider keys.
+- **Certainty about fixes that depend on the hosting platform**, because whether a change is possible can depend on what the platform allows.
 
 ## About the data
 

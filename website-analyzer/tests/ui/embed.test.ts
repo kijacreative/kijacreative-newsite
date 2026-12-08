@@ -28,6 +28,13 @@ describe("embed.js (runs on the host's page, so it is held to a strict standard)
     expect(loader).toMatch(/mount\.querySelector\("iframe"\)/);
   });
 
+  it("marks the mount ready only after a valid height message from its own frame", () => {
+    const ready = loader.indexOf('mount.setAttribute("data-kgi-ready"');
+    expect(ready).toBeGreaterThan(-1);
+    expect(ready).toBeGreaterThan(loader.indexOf("typeof data.height"));
+    expect(ready).toBeGreaterThan(loader.indexOf("event.source !== frame.contentWindow"));
+  });
+
   it("is small enough not to matter for page speed", () => {
     expect(Buffer.byteLength(loader)).toBeLessThan(2500);
   });
@@ -53,8 +60,8 @@ describe("the embedded form", () => {
 describe("the Kija site snippet", () => {
   it("keeps the headline and lead-in as real page text and reserves the frame's height", () => {
     expect(snippet).toMatch(/<h2 id="analyzer-heading">Is your website working as hard as you are\?<\/h2>/);
-    expect(snippet).toMatch(/\.analyzer__frame \{ min-height: 170px; \}/);
-    expect(snippet).toMatch(/max-width: 540px\) \{ \.analyzer__frame \{ min-height: 260px; \}/);
+    expect(snippet).toMatch(/\.analyzer__frame \{ min-height: 190px; \}/);
+    expect(snippet).toMatch(/max-width: 519px\) \{ \.analyzer__frame \{ min-height: 285px; \}/);
   });
 
   it("loads the script deferred, and offers a plain link when JavaScript is off", () => {

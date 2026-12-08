@@ -258,9 +258,9 @@ describe("ReportView", () => {
 
   it("does not double the full stop when a peer name already ends in one", () => {
     const d = clone(doc);
-    d.comparison!.trails[0]!.bestPeerName = "Sendero Provisions Co.";
+    d.comparison!.trails[0]!.bestPeerName = "Mesa Provisions Co.";
     const html = render(d);
-    expect(html).toContain("points behind Sendero Provisions Co.<");
+    expect(html).toContain("points behind Mesa Provisions Co.<");
     expect(html).not.toContain("Co..");
   });
 

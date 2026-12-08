@@ -47,7 +47,7 @@ next-env.d.ts
 # private pilot material: a named business's report and measurement snapshots are kept out of this public repository
 /docs/pilot/
 /pilot-out/
-*.analyses.json
-*.analyses.json.gz
-*.report.json
-*.report.internal.json
+*.analyses.json*
+*.report*.json*
+report.html
+report.pdf

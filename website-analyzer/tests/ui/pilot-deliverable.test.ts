@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 // The pilot report and its snapshot describe a named business. They are kept privately, not in this public repository,
 // so these checks run only where a copy has been put at `dir` (or KIJA_PILOT_DIR).
-const dir = process.env.KIJA_PILOT_DIR || "docs/pilot/punchycowboy";
-const present = existsSync(`${dir}/report.html`) && existsSync(`${dir}/snapshot.analyses.json.gz`);
+const dir = process.env.KIJA_PILOT_DIR ?? "";
+const present = dir !== "" && existsSync(`${dir}/report.html`) && existsSync(`${dir}/snapshot.analyses.json.gz`);
 
-describe.skipIf(!present)("the stored Punchy Cowboy pilot deliverable", () => {
+describe.skipIf(!present)("the stored pilot deliverable", () => {
   const read = () => readFileSync(`${dir}/report.html`, "utf8");
 
   it("is one self-contained, non-indexed page with no script", () => {
@@ -45,7 +45,7 @@ describe.skipIf(!present)("the stored Punchy Cowboy pilot deliverable", () => {
   it("is backed by a snapshot that is real measurement, not a demo fixture", () => {
     const snapshot = JSON.parse(gunzipSync(readFileSync(`${dir}/snapshot.analyses.json.gz`)).toString("utf8")) as Array<{ domain: string; label?: string }>;
     expect(snapshot.length).toBeGreaterThanOrEqual(3);
-    expect(snapshot.map((a) => a.domain)).toContain("punchycowboy.com");
+    if (process.env.KIJA_PILOT_SUBJECT) expect(snapshot.map((a) => a.domain)).toContain(process.env.KIJA_PILOT_SUBJECT);
     const modes = new Set([...JSON.stringify(snapshot).matchAll(/"mode":"([a-z]+)"/g)].map((m) => m[1]));
     expect([...modes]).toEqual(["live"]);
   });

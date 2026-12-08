@@ -2,7 +2,7 @@
  * Browser checks for the private studio. Called from run.ts with the running server's address.
  *
  * The database is prepared before the server starts, through the same command-line tool a person would use
- * (scripts/studio.ts): four staff accounts of different roles and the real Punchy Cowboy pilot report as a draft.
+ * (scripts/studio.ts): four staff accounts of different roles and a saved pilot report as a draft.
  * Then a real Chromium signs in as each of them. Nothing here spends money, sends anything or reads another site.
  */
 import { spawnSync } from "node:child_process";
@@ -26,10 +26,10 @@ type Persona = keyof typeof PERSONAS;
  * studio checks. Without it run.ts skips them and says so.
  */
 export function pilotSnapshotPath(root: string): string {
-  const p = process.env.KIJA_PILOT_SNAPSHOT || "docs/pilot/punchycowboy/snapshot.analyses.json.gz";
-  return isAbsolute(p) ? p : join(root, p);
+  const p = process.env.KIJA_PILOT_SNAPSHOT ?? "";
+  return p === "" || isAbsolute(p) ? p : join(root, p);
 }
-export const hasPilotSnapshot = (root: string): boolean => existsSync(pilotSnapshotPath(root));
+export const hasPilotSnapshot = (root: string): boolean => pilotSnapshotPath(root) !== "" && existsSync(pilotSnapshotPath(root));
 
 /** Creates the accounts and stores the pilot report. Run once, before the server opens the database. */
 export function seedStudio(root: string, dataDir: string, reportJsonPath: string): void {

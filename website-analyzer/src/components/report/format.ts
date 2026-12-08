@@ -53,7 +53,7 @@ export const initials = (label: string): string =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
-/** Adds a full stop unless the text already ends with one, so "Sendero Provisions Co." does not become "Co..". */
+/** Adds a full stop unless the text already ends with one, so "Mesa Provisions Co." does not become "Co..". */
 export function endSentence(text: string): string {
   const t = text.trimEnd();
   return /[.!?]$/.test(t) ? t : `${t}.`;

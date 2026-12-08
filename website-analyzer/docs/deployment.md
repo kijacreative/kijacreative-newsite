@@ -1,6 +1,6 @@
 # Deployment
 
-**Nothing here has been deployed.** This directory arrives in a pull request that has not been merged. Nothing has been merged to the production branch, no DNS record has been changed and no paid service has been switched on. Do those only when you decide to.
+**Nothing here has been deployed.** Nothing has been merged to the production branch, no DNS record has been changed and no paid service has been switched on. Do those only when you decide to.
 
 This document covers the Signal Test app in `website-analyzer/`. It is deployed on its own, separately from the static kijacreative.com build at the repository root: create a second project whose root directory is `website-analyzer`, so the root project's build and `vercel.json` are untouched.
 
@@ -36,7 +36,7 @@ All of these are decisions for Kija, in this order.
 1. Create the host name (proposed: `analyze.kijacreative.com`). **The crawler's user agent links to `/bot` on this host**, so it must be live before the crawler reads any third-party site from production.
 2. Set the production environment. Keep every provider budget closed until you have read [cost-controls.md](cost-controls.md).
 3. Deploy from a reviewed pull request. Do not deploy from this branch directly to production.
-4. Add the section to the Kija home page and compare Lighthouse before and after.
+4. Set `KIJA_ANALYZER_ORIGIN` for the Kija site's production build (the home page section is already in its source and is left out of a production build until then), and compare Lighthouse before and after.
 5. Switch on providers one at a time: add the key, make **one** test call, confirm it against the provider's documentation, then open a small budget.
 
 ## Creating the first owner
@@ -68,7 +68,7 @@ npx tsx scripts/analyze-site.ts https://example.com --depth competitive --browse
 npx tsx scripts/run-pilot.ts --out ./pilot-out --browser
 ```
 
-- **Open outbound access matters.** In a sandbox that allow-lists hosts, the third-party scripts and styles a site loads are blocked, so its page does not render the way a visitor sees it. The engine detects this, discards the lab result and reports it unavailable. The first pilot showed exactly this for its peers.
+- **Open outbound access matters.** In a sandbox that allow-lists hosts, the third-party scripts and styles a site loads are blocked, so its page does not render the way a visitor sees it. The engine detects this, discards the lab result and reports it unavailable.
 - Inside a container that cannot create a Chromium sandbox, set `GI_BROWSER_NO_SANDBOX=1` (or run as an unprivileged user).
 - These scripts read credentials from the environment and never open a budget; paid calls are refused.
 

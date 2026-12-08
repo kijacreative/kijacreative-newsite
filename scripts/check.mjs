@@ -2,6 +2,9 @@
 /* Pre-launch checks over dist/. Run after `npm run build`. */
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { site } from '../src/data/site.js';
+
+const analyzer = site.analyzer;
 
 const dist = 'dist';
 async function walk(d, out = []) {
@@ -41,23 +44,32 @@ for (const f of files) {
 }
 
 /* The website analyzer sits directly below the hero on the home page (src/pages/home-b.js, site.analyzer).
-   Guard the placement and the parts that keep the page whole when the frame does not load. */
+   Guard the placement and the parts that keep the page whole when the frame does not load. A production build without
+   KIJA_ANALYZER_ORIGIN leaves the section out on purpose (src/data/site.js); then the check expects it to be absent. */
 {
   const home = await readFile(join(dist, 'index.html'), 'utf8');
   const where = '/ — analyzer section';
-  if (!/<\/header>\s*(?:<!--[\s\S]*?-->\s*)*<section class="kb-analyzer"/.test(home)) problems.push(`${where}: must be the element directly after the hero`);
-  const loaders = [...home.matchAll(/<script src="([^"]*\/embed\.js)"[^>]*data-target="kija-analyzer"/g)].map((m) => m[1]);
-  if (loaders.length !== 1) problems.push(`${where}: expected one loader script, found ${loaders.length}`);
-  else {
-    const u = new URL(loaders[0]);
-    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname))) problems.push(`${where}: loader must be https (${loaders[0]})`);
-    const fallback = (home.match(/class="[^"]*kb-analyzer__fallback[^"]*" href="([^"]+)"/) || [])[1];
-    if (fallback !== `${u.origin}/`) problems.push(`${where}: fallback link (${fallback || 'missing'}) must point at the same origin as the loader (${u.origin}/)`);
+  const attr = (tag, name) => (tag.match(new RegExp(`\\s${name}="([^"]*)"`)) || [])[1];
+  const sec = (home.match(/<section\b[^>]*\bclass="kb-analyzer"[\s\S]*?<\/section>/) || [''])[0];
+  const loaderTags = [...home.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]).filter((t) => /\bsrc="[^"]*\/embed\.js"/.test(t));
+  if (!analyzer.enabled) {
+    if (sec || loaderTags.length) problems.push(`${where}: this build leaves the analyzer out, but its markup is in the page`);
+  } else {
+    if (!/<\/header>\s*(?:<!--[\s\S]*?-->\s*)*<section\b[^>]*\bclass="kb-analyzer"/.test(home)) problems.push(`${where}: must be the element directly after the hero`);
+    const mine = loaderTags.filter((t) => attr(t, 'data-target') === 'kija-analyzer');
+    if (mine.length !== 1 || loaderTags.length !== 1) problems.push(`${where}: expected exactly one embed loader for #kija-analyzer, found ${mine.length} of ${loaderTags.length}`);
+    else {
+      const u = new URL(attr(mine[0], 'src'));
+      if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname))) problems.push(`${where}: loader must be https (${u.href})`);
+      if (!/\sdefer(?=[\s>=])/.test(mine[0])) problems.push(`${where}: the loader script must be deferred`);
+      const links = [...sec.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]).filter((t) => /\bclass="[^"]*\bkb-analyzer__fallback\b/.test(t));
+      const fallback = links.length === 1 ? attr(links[0], 'href') : undefined;
+      if (fallback !== `${u.origin}/`) problems.push(`${where}: expected one fallback link to the loader's origin (${u.origin}/), found ${links.length} (${fallback || 'no href'})`);
+    }
+    if (!/\bid="kija-analyzer"/.test(sec)) problems.push(`${where}: the mount element #kija-analyzer must be inside the section`);
+    if (!/aria-labelledby="kb-analyzer-h"/.test(sec) || !/<h2[^>]*id="kb-analyzer-h"/.test(sec)) problems.push(`${where}: the section must be labelled by its h2`);
+    if (/<iframe/.test(sec)) problems.push(`${where}: the frame must come from the loader, not the markup`);
   }
-  if (!/id="kija-analyzer"/.test(home)) problems.push(`${where}: the mount element #kija-analyzer is missing`);
-  const sec = (home.match(/<section class="kb-analyzer"[\s\S]*?<\/section>/) || [''])[0];
-  if (!/aria-labelledby="kb-analyzer-h"/.test(sec) || !/<h2[^>]*id="kb-analyzer-h"/.test(sec)) problems.push(`${where}: the section must be labelled by its h2`);
-  if (/<iframe/.test(sec)) problems.push(`${where}: the frame must come from the loader, not the markup`);
 }
 
 console.log(`\n  checked ${files.length} pages`);

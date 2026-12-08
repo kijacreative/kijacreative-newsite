@@ -20,7 +20,7 @@ Everything under the origin paths on the left now lives under `website-analyzer/
 | --- | --- |
 | `src/engine/` | Crawler, render worker, rules and scoring, comparison, competitor discovery, opportunity ranking, reports, AI visibility, leads, GHL hand-off, database layer for the `gi_` tables |
 | `src/app/(kija)/`, `src/app/(studio)/` | Public scan and report pages, embed page, studio (staff only) |
-| `src/app/api/v1/public/scans/` | The public Quick Scan API (start a scan, read its progress). The studio uses server actions, not API routes. |
+| `src/app/api/v1/public/scans/` | The public Quick Scan API (start a scan, read its progress). The studio uses server actions, plus one route handler (the leads CSV export). |
 | `src/app/robots.ts`, `src/app/sitemap.ts` | Robots and sitemap for the analyzer site |
 | `src/components/report/`, `src/styles/` | Report view, charts, styles |
 | `src/lib/site.ts`, `visitor.ts`, `embed-origins.ts` | Site URL, visitor handling, embed origin allow-list |
@@ -60,16 +60,18 @@ source, because the home page is built from there: `src/pages/home-b.js` (the se
   and replaced with generic wording. Three things follow from that:
   - `tests/ui/pilot-deliverable.test.ts` skips unless `KIJA_PILOT_DIR` points at a copy.
   - The studio part of `tests/e2e/` skips unless `KIJA_PILOT_SNAPSHOT` points at a snapshot, and says so when it does.
-  - `.gitignore` refuses `docs/pilot/`, `pilot-out/` and the `*.analyses.json*` and `*.report*.json` files a pilot run writes.
+  - `.gitignore` refuses `docs/pilot/`, `pilot-out/`, `*.analyses.json*`, `*.report*.json*`, `report.html` and `report.pdf`.
 - **The restaurant analyzer**: Lead Command Center, restaurant scoring, its own sources and the login gate.
 - **Secrets**: none exist in the history. `.env.example` holds variable names with non-secret defaults only.
 
 ## Kept although they name the pilot business
 
-`scripts/run-pilot.ts`, `scripts/rebuild-pilot.ts`, `scripts/pilot-candidates.ts` and `tests/engine/pilot-review.test.ts` name
-the pilot business and its public competitor domains. They contain no measurement figures from the private report and are the
-regression tests for defects found while reviewing the pilot, so they were kept. Other tests that only needed a sample business
-name now use an invented one. Whether the pilot business should appear in this repository at all is not decided here (below).
+`scripts/run-pilot.ts`, `scripts/rebuild-pilot.ts` and `README.md` name the pilot business, and `scripts/pilot-candidates.ts` names
+the public competitors that were considered for it. They contain no measurement figures or findings from the private report.
+Test fixtures that used the real names or real sitemap sizes now use invented ones. `src/engine/crawl/platform.ts` and three test
+files name the hosted print-on-demand platform the engine can detect; that is a feature, not a finding. Four older commit messages
+still mention the business or a competitor, and earlier commits hold earlier versions of the files above. Whether the pilot business should appear in this repository at all is not decided
+here (below).
 
 ## Not decided here
 

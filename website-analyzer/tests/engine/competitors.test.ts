@@ -27,14 +27,14 @@ describe("buildBusinessProfile", () => {
   const cls: IndustryClassification = { industry: "ecommerce_apparel", confidence: 0.8, candidates: [], evidence: [], method: "rules", businessModel: "national_ecommerce" };
   it("extracts product vocabulary, drops the brand's own name, and takes the median product price", () => {
     const pages = [
-      makePage({ pageType: "home", title: "Steel and Saddle | Western Graphic Tees", h1s: ["Western graphic tees"], links: { ...makePage().links, internal: [{ href: "/collections/hats", text: "Western Hats" }] } }),
+      makePage({ pageType: "home", title: "Prairie Tees | Western Graphic Tees", h1s: ["Western graphic tees"], links: { ...makePage().links, internal: [{ href: "/collections/hats", text: "Western Hats" }] } }),
       makePage({ url: "https://s.test/products/a", pageType: "product", title: "Rodeo Tee", commerce: { ...makePage().commerce, visiblePrices: ["$28.00"] } }),
       makePage({ url: "https://s.test/products/b", pageType: "product", title: "Bronc Tee", commerce: { ...makePage().commerce, visiblePrices: ["$34.00"] } }),
       makePage({ url: "https://s.test/products/c", pageType: "product", title: "Lasso Tee", commerce: { ...makePage().commerce, visiblePrices: ["$40.00"] } }),
       makePage({ url: "https://s.test/products/d", pageType: "product", title: "Spur Tee", commerce: { ...makePage().commerce, visiblePrices: ["$34.00"] } }),
     ];
-    const p = buildBusinessProfile({ url: "https://steelandsaddle.com", name: "Steel and Saddle", pages, classification: cls, sitemap: { totalUrls: 120, urlsByType: { product: 60 } } });
-    expect(p.domain).toBe("steelandsaddle.com");
+    const p = buildBusinessProfile({ url: "https://prairietees.com", name: "Prairie Tees", pages, classification: cls, sitemap: { totalUrls: 120, urlsByType: { product: 60 } } });
+    expect(p.domain).toBe("prairietees.com");
     expect(p.terms["western"]).toBeGreaterThan(0);
     expect(p.terms["graphic tee"]).toBeGreaterThan(0);
     expect(p.terms["steel"]).toBeUndefined();
@@ -69,7 +69,7 @@ describe("relevance score", () => {
   });
 
   it("scores a near-identical business high and an unrelated one low", () => {
-    const near = scoreRelevance(subject, profile("steelandsaddle.com", { priceMedian: 34 }), { serp: { appearances: 3, queriesSampled: 4 } });
+    const near = scoreRelevance(subject, profile("prairietees.com", { priceMedian: 34 }), { serp: { appearances: 3, queriesSampled: 4 } });
     const far = scoreRelevance(subject, profile("acmeplumbing.com", { industry: "home_services", businessModel: "local_service", terms: terms("plumbing", "drain", "water heater"), audience: ["homeowners"], priceMedian: null }), { serp: { appearances: 0, queriesSampled: 4 } });
     expect(near.total).toBeGreaterThan(0.8);
     expect(far.total).toBeLessThan(0.3);
@@ -120,7 +120,7 @@ describe("peer classification", () => {
     expect(candidate("bigapparel.com", { sitemapUrls: 150 * 20 }, {}, { intent: 1 }).classification.class).toBe("search");
   });
   it("accepts a similar independent business as a direct peer", () => {
-    expect(candidate("steelandsaddle.com", { priceMedian: 34 }).classification.class).toBe("direct");
+    expect(candidate("prairietees.com", { priceMedian: 34 }).classification.class).toBe("direct");
   });
   it("calls weakly similar businesses search competitors, and clearly different ones excluded", () => {
     const weak = candidate("generaltees.com", { terms: terms("tee", "design", "gift"), audience: [], businessModel: "regional", geo: { region: "CA", country: "US" } }, {}, { intent: 0.6 });
@@ -145,7 +145,7 @@ describe("peer selection", () => {
 
   it("holds a slot each for one search competitor and one aspirational reference, which needs a written justification", () => {
     const search = candidate("bootbarn.com", { sitemapUrls: 90_000 }, {}, { intent: 1 });
-    const aspirational = { ...candidate("senderoprovisions.com", {}, { origin: "analyst", justification: "Premium Texas western brand with the storytelling Sample Store is moving toward" }), classification: { class: "aspirational" as const, reason: "Marked as an aspirational reference", needsJustification: true } };
+    const aspirational = { ...candidate("mesaprovisions.com", {}, { origin: "analyst", justification: "Premium Texas western brand with the storytelling Sample Store is moving toward" }), classification: { class: "aspirational" as const, reason: "Marked as an aspirational reference", needsJustification: true } };
     const r = selectPeers(subject, [direct("a.com", 0.9), direct("b.com", 0.8), direct("c.com", 0.7), direct("d.com", 0.65), search, aspirational]);
     expect(r.selected).toHaveLength(5);
     expect(r.selected.filter((s) => s.class === "direct")).toHaveLength(3);
@@ -177,10 +177,10 @@ describe("peer selection", () => {
   });
 
   it("rejects an aspirational pick with no justification and says why", () => {
-    const bad = { ...candidate("senderoprovisions.com"), classification: { class: "aspirational" as const, reason: "x", needsJustification: true } };
+    const bad = { ...candidate("mesaprovisions.com"), classification: { class: "aspirational" as const, reason: "x", needsJustification: true } };
     const r = selectPeers(subject, [direct("a.com", 0.9), bad]);
-    expect(r.selected.map((s) => s.profile.domain)).not.toContain("senderoprovisions.com");
-    expect(r.rejected.find((x) => x.domain === "senderoprovisions.com")!.reason).toMatch(/justification/);
+    expect(r.selected.map((s) => s.profile.domain)).not.toContain("mesaprovisions.com");
+    expect(r.rejected.find((x) => x.domain === "mesaprovisions.com")!.reason).toMatch(/justification/);
   });
 
   it("does not pad a thin market with businesses that are not like for like", () => {
@@ -225,7 +225,7 @@ describe("peer selection", () => {
   });
 
   it("explains a selection in plain language", () => {
-    const c = candidate("steelandsaddle.com");
+    const c = candidate("prairietees.com");
     const text = explainSelection(subject, c, "direct");
     expect(text).toMatch(/^Direct peer:/);
     expect(text).not.toMatch(new RegExp(`${String.fromCharCode(0x2014)}|${String.fromCharCode(0x2013)}`));
@@ -256,7 +256,7 @@ describe("staff overrides", () => {
   });
 
   it("requires a written justification for aspirational picks, marketplaces and very different scale", () => {
-    expect(() => addPeer(start(), c("senderoprovisions.com"), { ...meta, class: "aspirational" })).toThrow(/justification/);
+    expect(() => addPeer(start(), c("mesaprovisions.com"), { ...meta, class: "aspirational" })).toThrow(/justification/);
     expect(() => addPeer(start(), c("etsy.com"), { ...meta, class: "search" })).toThrow(/marketplace/);
     expect(() => addPeer(start(), candidate("bootbarn.com", { sitemapUrls: 90_000 }), { ...meta, class: "direct" })).toThrow(/large national retailer/);
     const ok = addPeer(start(), candidate("bootbarn.com", { sitemapUrls: 90_000 }), { ...meta, class: "direct", justification: "Owner specifically asked to be measured against Boot Barn's product pages" });
@@ -311,12 +311,12 @@ describe("discovery", () => {
 
   it("collects candidates only from observed results, splits out marketplaces, drops the subject, and ignores branded queries", () => {
     const r = candidatesFromSerp(
-      [serp("graphic tees", ["etsy.com", "steelandsaddle.com", "samplestore.com", "bootbarn.com"]), serp("western tees", ["steelandsaddle.com", "teepublic.com", "doubler.com"]), serp("Sample Store", ["samplestore.com", "other.com"], "branded")],
+      [serp("graphic tees", ["etsy.com", "prairietees.com", "samplestore.com", "bootbarn.com"]), serp("western tees", ["prairietees.com", "teepublic.com", "ranchco.com"]), serp("Sample Store", ["samplestore.com", "other.com"], "branded")],
       "samplestore.com",
     );
     expect(r.queriesSampled).toBe(2);
-    // equal appearances are ordered by best rank: doubler.com ranked 3rd, bootbarn.com 4th
-    expect(r.candidates.map((c) => c.domain)).toEqual(["steelandsaddle.com", "doubler.com", "bootbarn.com"]);
+    // equal appearances are ordered by best rank: ranchco.com ranked 3rd, bootbarn.com 4th
+    expect(r.candidates.map((c) => c.domain)).toEqual(["prairietees.com", "ranchco.com", "bootbarn.com"]);
     expect(r.candidates[0]).toMatchObject({ appearances: 2, bestRank: 1 });
     expect(r.marketplaces.map((m) => m.domain).sort()).toEqual(["etsy.com", "teepublic.com"]);
     expect(r.candidates.find((c) => c.domain === "other.com")).toBeUndefined();
@@ -331,7 +331,7 @@ describe("explainSelection wording", () => {
   it("does not list a word next to the longer phrase that contains it", () => {
     const terms = { "long sleeve": 3, long: 2, "t-shirt": 2 };
     const subj = { ...subject, terms };
-    const c = candidate("steelandsaddle.com");
+    const c = candidate("prairietees.com");
     const text = explainSelection(subj, { ...c, profile: { ...c.profile, terms: { ...terms, "t-shirt": 1 } } }, "search");
     expect(text).toMatch(/Both feature (long sleeve, t-shirt|t-shirt, long sleeve)\./);
     expect(text).not.toMatch(/, long[,.]|feature long,/);

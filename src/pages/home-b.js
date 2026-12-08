@@ -100,7 +100,8 @@ const studioStrip = () => {
 
 /* The website analyzer, framed. See site.analyzer in src/data/site.js and website-analyzer/integrations/kija-site/. */
 const analyzerSection = () => {
-  const origin = site.analyzer.origin;
+  const { origin, enabled } = site.analyzer;
+  if (!enabled) return '<!-- analyzer section left out: a production build needs KIJA_ANALYZER_ORIGIN (see src/data/site.js) -->';
   return `<section class="kb-analyzer" id="analyzer" aria-labelledby="kb-analyzer-h" data-kb-analyzer>
   <div class="k-wrap kb-analyzer__in">
     <p class="kb-kicker">Website check</p>
@@ -149,8 +150,9 @@ export default function homeB() {
 
 <!-- ===== ANALYZER — the website check, directly under the hero =====
      The headline and lead-in are page text (indexed, read by assistive tech). Only the one-field form is in the
-     frame. The slot reserves the frame's height, so nothing moves when it loads. Until the loader runs, or if it
-     never does (blocked, host down), the reserved box shows a plain link instead of leaving a hole. -->
+     frame. The slot reserves the frame's height, so nothing moves when it loads. The plain link stays until the loader
+     reports the form is ready (it sets data-kgi-ready on the mount), so a loader that never runs or a frame that is
+     refused or down still leaves a way in instead of a hole or a browser error box. -->
 ${analyzerSection()}
 
 <!-- ===== SIGNAL ===== -->

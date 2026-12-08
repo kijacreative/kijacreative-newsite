@@ -1002,14 +1002,17 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 /* analyzer: the website check, framed directly under the hero.
    The slot is the size container, so the reserved height follows the width embed.js measures (it reads the mount's
    own width), not the viewport. The form is about 165px tall in one row and about 255px when its field and button
-   stack, below 540px. */
+   stack, below about 510px. The reserve is a little taller than the measured heights (up to 184px in one row, 277px
+   stacked) and switches at 520px, so a form that wraps slightly early or late never pushes the page. */
 .kb-analyzer{padding:clamp(48px,6vw,88px) 0;border-top:2px solid var(--k-ink-line)}
-.kb-analyzer__in>*{max-width:760px}
+.kb-analyzer__in>.kb-h2,.kb-analyzer__slot{max-width:760px}
 .kb-analyzer__slot{container-type:inline-size;margin-top:clamp(20px,3vw,32px)}
-.kb-analyzer__frame{display:grid;align-content:center;justify-items:start;min-height:170px}
-@container (max-width:539px){.kb-analyzer__frame{min-height:260px}}
-/* the loader adds the frame; the fallback link has done its job once a frame is there */
-.kb-analyzer__frame:has(iframe) .kb-analyzer__fallback{display:none}
+.kb-analyzer__frame{position:relative;display:grid;align-content:center;justify-items:start;min-height:190px}
+@container (max-width:519px){.kb-analyzer__frame{min-height:285px}}
+/* The link stays until the loader marks the mount ready. A frame that exists but is refused, down or still loading is
+   kept out of sight and out of the flow, so it can neither hide the link nor shift the page. */
+.kb-analyzer__frame:not([data-kgi-ready]) iframe{position:absolute;top:0;left:0;right:0;visibility:hidden}
+.kb-analyzer__frame[data-kgi-ready] .kb-analyzer__fallback{display:none}
 
 /* signal */
 .kb-signal{padding:var(--k-section) 0;border-top:2px solid var(--k-ink-line)}

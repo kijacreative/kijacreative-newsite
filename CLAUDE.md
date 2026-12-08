@@ -146,8 +146,9 @@ These are load-bearing. Changing one is a decision, not a tweak.
 deploy it. The one place this site touches it is the home page, where a section directly below the hero frames the analyzer's
 one-field form (`analyzerSection()` in `src/pages/home-b.js`, styles `.kb-analyzer` in `global.css`). The analyzer's address is
 `site.analyzer.origin` in `src/data/site.js`; its default `analyze.kijacreative.com` is a proposed name, not a live host, so
-confirm it before launch. `npm run check` fails if the section moves away from the hero or loses its fallback link. The
-analyzer's pilot report for a client is deliberately not in this repository.
+confirm it before launch. Preview and local builds show the section with that default; a production build leaves it out
+until `KIJA_ANALYZER_ORIGIN` is set. `npm run check` fails if the section moves away from the hero or loses its fallback
+link. The analyzer's pilot report on a real site is deliberately not in this repository.
 
 ## ProofMail
 

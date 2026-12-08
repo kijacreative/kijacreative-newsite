@@ -90,7 +90,7 @@ async function main() {
     // the studio checks are skipped, and the run says so rather than passing silently.
     const studioChecked = hasPilotSnapshot(ROOT);
     if (studioChecked) {
-      console.log("Preparing the studio: four staff accounts and the Punchy Cowboy pilot report");
+      console.log("Preparing the studio: four staff accounts and a saved pilot report");
       seedStudio(ROOT, dataDir, join(scratch, "pilot.report.json"));
     } else {
       console.log("SKIPPED: the studio checks need a pilot snapshot. Set KIJA_PILOT_SNAPSHOT to a saved .json.gz (it is not stored in this repository).");
