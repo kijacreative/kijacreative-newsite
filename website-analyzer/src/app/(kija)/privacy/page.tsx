@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { COMPANY_NAME } from "@/engine/brand";
+import { PUBLIC_RETENTION_DAYS } from "@/engine/scan/retention";
 import { CACHE_HOURS, SCAN_TTL_DAYS } from "@/engine/scan/service";
 
 export const metadata: Metadata = { title: "Privacy", description: "What the website analyzer keeps, for how long, and why.", alternates: { canonical: "/privacy" } };
@@ -20,7 +21,8 @@ export default function PrivacyPage() {
 
       <h2>How long</h2>
       <p>
-        A result stays open for {SCAN_TTL_DAYS} days. A recent result for the same website is reused for {CACHE_HOURS} hours so that a site is not read again and again.
+        A result stays open for {SCAN_TTL_DAYS} days. After {PUBLIC_RETENTION_DAYS} days we delete it for good, together with the website address you entered and
+        everything we measured. A recent result for the same website is reused for {CACHE_HOURS} hours so that a site is not read again and again.
       </p>
 
       <h2>What we do not do</h2>

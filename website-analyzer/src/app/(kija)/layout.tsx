@@ -4,6 +4,7 @@ import { PRODUCT_NAME } from "@/engine/brand";
 import "@/styles/kija-tokens.css";
 import "./kija.css";
 import "./landing.css";
+import { BASE_URL } from "@/lib/site";
 
 // The same self-hosted League Gothic + Lato files as kijacreative.com, so no
 // third-party request sits on the critical path.
@@ -25,7 +26,7 @@ const body = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.PUBLIC_BASE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(BASE_URL),
   title: { default: PRODUCT_NAME, template: `%s | ${PRODUCT_NAME}` },
   description:
     "See how your business performs. Discover where your competitors are winning. Understand what is possible. A website and competitive analysis from Kija Creative.",
