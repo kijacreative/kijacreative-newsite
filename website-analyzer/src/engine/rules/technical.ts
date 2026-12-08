@@ -29,6 +29,10 @@ import {
 type LabEv = Evidence<typeof EK.LAB_PERF>;
 type FieldEv = Evidence<typeof EK.FIELD_PERF>;
 
+/** Confidence ceiling for a lab result that is one run rather than a median of several. */
+const SINGLE_RUN_CONFIDENCE = 0.6;
+/** The same page whether or not the address ends in a slash or carries a fragment. */
+const sameUrl = (u: string): string => u.replace(/#.*$/, "").replace(/\/+$/, "");
 const LAB_NOTE = "Lab data is a simulated test under the stated conditions, not a measurement of real visitors.";
 
 /* ============================ lab performance per device ============================ */
@@ -131,8 +135,9 @@ function labRule(metric: LabMetric, device: Device): RuleDef {
   const badText = metric.fmt(metric.good + 2 * (metric.poor - metric.good));
   return {
     id: `technical.lab.${device}.${metric.key}`,
-    // Server response time (ttfb) now reconciles a single slow lab run with the crawler's own timings.
-    version: metric.key === "ttfb" ? 2 : 1,
+    // v2: a single lab run is capped in confidence, and server response time checks a single slow run against the
+    // crawler's own request to the same page.
+    version: 2,
     category: "technical",
     group: "readiness",
     title: `${metric.name} on ${device} (lab test)`,
@@ -148,17 +153,21 @@ function labRule(metric: LabMetric, device: Device): RuleDef {
       const measured = recs.filter((r) => metric.read(r.payload.metrics) !== null);
       const labValue = medianOfValues(measured.map((r) => metric.read(r.payload.metrics)));
       if (labValue === null) return buildUnavailable(`The ${device} lab tests did not report ${metric.short}.`);
-      // Server response time from one lab run can catch a single slow first request. When every lab result is a
-      // single run and the crawler's own requests to several pages answered in less than half that time, the
-      // crawler's median is the better reading, and the label says that both were seen.
+      // Server response time from one lab run can catch a single slow first request. The check that can tell is the
+      // crawler's own request to the very same page: when every lab result is a single run and the crawler's request
+      // to each tested page answered in less than half the lab time, the crawler's reading of those pages is the
+      // better one and the label says both were seen. A median over other pages says nothing about the tested page,
+      // so it is not used, and the same rule applies to both devices.
       let value = labValue;
       let reconciled = "";
-      if (metric.key === "ttfb" && measured.every((r) => r.payload.runs < 3)) {
-        const crawl = ctx.bundle.pages().map((p) => p.payload.tech.ttfbMs).filter((n): n is number => typeof n === "number" && n > 0);
-        const crawlMedian = crawl.length >= 5 ? medianOfValues(crawl) : null;
+      const singleRun = measured.every((r) => r.payload.runs < 3);
+      if (metric.key === "ttfb" && singleRun) {
+        const crawlByUrl = new Map(ctx.bundle.pages().map((p) => [sameUrl(p.payload.url), p.payload.tech.ttfbMs] as const));
+        const paired = measured.map((r) => crawlByUrl.get(sameUrl(r.payload.url))).filter((n): n is number => typeof n === "number" && n > 0);
+        const crawlMedian = paired.length === measured.length ? medianOfValues(paired) : null;
         if (crawlMedian !== null && labValue > 2 * crawlMedian) {
           value = crawlMedian;
-          reconciled = ` The lab test measured ${metric.fmt(labValue)} in a single run, but the crawler's own requests to ${crawl.length} pages took a median of ${metric.fmt(crawlMedian)}, so that is used: one run can catch a slow first request.`;
+          reconciled = ` The lab test measured ${metric.fmt(labValue)} in a single run, but the crawler's own request to ${paired.length === 1 ? "the same page" : `the same ${paired.length} pages`} took ${paired.length === 1 ? "" : "a median of "}${metric.fmt(crawlMedian)}, so that is used: one run can catch a slow first request.`;
         }
       }
       const band = vitalBand(value, metric.good, metric.poor);
@@ -170,6 +179,8 @@ function labRule(metric: LabMetric, device: Device): RuleDef {
         evidence: measured,
         urls: over,
         conditions: reconciled ? `crawl|median of page requests|${device}` : labConditions(measured),
+        // A single lab run is one sample of a noisy simulation, however it was collected.
+        confidenceCap: singleRun ? SINGLE_RUN_CONFIDENCE : 1,
       });
     },
     recommend: () => metric.advice(device),

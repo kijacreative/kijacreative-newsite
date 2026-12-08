@@ -60,7 +60,7 @@ function Recommendation({ r }: { r: RecommendationView }) {
         <p className="rp-tags">
           <span>{EFFORT_LABELS[r.effort]}</span>
           <span>{r.targetedFix ? "Targeted fix" : "Larger piece of work"}</span>
-          <span>Measurement confidence {pct(r.confidence)}</span>
+          <span title="How reliable this one reading is, from where the data came from and how many test runs it rests on. It says nothing about how big the issue is.">Reading reliability {pct(r.confidence)}</span>
         </p>
       </header>
       <dl className="rp-rec__body">
@@ -119,7 +119,8 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
   const caution = doc.notices.filter((n) => n.level === "caution");
   const comparisonNotes = doc.notices.filter((n) => n.area === "comparison" && n.level !== "caution");
   const roadmapNotes = doc.notices.filter((n) => n.area === "roadmap" && n.level !== "caution");
-  const otherNotes = doc.notices.filter((n) => n.level !== "caution" && n.area !== "comparison" && n.area !== "roadmap");
+  const readinessNotes = doc.notices.filter((n) => n.area === "readiness" && n.level !== "caution");
+  const otherNotes = doc.notices.filter((n) => n.level !== "caution" && n.area !== "comparison" && n.area !== "roadmap" && n.area !== "readiness");
   const falls = doc.findings
     .filter((f) => f.status === "scored" && f.score !== null && f.score < 0.85)
     .sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] || (a.score ?? 1) - (b.score ?? 1))
@@ -250,7 +251,7 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
               <li key={c.id}>
                 <div className="rp-cats__head">
                   <span className="rp-cats__name">{c.label}</span>
-                  <span className="rp-cats__weight">{c.weight}% of the score</span>
+                  <span className="rp-cats__weight">{c.weight}% of the score · {pct(c.coverage)} of its checks measured</span>
                   <span className={c.score === null ? "rp-cats__score rp-cats__score--none" : "rp-cats__score"}>{c.score === null ? NOT_MEASURED : Math.round(c.score)}</span>
                 </div>
                 <Meter value={c.score} label={c.label} />
@@ -258,6 +259,11 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
               </li>
             ))}
           </ul>
+          {readinessNotes.map((n, i) => (
+            <p key={i} className="rp-fair">
+              {n.text}
+            </p>
+          ))}
         </section>
 
         {hasPeers && cmp ? (
@@ -265,7 +271,10 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
             <h2 id="position-h">Where you stand against your peers</h2>
             <p className="rp-lede">
               {strongest ? <>The highest-scoring business on the shared checks is {strongest.label}. </> : null}
-              Scores here use only the {cmp.sharedChecks} checks that could be measured on every site, so nobody is marked down for something we could not see.
+              Scores here use only the checks that could be measured on every site, so nobody is marked down for something we could not see.
+              {cmp.twinChecks.length
+                ? ` That is ${cmp.sharedRules} checks scored, covering ${cmp.sharedChecks} distinct things, because ${cmp.twinChecks.length === 1 ? "one thing is" : `${cmp.twinChecks.length} things are`} judged under two categories.`
+                : ` That is ${cmp.sharedChecks} checks.`}
             </p>
             {!overallComparable ? (
               <p className="rp-note rp-note--limitation">The shared checks cover {pct(cmp.sharedCoverage ?? 0)} of the weighted checks, which is not enough for an overall comparison score. The checks that could be compared are listed below, and categories with enough shared checks are scored.</p>
@@ -273,7 +282,26 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
               <RankedScoreBars bars={cmp.bars} strongestKey={cmp.strongestPeerKey} caption="Score on shared checks, 0 to 100" {...(expandAll ? { expandAll } : {})} />
             )}
             <CategoryStrips comparison={cmp} categories={doc.score.categories} caption="Score by category, 0 to 100" {...(expandAll ? { expandAll } : {})} />
+            {cmp.categoryComparison.some((c) => !c.compared) ? (
+              <p className="rp-note rp-note--limitation">
+                Not compared, because too few checks could be measured on every site:{" "}
+                {cmp.categoryComparison
+                  .filter((c) => !c.compared)
+                  .map((c) => {
+                    const label = doc.score.categories.find((x) => x.id === c.id)?.label ?? c.id;
+                    return `${label} (${c.sharedChecks} of ${c.applicableChecks} checks shared${c.limitedBy ? `; ${c.limitedBy}` : ""})`;
+                  })
+                  .join("; ")}
+                .
+              </p>
+            ) : null}
             <p className="rp-fair">{cmp.fairnessNote}</p>
+            {cmp.twinChecks.length ? (
+              <p className="rp-fair">
+                Judged under two categories and shown once in the tables:{" "}
+                {cmp.twinChecks.map((t) => `${t.title} (also scored as ${t.sameAs})`).join("; ")}.
+              </p>
+            ) : null}
           </section>
         ) : null}
 

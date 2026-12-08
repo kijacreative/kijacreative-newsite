@@ -177,4 +177,82 @@ describe("roadmap", () => {
     expect(card.competitorComparison).toMatch(/about the same/);
     expect(card.competitorComparison).not.toMatch(/95%/);
   });
+
+  it("shows one of two checks that look at the same thing, the one the tables show, and quotes only that row", () => {
+    // Reviews are judged under Conversion (lighter) and Authority (heavier). The Authority id sorts first, but the card
+    // must follow the heavier check the comparison table shows, not id order, and must not borrow the other check's peer score.
+    const ids = base(2, 0.9);
+    const twins = {
+      "conversion.proof": { signalFamily: "conv:reviews", weight: 2.5 },
+      "authority.reviews": { signalFamily: "auth:reviews", weight: 3 },
+    };
+    const subject = score("subject", { ...ids, "conversion.proof": 0, "authority.reviews": 0 }, twins);
+    const peer = score("peer", { ...ids, "conversion.proof": 1, "authority.reviews": 0.6 }, twins);
+    const comparison = compareSites([{ key: "subject", label: "S", role: "subject", score: subject }, { key: "peer", label: "P", role: "peer", score: peer }], { profile, minSharedRules: 4 });
+    const i: DeriveInput = { score: subject, profile, comparison, subjectKey: "subject", peerLabels: { peer: "Peer Co" }, packages: [] };
+    const opps = deriveOpportunities(i);
+    const reviews = opps.filter((o) => o.ruleIds.includes("authority.reviews"));
+    expect(reviews).toHaveLength(1);
+    expect(reviews[0].ruleIds).toEqual(["authority.reviews", "conversion.proof"]);
+    expect(reviews[0].worst.ruleId).toBe("authority.reviews");
+    // The peer numbers come from the shown row (0.6), not pooled with the hidden twin (1.0).
+    expect(reviews[0].basis).toMatch(/best peer reaches 60%/);
+    expect(reviews[0].basis).not.toMatch(/100%/);
+    const card = buildRoadmap(i, opps).buckets.flatMap((b) => b.items).find((x) => x.title === "authority.reviews")!;
+    expect(card.competitorComparison).toMatch(/Peer Co scores 60%/);
+  });
+
+  it("rates a fix that serves two categories by the more relevant of them", () => {
+    const ids = base(2, 0.9);
+    const twins = { "authority.reviews": { signalFamily: "auth:reviews", weight: 3 }, "conversion.proof": { signalFamily: "conv:reviews", weight: 2.5 } };
+    const scores = { ...ids, "authority.reviews": 0, "conversion.proof": 0 };
+    const merged = deriveOpportunities(input(scores, { score: score("subject", scores, twins) })).find((o) => o.ruleIds.includes("authority.reviews"))!;
+    const authorityOnly = deriveOpportunities({ ...input(scores), score: score("subject", { ...ids, "authority.reviews": 0 }, twins) }).find((o) => o.key === "auth:reviews" || o.ruleIds.includes("authority.reviews"))!;
+    // Authority alone is the lighter category; the merged card is at least as relevant as either on its own.
+    expect(merged.relevance).toBeGreaterThanOrEqual(authorityOnly.relevance);
+  });
+
+  it("gives a failed check its nominal weight even when its category was left out of the score for too little data", () => {
+    // AI discovery has five applicable checks and only one could be measured, so the category is withheld; the one
+    // measured failure must still count, and for its own fifth of the category, not for the whole category.
+    const unavailable = { evaluate: () => ({ status: "unavailable" as const, reason: "no provider" }) };
+    const rules = [
+      rule("geo.measured", "geo", 0),
+      ...["a", "b", "c", "d"].map((x) => rule(`geo.${x}`, "geo", 0, unavailable)),
+      ...Array.from({ length: 4 }, (_, i) => rule(`seo.r${i}`, "seo", 1)),
+      ...Array.from({ length: 4 }, (_, i) => rule(`conversion.r${i}`, "conversion", 1)),
+    ];
+    const s = scoreSite({ rules, bundle: new EvidenceBundle([]), site: site("subject"), profile, now: NOW });
+    expect(s.categories.find((c) => c.id === "geo")!.score).toBeNull();
+    const o = deriveOpportunities({ score: s, profile, subjectKey: "subject", peerLabels: {}, packages: [] }).find((x) => x.key === "geo.measured")!;
+    expect(o.pointsAtStake).toBeCloseTo((profile.categoryWeights.geo / 5), 1);
+    expect(o.impact).toBeGreaterThan(0);
+  });
+
+  it("does not describe the stake as part of a score the report withholds", () => {
+    const unavailable = { evaluate: () => ({ status: "unavailable" as const, reason: "no provider" }) };
+    const rules = [
+      rule("seo.a", "seo", 0),
+      rule("seo.b", "seo", 1),
+      rule("seo.c", "seo", 1),
+      ...(["design", "conversion", "authority", "technical"] as const).flatMap((c) => [rule(`${c}.a`, c, 0, unavailable), rule(`${c}.b`, c, 0, unavailable)]),
+    ];
+    const s = scoreSite({ rules, bundle: new EvidenceBundle([]), site: site("subject"), profile, now: NOW });
+    expect(s.overall).toBeNull();
+    const o = deriveOpportunities({ score: s, profile, subjectKey: "subject", peerLabels: {}, packages: [] })[0];
+    expect(o.basis).toMatch(/of the 100 points in the published weights, used here only to rank the work because the overall score is withheld/);
+    expect(o.basis).not.toMatch(/of the measured part of the score/);
+  });
+
+  it("does not offer a monthly service for a small one-off fix", () => {
+    const packages = [
+      { key: "ongoing-marketing", name: "Ongoing Marketing", publicDescription: "monthly", addresses: { categories: ["seo" as CategoryId], ruleIds: [] }, active: true },
+    ];
+    const scores = { ...base(2, 0.9), "seo.meta.title": 0.1 };
+    const small = { score: score("subject", scores), profile, subjectKey: "subject", peerLabels: {}, packages, effortOverrides: { "seo.meta.title": "small" as const } };
+    const large = { ...small, effortOverrides: { "seo.meta.title": "large" as const } };
+    const cardOf = (i: DeriveInput) => buildRoadmap(i, deriveOpportunities(i)).buckets.flatMap((b) => b.items).find((x) => x.title === "seo.meta.title")!;
+    expect(cardOf(small).servicePackage).toBeUndefined();
+    expect(cardOf(large).servicePackage?.key).toBe("ongoing-marketing");
+  });
 });

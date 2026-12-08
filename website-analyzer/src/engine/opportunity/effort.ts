@@ -9,7 +9,7 @@ export type Effort = "small" | "medium" | "large";
  */
 const PATTERNS: Array<[RegExp, Effort]> = [
   [/(^|\.)(title|meta|heading|h1|canonical|alt|og|hreflang|robots|sitemap|favicon|viewport|redirect|broken|https|hsts|security|mixed)/, "small"],
-  [/(^|\.)(structured|schema|shipping|returns|size|price|contact|trust|policy|policies|review|rating|social|hours|booking|cta)/, "small"],
+  [/(^|\.)(structured|schema|shipping|returns|size|price|contact|trust|policy|policies|review|rating|social|hours|booking|cta|badges)/, "small"],
   [/(^|\.)(content|depth|thin|internal|duplicate|answer|question|faq|comparison|guide|entity|mention|citation)/, "medium"],
   [/(^|\.)(lcp|cls|tbt|inp|fcp|ttfb|payload|javascript|js|render|third|font|image|cache|compress|parity)/, "medium"],
   [/(^|\.)(a11y|accessib)/, "medium"],
@@ -27,9 +27,22 @@ export function effortFor(ruleId: string, category: CategoryId, overrides: Recor
 export const FEASIBILITY: Record<Effort, number> = { small: 0.9, medium: 0.6, large: 0.3 };
 
 /**
- * On a hosted storefront the owner works inside someone else's templates. Page structure, indexing settings, response
- * headers, the checkout and the help and legal pages belong to the platform, so a fix to these depends on what the
- * platform allows. Copy, product listings, brand and off-site presence stay the owner's.
+ * On a hosted storefront the owner works inside someone else's templates. Page structure, headings, structured data,
+ * indexing settings, response headers, the footer, the checkout and the help and legal pages belong to the platform,
+ * so a fix to these depends on what the platform allows. Copy, product listings, brand and off-site presence stay
+ * the owner's.
  */
-const PLATFORM_CONTROLLED = /^(?:technical\.|seo\.(?:indexability|canonical|schema|meta|opengraph|hreflang|robots|sitemap|structured|headings|h1|title|duplicate)|conversion\.|authority\.(?:trust|security|badges|contact))/;
+const PLATFORM_CONTROLLED = new RegExp(
+  [
+    "^technical\\.",
+    "^conversion\\.",
+    // Page structure and what the templates emit: titles, descriptions, headings, canonicals, structured data, social previews, links.
+    "^seo\\.(?:indexability|canonical|schema|meta|title|social\\.opengraph|hreflang|robots|sitemap|structured|headings|h1|duplicate|links)",
+    // Help and legal pages, payment and trust marks, the footer, review apps, security headers, contact details.
+    "^authority\\.(?:trust|security|badges|contact|social|reviews)",
+    // A question-and-answer section, its structured data, and the files that tell AI crawlers what they may read.
+    "^aeo\\.(?:faq|entity)",
+    "^geo\\.access",
+  ].join("|"),
+);
 export const isPlatformControlled = (ruleId: string): boolean => PLATFORM_CONTROLLED.test(ruleId);

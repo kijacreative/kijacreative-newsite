@@ -12,10 +12,13 @@ type Role = "subject" | "peer" | "strongest";
 
 const roleOf = (role: "subject" | "peer", key: string, strongest: string | null): Role => (role === "subject" ? "subject" : key === strongest ? "strongest" : "peer");
 
+// The expanded table scrolls inside its own box, so a wide table never pushes the page sideways on a phone.
 const Details = ({ summary, children, open }: { summary: string; children: React.ReactNode; open?: boolean }) => (
   <details className="rp-twin" {...(open ? { open: true } : {})}>
     <summary>{summary}</summary>
-    {children}
+    <div className="rp-scroll" role="region" aria-label={`${summary}, scrolls sideways on small screens`} tabIndex={0}>
+      {children}
+    </div>
   </details>
 );
 
@@ -103,6 +106,9 @@ export function CategoryStrips({ comparison, categories, caption, expandAll }: {
   const subject = sites.find((s) => s.role === "subject");
   const strongest = sites.find((s) => s.key === strongestKey);
   const shown = categories.filter((c) => sites.some((s) => s.values[c.id as CategoryId] !== null && s.values[c.id as CategoryId] !== undefined));
+  // A category the comparison had too few shared checks for is "not compared", not "not measured".
+  const notCompared = new Set(comparison.categoryComparison.filter((c) => !c.compared).map((c) => c.id as string));
+  const compareText = (v: number | null, withheld: boolean) => (v === null && withheld ? "Not compared" : scoreText(v));
   return (
     <figure className="rp-chart" aria-label={caption}>
       <figcaption>{caption}</figcaption>
@@ -162,7 +168,7 @@ export function CategoryStrips({ comparison, categories, caption, expandAll }: {
               <tr key={c.id}>
                 <th scope="row">{c.label}</th>
                 {sites.map((s) => (
-                  <td key={s.key}>{scoreText(s.values[c.id as CategoryId] ?? null)}</td>
+                  <td key={s.key}>{compareText(s.values[c.id as CategoryId] ?? null, notCompared.has(c.id))}</td>
                 ))}
               </tr>
             ))}

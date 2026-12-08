@@ -59,7 +59,25 @@ export type ComparedSite = {
   rank: number | null;
 };
 
-export type ExcludedCheck = { comparabilityKey: string; title: string; reason: "not_scored_for_all" | "condition_mismatch"; siteKeys: string[] };
+export type ExcludedCheck = { comparabilityKey: string; title: string; category: CategoryId; reason: "not_scored_for_all" | "condition_mismatch"; siteKeys: string[] };
+
+/**
+ * How much of a category the comparison could use. A category built from too few shared checks is "not compared",
+ * which is a different thing from "not measured": the subject's own score for it can exist while the comparison
+ * has nothing fair to say.
+ */
+export type CategoryComparison = {
+  /** Checks of this category that every compared site had, under matching conditions. */
+  sharedChecks: number;
+  /** Checks of this category that apply to the subject and were scored or could have been. */
+  applicableChecks: number;
+  /** Share of the category's weight the shared checks carry. */
+  coverage: number;
+  /** Whether that is enough to publish a score for the category. */
+  compared: boolean;
+  /** Sites that lacked a measurement for checks the others had, with how many, most first. */
+  missingOn: Array<{ siteKey: string; checks: number }>;
+};
 
 export type Comparison = {
   methodologyVersion: string;
@@ -67,6 +85,7 @@ export type Comparison = {
   sites: ComparedSite[];
   rows: ComparisonRow[];
   excluded: ExcludedCheck[];
+  categories: Record<CategoryId, CategoryComparison>;
   sharedRuleCount: number;
   /** The shared checks counted once per thing observed: what a tally of "checks" should use. */
   sharedObservationCount: number;
@@ -114,12 +133,12 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
   for (const [k, r] of subjectMap) {
     const missing = included.filter((s) => !maps.get(s.key)!.has(k)).map((s) => s.key);
     if (missing.length) {
-      excluded.push({ comparabilityKey: k, title: r.title, reason: "not_scored_for_all", siteKeys: missing });
+      excluded.push({ comparabilityKey: k, title: r.title, category: r.category, reason: "not_scored_for_all", siteKeys: missing });
       continue;
     }
     const mismatched = included.filter((s) => maps.get(s.key)!.get(k)!.conditions !== r.conditions).map((s) => s.key);
     if (mismatched.length) {
-      excluded.push({ comparabilityKey: k, title: r.title, reason: "condition_mismatch", siteKeys: mismatched });
+      excluded.push({ comparabilityKey: k, title: r.title, category: r.category, reason: "condition_mismatch", siteKeys: mismatched });
       continue;
     }
     sharedKeys.push(k);
@@ -179,6 +198,20 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
   const weightTotal = CATEGORY_IDS.reduce((sum, c) => sum + opts.profile.categoryWeights[c], 0);
   const overallCoverage = weightTotal > 0 ? CATEGORY_IDS.filter((c) => sharedCoverage(c) >= METHODOLOGY.minCategoryCoverage).reduce((sum, c) => sum + opts.profile.categoryWeights[c] * Math.min(1, sharedCoverage(c)), 0) / weightTotal : 0;
   const overallPublishable = overallCoverage >= METHODOLOGY.minOverallCoverage;
+  const categoryComparison = Object.fromEntries(
+    CATEGORY_IDS.map((c) => {
+      const missing = new Map<string, number>();
+      for (const x of excluded) if (x.category === c) for (const sk of x.siteKeys) missing.set(sk, (missing.get(sk) ?? 0) + 1);
+      const entry: CategoryComparison = {
+        sharedChecks: rows.filter((r) => r.category === c).length,
+        applicableChecks: subject.score.rules.filter((r) => r.category === c && (r.status === "scored" || r.status === "unavailable")).length,
+        coverage: Math.round(sharedCoverage(c) * 1000) / 1000,
+        compared: sharedCoverage(c) >= METHODOLOGY.minCategoryCoverage && rows.some((r) => r.category === c),
+        missingOn: [...missing.entries()].map(([siteKey, checks]) => ({ siteKey, checks })).sort((a, b) => b.checks - a.checks || (a.siteKey < b.siteKey ? -1 : 1)),
+      };
+      return [c, entry] as const;
+    }),
+  ) as Record<CategoryId, CategoryComparison>;
   const comparedSites: ComparedSite[] = sites.map((s) => {
     const inc = !notComparable.has(s.key);
     const categories = Object.fromEntries(CATEGORY_IDS.map((c) => [c, inc ? catScore(s.key, c) : null])) as Record<CategoryId, number | null>;
@@ -212,6 +245,7 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
     sites: comparedSites,
     rows,
     excluded,
+    categories: categoryComparison,
     sharedRuleCount: sharedKeys.length,
     sharedObservationCount: distinct.length,
     subjectRuleCount: subjectMap.size,

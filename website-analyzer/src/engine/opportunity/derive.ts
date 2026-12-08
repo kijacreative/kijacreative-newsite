@@ -10,6 +10,9 @@ import { effortFor, FEASIBILITY, isPlatformControlled, type Effort } from "./eff
  * conversion claims are made here; benefits are described qualitatively and success is a re-test.
  */
 
+/** Service lines that are delivered month by month. */
+export const RECURRING_PACKAGE_KEYS: ReadonlySet<string> = new Set(["content-machine", "ongoing-marketing"]);
+
 export type ServicePackageConfig = { key: string; name: string; publicDescription: string; addresses: { categories: CategoryId[]; ruleIds: string[] }; active: boolean };
 
 export type DeriveInput = {
@@ -47,11 +50,16 @@ export const FULL_IMPACT_POINTS = 4;
 
 export function deriveOpportunities(input: DeriveInput): Opportunity[] {
   const { score, profile, comparison } = input;
-  const scoredCats = score.categories.filter((c) => c.score !== null);
-  const catWeightTotal = scoredCats.reduce((s, c) => s + c.weight, 0) || 1;
-  const catShare = (id: CategoryId) => (scoredCats.find((c) => c.id === id) ? (profile.categoryWeights[id] / catWeightTotal) * 100 : 0);
+  // Stake is measured against the published weights: a category's share of the 100 points, split across the checks that
+  // apply to the business, whether or not each could be measured. A check that was measured and failed keeps its
+  // nominal weight even when its category was left out of the score for lack of other data, and a category that is only
+  // partly measured does not hand its whole weight to the few checks that were. This is a ranking index, not a part
+  // of a published figure: the overall score may be withheld.
+  const profileTotal = Object.values(profile.categoryWeights).reduce((a, b) => a + b, 0) || 100;
+  const catShare = (id: CategoryId) => (profile.categoryWeights[id] / profileTotal) * 100;
   const catRuleWeight = new Map<CategoryId, number>();
-  for (const r of score.rules) if (r.status === "scored") catRuleWeight.set(r.category, (catRuleWeight.get(r.category) ?? 0) + r.weight);
+  for (const r of score.rules) if (r.status === "scored" || r.status === "unavailable") catRuleWeight.set(r.category, (catRuleWeight.get(r.category) ?? 0) + r.weight);
+  const overallWithheld = score.overall === null;
   const maxCatWeight = Math.max(...Object.values(profile.categoryWeights));
 
   const rowByRule = new Map(comparison?.rows.map((r) => [r.ruleId, r] as const));
@@ -67,19 +75,24 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
   // contact details). It is one thing to fix, so it is one opportunity and its stake is counted once, not summed.
   const pointsOf = (list: RuleResult[]) => list.reduce((s, r) => s + (1 - (r.score as number)) * (r.weight / (catRuleWeight.get(r.category) ?? 1)) * catShare(r.category), 0);
   const mergedStake = new Map<string, number>();
+  // For a merged observation, the check the report's tables show for it: the heaviest, then by id, exactly as the
+  // comparison tables choose. The card, its peer comparison and its category all come from this one check, so the
+  // card never quotes a number the table does not show and rule id order never decides the category.
+  const mergedLead = new Map<string, RuleResult>();
   for (const group of SAME_OBSERVATION) {
     const present = group.filter((f) => families.has(f));
     if (present.length < 2) continue;
     const keep = present[0];
     const all = present.flatMap((f) => families.get(f) as RuleResult[]);
     mergedStake.set(keep, Math.max(...present.map((f) => pointsOf(families.get(f) as RuleResult[]))));
+    mergedLead.set(keep, [...all].sort((a, b) => b.weight - a.weight || (a.ruleId < b.ruleId ? -1 : 1))[0]);
     for (const f of present.slice(1)) families.delete(f);
     families.set(keep, all);
   }
 
   const out: Opportunity[] = [];
   for (const [family, rules] of families) {
-    const worst = [...rules].sort((a, b) => (a.score as number) - (b.score as number) || (a.ruleId < b.ruleId ? -1 : 1))[0];
+    const worst = mergedLead.get(family) ?? [...rules].sort((a, b) => (a.score as number) - (b.score as number) || (a.ruleId < b.ruleId ? -1 : 1))[0];
     const pointsAtStake = mergedStake.get(family) ?? pointsOf(rules);
     const impact = clamp01(pointsAtStake / FULL_IMPACT_POINTS);
 
@@ -92,7 +105,10 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
     let differentiation = 0.5;
     let diffBasis = "No peer comparison was available for this check, so differentiation is neutral.";
     let peerNote: string | null = null;
-    const rows = rules.map((r) => rowByRule.get(r.ruleId)).filter((r): r is NonNullable<typeof r> => !!r);
+    const allRows = rules.map((r) => rowByRule.get(r.ruleId)).filter((r): r is NonNullable<typeof r> => !!r);
+    // One row per observation: the shown check's when it was compared, else the heaviest compared twin's.
+    const leadRow = rowByRule.get(worst.ruleId);
+    const rows = mergedLead.has(family) ? (leadRow ? [leadRow] : [...allRows].sort((a, b) => b.weight - a.weight || (a.ruleId < b.ruleId ? -1 : 1)).slice(0, 1)) : allRows;
     if (rows.length) {
       const peerScores: number[] = [];
       let bestPeer = 0;
@@ -118,7 +134,9 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
 
     // Relevance to this kind of business: the category's weight in the industry profile and any rule emphasis.
     const mult = Math.max(...rules.map((r) => profile.ruleWeightMultipliers?.[r.ruleId] ?? 1));
-    const relevance = clamp01((0.4 + 0.6 * (profile.categoryWeights[worst.category] / maxCatWeight)) * Math.min(1.25, mult));
+    // One fix that serves two categories is as relevant as the more relevant of them.
+    const catRelevance = Math.max(...rules.map((r) => profile.categoryWeights[r.category] / maxCatWeight));
+    const relevance = clamp01((0.4 + 0.6 * catRelevance) * Math.min(1.25, mult));
 
     const priority = round2(0.35 * impact + 0.25 * feasibility + 0.2 * differentiation + 0.2 * relevance);
     out.push({
@@ -131,7 +149,7 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
       impact: round2(impact),
       feasibility,
       priority,
-      basis: `About ${pointsAtStake.toFixed(1)} points of the measured part of the score are at stake; ${effort} effort${platformDependent ? `, if ${input.hostedStorefront?.platform} allows the change` : ""}. ${diffBasis}`,
+      basis: `Worth about ${pointsAtStake.toFixed(1)} of the 100 points in the published weights${overallWithheld ? ", used here only to rank the work because the overall score is withheld" : ""}; ${effort} effort${platformDependent ? `, if ${input.hostedStorefront?.platform} allows the change` : ""}. ${diffBasis}`,
       ruleIds: rules.map((r) => r.ruleId).sort(),
       evidenceIds: [...new Set(rules.flatMap((r) => r.evidenceIds))].sort(),
       effort,
@@ -180,11 +198,21 @@ const WHY: Record<CategoryId, string> = {
   conversion: "Each missing detail on the path to buying or enquiring is a reason for a visitor to leave.",
   authority: "Customers and search engines look for signs that a business is real, established and trusted.",
 };
+/** Checks whose reason for mattering is not the category's usual one. First match by rule id wins. */
+const WHY_BY_RULE: Array<[RegExp, string]> = [
+  [/^technical\.a11y\./, "Visitors who use a screen reader, a keyboard or zoom can only use a page that exposes these basics correctly."],
+  [/^authority\.security\.headers/, "Security headers tell the browser to apply protections such as refusing to be framed or to guess file types, a standard low-cost hardening step that does not change how the page looks."],
+];
+const whyFor = (o: { category: CategoryId; ruleIds: string[] }): string => {
+  const hit = WHY_BY_RULE.find(([re]) => o.ruleIds.some((id) => re.test(id)));
+  return hit ? hit[1] : WHY[o.category];
+};
+/** What the fix leaves in place, as readiness. None of these promises a ranking, a citation, traffic or a sale. */
 const BENEFIT: Record<CategoryId, string> = {
-  seo: "Clearer search listings and pages that match more of the searches that matter.",
+  seo: "Pages that tell search engines and customers more clearly what they are about.",
   technical: "A faster, more reliable site that is easier for people and crawlers to use.",
   aeo: "More of the questions customers ask are answered directly on the site.",
-  geo: "A better chance of being described accurately and cited when people ask AI tools.",
+  geo: "The business is described more clearly and consistently where AI tools read, though whether any tool cites it is not in anyone's control.",
   design: "A clearer, more distinctive first impression and a stronger sense of brand.",
   conversion: "A smoother path from interest to purchase or enquiry.",
   authority: "Stronger signals that the business is established and trustworthy.",
@@ -223,7 +251,8 @@ export function buildRoadmap(input: DeriveInput, opps: Opportunity[]): Roadmap {
             : `Comparable peers score about the same (${pct(best[1].score)} at best), so this is an opening to stand out rather than catch up.`;
       }
     }
-    const pkg = input.packages.find((p) => p.active && (p.addresses.ruleIds.some((id) => o.ruleIds.includes(id)) || p.addresses.categories.includes(o.category)));
+    // A monthly service is not offered for a small one-off fix: a corrected tag is not a reason to retain anyone.
+    const pkg = input.packages.find((p) => p.active && !(RECURRING_PACKAGE_KEYS.has(p.key) && o.effort === "small") && (p.addresses.ruleIds.some((id) => o.ruleIds.includes(id)) || p.addresses.categories.includes(o.category)));
     // How sure we are of this one measurement. Overall coverage describes the score, not a single finding,
     // so it is not multiplied in: "0 of 10 product pages show a review widget" is not doubtful because
     // speed could not be measured elsewhere.
@@ -235,7 +264,7 @@ export function buildRoadmap(input: DeriveInput, opps: Opportunity[]): Roadmap {
         title: o.title,
         whatIsWrong: w.measuredLabel ?? o.title,
         evidence: o.evidenceIds.slice(0, 4).map((evidenceId) => ({ evidenceId, excerpt: w.measuredLabel ?? "" })),
-        whyItMatters: WHY[o.category],
+        whyItMatters: whyFor(o),
         competitorComparison,
         solution: `${o.platformDependent ? `This sits in what the ${input.hostedStorefront?.platform} platform controls, so ask the provider whether it can be changed before planning work. ` : ""}${w.recommendation ?? "Review this check and address the gap shown."}`,
         effort: o.effort,

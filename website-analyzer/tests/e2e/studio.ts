@@ -31,7 +31,8 @@ export function seedStudio(root: string, dataDir: string, reportJsonPath: string
   for (const p of Object.values(PERSONAS)) studio(["create-staff", "--email", p.email, "--name", p.name, "--role", p.role, "--password-stdin"], p.password);
   const rebuilt = spawnSync("npx", ["tsx", "scripts/rebuild-pilot.ts", "docs/pilot/punchycowboy/snapshot.analyses.json.gz", "--out", reportJsonPath], { cwd: root, encoding: "utf8" });
   if (rebuilt.status !== 0) throw new Error(`rebuild-pilot failed: ${rebuilt.stderr.slice(-300)}`);
-  const out = studio(["import-report", reportJsonPath]);
+  // The studio keeps the internal sales brief, so it imports the full document, not the copy made for the client.
+  const out = studio(["import-report", reportJsonPath.replace(/\.json$/, ".internal.json")]);
   if (!/Stored as a draft/.test(out)) throw new Error(`import-report said: ${out}`);
 }
 

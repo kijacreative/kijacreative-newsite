@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ReportView } from "@/components/report/ReportView";
 import type { ReportDocument } from "@/engine/reports/types";
-import { toPublic } from "@/engine/reports/types";
+import { toClient, toPublic } from "@/engine/reports/types";
 import { cand, fakeWeb, run, shop } from "../engine/fixtures/fake-web";
 
 let doc: ReportDocument;
@@ -44,6 +44,56 @@ describe("ReportView", () => {
     for (const text of [...(doc.internal?.talkingPoints ?? []), ...(doc.internal?.discoveryQuestions ?? [])]) expect(html).not.toContain(text.replace(/&/g, "&amp;").replace(/'/g, "&#x27;"));
     expect(html).not.toMatch(/discovery question|talking point/i);
     expect(render(toPublic(doc))).toBe(html);
+  });
+
+  it("strips the internal sales brief from anything made for a client, and keeps the client audience", () => {
+    const sent = toClient(doc);
+    expect(sent.internal).toBeUndefined();
+    expect(JSON.stringify(sent)).not.toContain(doc.internal!.talkingPoints[0]!);
+    expect(sent.audience).toBe(doc.audience === "internal" ? "client" : doc.audience);
+    expect(toClient(toPublic(doc)).audience).toBe("public");
+  });
+
+  it("says plainly that scores describe readiness and promise no ranking, citation, traffic or sale", () => {
+    const html = render(doc);
+    expect(html).toMatch(/describe how ready the website is/);
+    expect(html).toMatch(/predicts or guarantees search rankings, mentions in AI answers, traffic or sales/);
+    expect(html).not.toMatch(/Measurement confidence/);
+    expect(html).toMatch(/Reading reliability/);
+  });
+
+  it("accounts for every check in the method and shows how much of each category was measured", () => {
+    const html = render(doc);
+    expect(html).toMatch(/Of the \d+ checks in the method, \d+ were measured and \d+ could not be measured/);
+    expect(html).toMatch(/\d+% of its checks measured/);
+  });
+
+  it("tells a category the comparison could not use apart from one that was not measured", () => {
+    const d = clone(doc);
+    const cmp = d.comparison!;
+    const technical = cmp.categoryComparison.find((c) => c.id === "technical")!;
+    technical.compared = false;
+    technical.sharedChecks = 8;
+    technical.applicableChecks = 28;
+    technical.limitedBy = "Peer One could not be measured on 19 of the 28 checks";
+    for (const s of cmp.radar) s.values.technical = null;
+    const html = render(d, { expandAll: true });
+    expect(html).toMatch(/Not compared, because too few checks could be measured on every site: [^<]*8 of 28 checks shared; Peer One could not be measured on 19 of the 28 checks/);
+    expect(html).toMatch(/<th scope="row">Technical health<\/th><td>Not compared<\/td>/);
+  });
+
+  it("says when two checks are judged under two categories, and how many checks that makes", () => {
+    const d = clone(doc);
+    d.comparison!.sharedRules = d.comparison!.sharedChecks + 1;
+    d.comparison!.twinChecks = [{ title: "Customer reviews", category: "conversion", sameAs: "Reviews are shown", sameAsCategory: "authority" }];
+    const html = render(d);
+    expect(html).toMatch(new RegExp(`That is ${d.comparison!.sharedRules} checks scored, covering ${d.comparison!.sharedChecks} distinct things, because one thing is judged under two categories`));
+    expect(html).toMatch(/Judged under two categories and shown once in the tables: Customer reviews \(also scored as Reviews are shown\)/);
+  });
+
+  it("puts each expanded table in a box that scrolls on a narrow screen", () => {
+    const html = render(doc, { expandAll: true });
+    expect(html).toMatch(/<div class="rp-scroll" role="region" aria-label="View as a table, scrolls sideways on small screens" tabindex="0"><table class="rp-table">/);
   });
 
   it("shows no price or discount anywhere in the public service descriptions", () => {

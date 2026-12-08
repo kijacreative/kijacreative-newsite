@@ -253,21 +253,44 @@ describe("checks that were wrong on real data", () => {
     expect(scoredOf(runRule(rule("technical.links.broken"), records)).score).toBeLessThan(1);
   });
 
-  it("uses the crawler's own response times when a single lab run caught one slow first request", () => {
-    const pages = [1, 2, 3, 4, 5, 6].map((n) => pageEv({ url: urlOf(`/p${n}`), tech: { ...makePage().tech, ttfbMs: 150 } }));
+  it("checks a single slow lab run against the crawler's own request to the same page", () => {
+    // The crawler asked for the tested page itself and was answered quickly, so the lab run caught one slow first request.
+    const pages = ["/", "/p1", "/p2"].map((p) => pageEv({ url: urlOf(p), tech: { ...makePage().tech, ttfbMs: 150 } }));
     const slowSingleRun = labEv("mobile", { runs: 1, metrics: { ...labEv("mobile").payload.metrics, ttfbMs: 2400 } });
     const o = scoredOf(runRule(rule("technical.lab.mobile.ttfb"), [...pages, slowSingleRun]));
     expect(o.measuredLabel).toMatch(/Server response time/);
     expect(o.measuredLabel).toMatch(/single run/);
+    expect(o.measuredLabel).toMatch(/request to the same page took 150 ms/);
     expect(o.score).toBe(1);
   });
 
+  it("does not replace a lab figure with the median of other pages the lab never tested", () => {
+    // The tested home page is slow for the crawler too; the pages that are fast are other pages. Neither device is rewritten.
+    const pages = [
+      pageEv({ url: urlOf("/"), tech: { ...makePage().tech, ttfbMs: 1930 } }),
+      ...[1, 2, 3, 4, 5, 6].map((n) => pageEv({ url: urlOf(`/p${n}`), tech: { ...makePage().tech, ttfbMs: 150 } })),
+    ];
+    for (const [device, lab] of [["mobile", 1244], ["desktop", 1970]] as const) {
+      const run = labEv(device, { runs: 1, metrics: { ...labEv(device).payload.metrics, ttfbMs: lab } });
+      const o = scoredOf(runRule(rule(`technical.lab.${device}.ttfb`), [...pages, run]));
+      expect(o.measuredLabel).toMatch(new RegExp(`Simulated ${device} TTFB is `));
+      expect(o.measuredLabel).not.toMatch(/crawler's own request/);
+    }
+  });
+
   it("keeps the lab figure when it was a median of several runs", () => {
-    const pages = [1, 2, 3, 4, 5, 6].map((n) => pageEv({ url: urlOf(`/p${n}`), tech: { ...makePage().tech, ttfbMs: 150 } }));
+    const pages = ["/", "/p1", "/p2"].map((p) => pageEv({ url: urlOf(p), tech: { ...makePage().tech, ttfbMs: 150 } }));
     const slow = labEv("mobile", { runs: 3, metrics: { ...labEv("mobile").payload.metrics, ttfbMs: 2400 } });
     const o = scoredOf(runRule(rule("technical.lab.mobile.ttfb"), [...pages, slow]));
     expect(o.score).toBeLessThan(1);
     expect(o.measuredLabel).not.toMatch(/single run/);
+  });
+
+  it("does not report a single lab run with the confidence of a median of several", () => {
+    const one = scoredOf(runRule(rule("technical.lab.mobile.lcp"), [labEv("mobile", { runs: 1 })]));
+    const three = scoredOf(runRule(rule("technical.lab.mobile.lcp"), [labEv("mobile", { runs: 3 })]));
+    expect(three.confidence).toBeGreaterThan(0.9);
+    expect(one.confidence).toBeLessThanOrEqual(0.6);
   });
 
   it("counts a link to a help centre outside the site as a trust page that exists", () => {
@@ -333,6 +356,14 @@ describe("opportunities", () => {
     const rules = [rule("seo.indexability.noindex", "seo", 0.1), rule("seo.content.depth", "seo", 0.1)];
     expect(isPlatformControlled("seo.indexability.noindex")).toBe(true);
     expect(isPlatformControlled("seo.content.depth")).toBe(false);
+    // Everything that edits templates, headings, structured data, footers or adds pages on a hosted storefront.
+    for (const id of ["seo.social.opengraph", "seo.title.length", "seo.meta.unique", "seo.headings.hierarchy", "seo.schema.validity", "seo.links.orphan-depth", "authority.social.profiles", "authority.reviews.signals", "aeo.faq.quality", "geo.access.ai-crawlers", "authority.trust.pages"]) {
+      expect(isPlatformControlled(id), id).toBe(true);
+    }
+    // Copy, off-site presence and brand stay the owner's.
+    for (const id of ["seo.images.alt", "seo.content.duplicates", "authority.local.listing", "authority.backlinks.profile", "authority.brand.story", "aeo.answers.directness"]) {
+      expect(isPlatformControlled(id), id).toBe(false);
+    }
     const plain = derive(rules);
     const hosted = derive(rules, { hostedStorefront: { platform: "Dashery" } });
     const noindex = hosted.find((o) => o.key === "seo.indexability.noindex");
@@ -579,3 +610,39 @@ describe("the speed limitation names who was and was not measured", () => {
 
 // Keeps the helper imports honest if a test above is edited out.
 void ev;
+
+describe("lab runs that lost different shares of their requests", () => {
+  const web = () =>
+    fakeWeb({
+      "subject.test": shop({ brand: "Subject Shop" }),
+      "peer-one.test": shop({ brand: "Peer One", withAbout: true }),
+    });
+  const candidates = [cand("peer-one.test", "Peer One")];
+  const labWithLoss = (failed: number, total: number) => {
+    const e = labEv("mobile");
+    return { ...e, provenance: { ...e.provenance, note: `${failed} of ${total} requests could not be loaded (a.test, b.test). None were stylesheets or a large share of scripts.` } };
+  };
+  async function perfWith(subjectLoss: [number, number], peerLoss: [number, number]) {
+    const { result } = await run(web(), candidates);
+    const subject = { ...result.subject, evidence: [...result.subject.evidence, labWithLoss(...subjectLoss)] };
+    const peer = result.analyses.find((a) => a.businessProfile.domain !== result.subject.businessProfile.domain)!;
+    const rebuilt = assembleCompetitive({
+      subject,
+      candidates: [{ input: candidates[0], analysis: { ...peer, evidence: [...peer.evidence, labWithLoss(...peerLoss)] } }],
+      now: FIXTURE_NOW,
+    });
+    return rebuilt.report.performance!;
+  }
+
+  it("shows each run's lost requests in its conditions and says the speeds are not strictly like for like when the shares differ", async () => {
+    const perf = await perfWith([3, 52], [85, 323]);
+    expect(perf.lab.map((l) => l.conditions).join(" | ")).toMatch(/3 of 52 requests could not be loaded.*85 of 323 requests could not be loaded/);
+    expect(perf.labNote).toMatch(/differed between sites \(Subject Shop 6%, Peer One 26%\), so the speeds are not strictly like for like/);
+  });
+
+  it("says nothing about the difference when the shares are close", async () => {
+    const perf = await perfWith([10, 100], [12, 100]);
+    expect(perf.labNote).not.toMatch(/not strictly like for like/);
+  });
+});
+

@@ -255,7 +255,20 @@ describe("like-for-like comparison", () => {
     const peer = mk("peer", { ...base, "seo.r0": "unavailable" });
     const c = compareSites([{ ...subject, role: "subject" }, { ...peer, role: "peer" }], { profile, minSharedRules: 5 });
     expect(c.sharedRuleCount).toBe(9);
-    expect(c.excluded).toEqual([{ comparabilityKey: "seo.r0", title: "seo.r0", reason: "not_scored_for_all", siteKeys: ["peer"] }]);
+    expect(c.excluded).toEqual([{ comparabilityKey: "seo.r0", title: "seo.r0", category: "seo", reason: "not_scored_for_all", siteKeys: ["peer"] }]);
+  });
+
+  it("tells a category too thin to compare apart from one that was not measured, and names who lacked the checks", () => {
+    // Technical was measured for the subject, but the peer lacks most of it, so the comparison has too little to say.
+    const subjectScores = { ...ids(6, "seo"), ...ids(10, "technical") };
+    const peerScores = { ...ids(6, "seo"), ...Object.fromEntries(Array.from({ length: 4 }, (_, i) => [`technical.r${i}`, 0.5])), ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`technical.r${i + 4}`, "unavailable" as const])) };
+    const c = compareSites([{ ...mk("subject", subjectScores), role: "subject" }, { ...mk("peer", peerScores), role: "peer" }], { profile, minSharedRules: 5 });
+    expect(c.categories.technical).toMatchObject({ sharedChecks: 4, applicableChecks: 10, compared: false });
+    expect(c.categories.technical.missingOn).toEqual([{ siteKey: "peer", checks: 6 }]);
+    expect(c.categories.seo).toMatchObject({ sharedChecks: 6, applicableChecks: 6, compared: true, missingOn: [] });
+    // The subject's own technical score exists; only the comparison withholds it.
+    expect(c.sites.find((x) => x.key === "subject")!.categories.technical).toBeNull();
+    expect(c.sites.find((x) => x.key === "subject")!.ownOverall).not.toBeUndefined();
   });
 
   it("counts a thing observed from two categories once when tallying leads, trails and ties", () => {

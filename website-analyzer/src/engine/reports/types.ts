@@ -147,7 +147,14 @@ export type HeatmapView = {
 export type RankedBar = { key: string; label: string; role: "subject" | "peer"; value: number | null; band: ScoreBand | null; rank: number | null };
 
 export type ComparisonView = {
+  /** Distinct things observed among the shared checks: what the tallies count. */
   sharedChecks: number;
+  /** Shared checks as scored, counting a thing seen from two categories twice, which is what the category scores use. */
+  sharedRules: number;
+  /** Checks that look at the same thing from a second category: scored there, counted once in tallies. */
+  twinChecks: Array<{ title: string; category: CategoryId; sameAs: string; sameAsCategory: CategoryId }>;
+  /** How much of each category the comparison could use, so "not compared" is told apart from "not measured". */
+  categoryComparison: Array<{ id: CategoryId; sharedChecks: number; applicableChecks: number; compared: boolean; limitedBy: string | null }>;
   subjectChecks: number;
   radar: RadarSeries[];
   bars: RankedBar[];
@@ -378,6 +385,16 @@ export function toPublic(doc: ReportDocument): ReportDocument {
   const { internal: _internal, ...rest } = doc;
   void _internal;
   return { ...rest, audience: "public", roadmap: doc.roadmap?.map((b) => ({ ...b, items: b.items.map((i) => ({ ...i })) })) };
+}
+
+/**
+ * What a client may be sent: everything but the internal sales brief. Unlike `toPublic` the audience stays "client",
+ * for a report that goes to one named business and is not published.
+ */
+export function toClient(doc: ReportDocument): ReportDocument {
+  const { internal: _internal, ...rest } = doc;
+  void _internal;
+  return { ...rest, audience: doc.audience === "internal" ? "client" : doc.audience };
 }
 
 /** Pre-launch score categories shown in before/after. Page-type labels for the evidence ledger. */

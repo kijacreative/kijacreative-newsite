@@ -10,7 +10,7 @@ import type { SiteAnalysis } from "../pipeline/analyze-site";
 import { compareSites, type Comparison } from "../scoring/compare";
 import { METHODOLOGY } from "../scoring/methodology";
 import { distinctObservations } from "../scoring/observations";
-import type { CategoryId, CategoryScore, GroupId, RuleResult, SiteScore } from "../scoring/types";
+import { CATEGORY_IDS, type CategoryId, type CategoryScore, type GroupId, type RuleResult, type SiteScore } from "../scoring/types";
 import {
   PAGE_TYPE_LABELS,
   REPORT_SCHEMA_VERSION,
@@ -73,7 +73,11 @@ const GROUPS: Record<GroupId, { label: string; description: string }> = {
 };
 
 const FAIRNESS_NOTE =
-  "Only checks that could be measured on every site, under matching conditions, are compared. A check that could not be measured for one site is left out for all of them, so no site is penalised for missing data. A few checks look at the same thing from two angles, such as customer reviews, which bear on both trust and conversion; when checks are counted they count once.";
+  "Only checks that could be measured on every site, under matching conditions, are compared. A check that could not be measured for one site is left out for all of them, so no site is penalised for missing data. A few checks look at the same thing from two angles, such as customer reviews, which bear on both trust and conversion; each is scored under both categories and counted once when checks are tallied.";
+
+/** Said once, near the scores: what the numbers are and what they are not. */
+export const READINESS_NOTE =
+  "These scores describe how ready the website is, as measured on the day of the analysis. No score, check or recommendation here predicts or guarantees search rankings, mentions in AI answers, traffic or sales.";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 /** Ends a fragment with exactly one full stop. */
@@ -298,7 +302,7 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
     const mine = r.cells[subject.siteKey];
     const best = bestPeer(r);
     if (!mine || !best) continue;
-    const side = { ruleId: r.ruleId, title: r.title, category: r.category, subjectResult: clean(mine.measuredLabel, 200), bestPeerResult: clean(best[1].measuredLabel, 200), bestPeerKey: best[0], bestPeerName: included.find((x) => x.key === best[0])?.label ?? best[0], delta: r.subjectDelta };
+    const side = { ruleId: r.ruleId, title: r.title, category: r.category, subjectResult: clean(mine.measuredLabel, 360), bestPeerResult: clean(best[1].measuredLabel, 360), bestPeerKey: best[0], bestPeerName: included.find((x) => x.key === best[0])?.label ?? best[0], delta: r.subjectDelta };
     if (r.subjectOutcome === "leads") leads.push(side);
     else if (r.subjectOutcome === "trails") trails.push(side);
   }
@@ -306,8 +310,26 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
   leads.sort((a, b) => b.delta * weightOf(b.ruleId) - a.delta * weightOf(a.ruleId));
   trails.sort((a, b) => a.delta * weightOf(a.ruleId) - b.delta * weightOf(b.ruleId));
 
+  const shownIds = new Set(rows.map((r) => r.ruleId));
+  const twinChecks = cmp.rows
+    .filter((r) => !shownIds.has(r.ruleId))
+    .map((r) => {
+      const shown = rows.find((x) => x.observation === r.observation);
+      return { title: r.title, category: r.category, sameAs: shown?.title ?? r.title, sameAsCategory: shown?.category ?? r.category };
+    });
+  const labelOf = (key: string) => cmp.sites.find((s) => s.key === key)?.label ?? key;
+  const categoryComparison = CATEGORY_IDS.map((id) => {
+    const c = cmp.categories[id];
+    const worst = c.missingOn[0];
+    const limitedBy = !c.compared && worst ? `${labelOf(worst.siteKey)} could not be measured on ${worst.checks} of the ${c.applicableChecks} checks` : null;
+    return { id, sharedChecks: c.sharedChecks, applicableChecks: c.applicableChecks, compared: c.compared, limitedBy };
+  }).filter((c) => c.applicableChecks > 0);
+
   return {
     sharedChecks: cmp.sharedObservationCount,
+    sharedRules: cmp.sharedRuleCount,
+    twinChecks,
+    categoryComparison,
     subjectChecks: cmp.subjectRuleCount,
     radar,
     bars,
@@ -329,10 +351,15 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
 function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
   const lab: PerformanceView["lab"] = [];
   const field: Exclude<PerformanceView["field"], "unavailable"> = [];
+  const lostBySite = new Map<string, number>();
   for (const a of sites) {
     for (const e of a.evidence) {
       if (e.kind === EK.LAB_PERF) {
         const l = e.payload as LabPerf;
+        // The test machine could not load some requests (blocked third-party hosts, for example). The run was kept because no
+        // stylesheet and few scripts failed, but the share is part of the conditions a reader should see.
+        const lost = /^(\d+) of (\d+) requests could not be loaded/.exec(e.provenance.note ?? "");
+        if (lost && Number(lost[2]) > 0) lostBySite.set(a.label, Math.max(lostBySite.get(a.label) ?? 0, Number(lost[1]) / Number(lost[2])));
         lab.push({
           device: l.device,
           siteKey: a.siteKey,
@@ -344,7 +371,7 @@ function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
           fcpMs: l.metrics.fcpMs,
           ttfbMs: l.metrics.ttfbMs,
           transferKb: l.transfer.totalBytes === null ? null : Math.round(l.transfer.totalBytes / 1024),
-          conditions: `${l.source === "psi" ? "PageSpeed Insights" : `Lighthouse ${l.lighthouseVersion}`}, ${l.conditions.throttling}${l.aggregate === "median" ? `, median of ${l.runs} runs` : ", single run"}`,
+          conditions: `${l.source === "psi" ? "PageSpeed Insights" : `Lighthouse ${l.lighthouseVersion}`}, ${l.conditions.throttling}${l.aggregate === "median" ? `, median of ${l.runs} runs` : ", single run"}${lost ? `, ${lost[1]} of ${lost[2]} requests could not be loaded` : ""}`,
         });
       } else if (e.kind === EK.FIELD_PERF) {
         const f = e.payload as FieldPerf;
@@ -353,6 +380,10 @@ function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
     }
   }
   const subjectLab = lab.some((l) => l.siteKey === sites[0]?.siteKey);
+  // Sites whose tests lost very different shares of their requests were not tested under quite the same conditions.
+  const shares = [...lostBySite.entries()];
+  const unevenLoss = shares.length > 1 && Math.max(...shares.map(([, v]) => v)) - Math.min(...shares.map(([, v]) => v)) > 0.1;
+  const lossNote = unevenLoss ? ` The share of requests the test machine could not load differed between sites (${shares.map(([name, v]) => `${name} ${Math.round(v * 100)}%`).join(", ")}), so the speeds are not strictly like for like.` : "";
   return {
     lab,
     field: field.length ? field : "unavailable",
@@ -360,7 +391,7 @@ function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
       ? "Field data comes from real Chrome users over the last 28 days (Chrome UX Report). Only sites with enough traffic appear."
       : "Field data from real visitors (Chrome UX Report) was not available. It covers only sites with enough Chrome traffic, and needs a Google API key to query.",
     labNote: subjectLab
-      ? "Lab results are one controlled test under simulated conditions. They show how the page behaves, not how every visitor experiences it."
+      ? `Lab results are one controlled test under simulated conditions. They show how the page behaves, not how every visitor experiences it.${lossNote}`
       : "No lab performance test could be completed for this site, so speed is not scored. A result is discarded when the page could not load completely, rather than reported.",
     accessibilityNote: "An automated scan finds only a share of accessibility problems. A clean result is not a statement of WCAG conformance.",
   };
@@ -407,6 +438,13 @@ function limitationsOf(subject: SiteAnalysis, peers: PeerInput[], hostedPlatform
   const out: string[] = [];
   const s = subject.score;
   out.push(`${pct(s.coverage)} of the score's weight could be backed by measured checks for ${subject.label}. A category with too few measured checks counts as unmeasured, so this is lower than the share of individual checks that ran.`);
+  // Every check in the method is accounted for: measured, could not be measured, or does not apply to this business.
+  const tally = (status: RuleResult["status"]) => s.rules.filter((r) => r.status === status);
+  const notApplicable = tally("not_applicable");
+  const inapplicable = notApplicable.length
+    ? ` ${notApplicable.length === 1 ? "One does" : `${notApplicable.length} do`} not apply to this business and ${notApplicable.length === 1 ? "is" : "are"} left out of every score: ${notApplicable.map((r) => (r.reason ? `${r.title} (${clean(r.reason, 110).replace(/[.!?]+$/, "")})` : r.title)).join("; ")}.`
+    : "";
+  out.push(`Of the ${s.rules.length} checks in the method, ${tally("scored").length} were measured and ${tally("unavailable").length} could not be measured.${inapplicable}`);
   if (hostedPlatform) out.push(`The store runs on ${hostedPlatform}. Its page templates, indexing settings, response headers, checkout and help and legal pages belong to the provider, so what the owner can change there depends on what the provider allows.`);
   const openPeers = peers.filter((p) => p.analysis && !p.selected.profile.hostedStorefront);
   if (hostedPlatform && openPeers.length) {
@@ -593,6 +631,7 @@ export function buildReport(input: BuildReportInput): ReportDocument {
 
   const notices: Notice[] = [...(input.notices ?? [])];
   if (subject.score.overall === null) notices.push({ level: "caution", area: "score", text: subject.score.overallSuppressedReason ?? "The overall score is withheld because too little could be measured." });
+  notices.push({ level: "info", area: "readiness", text: READINESS_NOTE });
   notices.push({ level: "info", area: "comparison", text: FAIRNESS_NOTE });
   if (hosted) {
     notices.push({

@@ -4,7 +4,8 @@
  *   npm run studio -- create-staff --email you@kijacreative.com --name "Your Name" --role owner
  *   npm run studio -- set-password --email you@kijacreative.com
  *   npm run studio -- disable --email you@kijacreative.com
- *   npm run studio -- import-report path/to/report.json      (a .json or .json.gz from rebuild-pilot.ts)
+ *   npm run studio -- import-report path/to/report.internal.json   (from rebuild-pilot.ts: the studio keeps the internal brief, so
+ *                                                                    give it the .internal.json file, never the client copy)
  *   npm run studio -- verify-audit
  *
  * Passwords are read from a hidden prompt, or from standard input with --password-stdin. They are never taken from an

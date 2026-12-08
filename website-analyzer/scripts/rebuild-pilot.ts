@@ -14,6 +14,7 @@ import { readJson } from "./read-json";
 import { assembleCompetitive } from "../src/engine/pipeline/competitive";
 import { rescoreAnalysis, type SavedAnalysis } from "../src/engine/pipeline/rescore";
 import { CANDIDATES } from "./pilot-candidates";
+import { toClient } from "../src/engine/reports/types";
 
 const path = process.argv[2];
 if (!path || path.startsWith("--")) throw new Error("usage: rebuild-pilot.ts <analyses.json> [--out report.json]");
@@ -35,8 +36,11 @@ const candidates = analyses
   });
 
 const result = assembleCompetitive({ subject, candidates, now, depth: "competitive", onStatus: (m) => console.error(`> ${m}`) });
-writeFileSync(out, JSON.stringify(result.report, null, 2));
-console.error(`wrote ${out}`);
+// The file for the client carries no internal sales material; the full document, which does, is kept beside it.
+writeFileSync(out, JSON.stringify(toClient(result.report), null, 2));
+const internalOut = out.replace(/\.json$/, ".internal.json");
+writeFileSync(internalOut, JSON.stringify(result.report, null, 2));
+console.error(`wrote ${out} (client) and ${internalOut} (internal, do not send)`);
 const engine = (() => {
   try {
     const rev = execSync("git rev-parse --short HEAD", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();

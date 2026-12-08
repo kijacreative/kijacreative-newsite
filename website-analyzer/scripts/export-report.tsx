@@ -3,10 +3,10 @@
  * are inlined, so the file can be opened or sent on its own.
  *
  *   npx tsx scripts/export-report.tsx <report.json> [--analyses <analyses.json>] [--shots <dir>]
- *                                     [--out report.html] [--expand] [--audience client|public]
+ *                                     [--out report.html] [--expand] [--audience client|public] [--base-url https://host]
  *
- * The page carries a noindex tag. Internal sales material is never rendered by ReportView, and
- * --audience public also strips it from the document before rendering.
+ * The page carries a noindex tag. Internal sales material is stripped from the document before rendering, for the
+ * client audience as well as the public one.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { readJson } from "./read-json";
@@ -14,7 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import sharp from "sharp";
 import { ReportView, type GalleryItem } from "../src/components/report/ReportView";
-import { toPublic, type ReportDocument } from "../src/engine/reports/types";
+import { toClient, toPublic, type ReportDocument } from "../src/engine/reports/types";
 import { PRODUCT_NAME } from "../src/engine/brand";
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
@@ -81,7 +81,14 @@ async function main() {
   const reportPath = process.argv[2];
   if (!reportPath || reportPath.startsWith("--")) throw new Error("usage: export-report.tsx <report.json> [--analyses file] [--shots dir] [--out file] [--expand] [--audience client|public]");
   let doc = JSON.parse(readFileSync(reportPath, "utf8")) as ReportDocument;
-  if ((arg("audience") ?? "client") === "public") doc = toPublic(doc);
+  // Internal sales material never goes into a file made to be sent: client reports lose it as well as public ones.
+  doc = (arg("audience") ?? "client") === "public" ? toPublic(doc) : toClient(doc);
+
+  // A relative link dies in a file that is opened or sent on its own: make it absolute when a base is given, else drop it.
+  if (doc.methodology.url.startsWith("/")) {
+    const base = arg("base-url");
+    doc = { ...doc, methodology: { ...doc.methodology, url: base ? new URL(doc.methodology.url, base).toString() : "" } };
+  }
 
   const analysesPath = arg("analyses");
   const built = analysesPath ? await buildGallery(doc, analysesPath, arg("shots") ?? dirname(analysesPath)) : { items: [] as GalleryItem[] };

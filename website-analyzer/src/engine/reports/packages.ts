@@ -34,7 +34,7 @@ export const DEFAULT_SERVICE_PACKAGES: ServicePackageConfig[] = [
   {
     key: "content-machine",
     name: "Content Machine",
-    publicDescription: "A recurring content operation (guides, answers, email and social) that earns visibility in search and in AI answers and keeps producing after launch.",
+    publicDescription: "A recurring content operation (guides, answers, email and social) that keeps producing after launch.",
     addresses: {
       categories: ["aeo", "geo"],
       ruleIds: ["seo.content.depth", "seo.content.duplicates", "seo.keywords.breadth", "conversion.collection.navigation"],
