@@ -114,8 +114,8 @@ export function scanSubjectHandler(d: ScanDeps): StepHandler {
     });
 
     const { id } = await saveReport(d.db, { organizationId: rt.organizationId, doc: report, createdBy: "system:public-scan", jobId: rt.jobId });
-    await approveReport(d.db, id, "system:public-scan", now);
-    await publishReport(d.db, id, now);
+    await approveReport(d.db, id, rt.organizationId, "system:public-scan", now);
+    await publishReport(d.db, id, rt.organizationId, now);
     await e.update(auditJobs).set({ resultReportId: id }).where(eq(auditJobs.id, rt.jobId));
     await e.update(websites).set({ lastAuditedAt: now }).where(eq(websites.id, site.id));
     return { status: "succeeded", message: "Report ready" };

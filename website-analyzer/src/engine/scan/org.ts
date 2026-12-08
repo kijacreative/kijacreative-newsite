@@ -17,3 +17,9 @@ export async function ensurePublicOrg(db: Db): Promise<string> {
   if (!id) throw new Error("Could not create the public scan organization.");
   return id;
 }
+
+/** The public scan organization's id if it exists. Unlike ensurePublicOrg this never creates it, so a screen can read it. */
+export async function findPublicOrg(db: Db): Promise<string | null> {
+  const [row] = await eng(db).select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, PUBLIC_ORG_SLUG)).limit(1);
+  return row?.id ?? null;
+}

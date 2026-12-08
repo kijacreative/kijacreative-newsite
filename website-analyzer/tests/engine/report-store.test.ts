@@ -27,7 +27,7 @@ afterAll(async () => close());
 
 const approved = async () => {
   const { id } = await saveReport(db, { organizationId, doc, createdBy: "usr_a" });
-  await approveReport(db, id, "usr_b", T0);
+  await approveReport(db, id, organizationId, "usr_b", T0);
   return id;
 };
 
@@ -52,10 +52,10 @@ describe("stored reports", () => {
 
   it("moves draft to approved to published, and refuses to skip a step", async () => {
     const { id } = await saveReport(db, { organizationId, doc, createdBy: "usr_a" });
-    await expect(publishReport(db, id, T0)).rejects.toBeInstanceOf(ReportStateError);
-    await approveReport(db, id, "usr_b", T0);
-    await expect(approveReport(db, id, "usr_b", T0)).rejects.toBeInstanceOf(ReportStateError);
-    await publishReport(db, id, T0);
+    await expect(publishReport(db, id, organizationId, T0)).rejects.toBeInstanceOf(ReportStateError);
+    await approveReport(db, id, organizationId, "usr_b", T0);
+    await expect(approveReport(db, id, organizationId, "usr_b", T0)).rejects.toBeInstanceOf(ReportStateError);
+    await publishReport(db, id, organizationId, T0);
     expect((await loadReport(db, id))?.status).toBe("published");
   });
 });
@@ -140,11 +140,22 @@ describe("share links", () => {
     }
   });
 
+  it("refuses to approve, publish or retire a report through another organization's id", async () => {
+    const { id } = await saveReport(db, { organizationId, doc, createdBy: "usr_a" });
+    const other = (await seedOrg(db)).organizationId;
+    await expect(approveReport(db, id, other, "usr_x", T0)).rejects.toBeInstanceOf(ReportStateError);
+    await approveReport(db, id, organizationId, "usr_b", T0);
+    await expect(publishReport(db, id, other, T0)).rejects.toBeInstanceOf(ReportStateError);
+    await expect(retireReport(db, id, other)).rejects.toBeInstanceOf(ReportStateError);
+    expect((await loadReport(db, id))?.status).toBe("approved");
+    await expect(retireReport(db, "rpt_missing", organizationId)).rejects.toBeInstanceOf(ReportStateError);
+  });
+
   it("stops every link when the report is retired", async () => {
     const reportId = await approved();
     const a = await createShare(db, { organizationId, reportId, createdBy: "u", now: T0 });
     const b = await createShare(db, { organizationId, reportId, createdBy: "u", now: T0 });
-    await retireReport(db, reportId);
+    await retireReport(db, reportId, organizationId);
     expect(await resolveShare(db, a.token, later(5))).toEqual({ ok: false, reason: "unavailable" });
     expect(await resolveShare(db, b.token, later(5))).toEqual({ ok: false, reason: "unavailable" });
   });
@@ -163,5 +174,20 @@ describe("share links", () => {
     expect(a.token).not.toBe(b.token);
     await revokeShare(db, a.id, organizationId, later(1));
     expect((await resolveShare(db, b.token, later(2))).ok).toBe(true);
+  });
+});
+
+describe("report file check", () => {
+  it("accepts a real report and rejects files that are not one, with a sentence that says why", async () => {
+    const { reportProblem } = await import("@/engine/reports/validate");
+    expect(reportProblem(JSON.parse(JSON.stringify(doc)))).toBeNull();
+    expect(reportProblem(null)).toMatch(/not a report/);
+    expect(reportProblem([])).toMatch(/not a report/);
+    expect(reportProblem({})).toMatch(/no type/);
+    expect(reportProblem({ ...doc, headline: {} })).toMatch(/no title/);
+    expect(reportProblem({ ...doc, methodology: {} })).toMatch(/method version/);
+    expect(reportProblem({ ...doc, isLive: undefined })).toMatch(/live or demonstration/);
+    expect(reportProblem({ ...doc, findings: "x" })).toMatch(/findings/);
+    expect(reportProblem({ ...doc, isLive: true, dataModes: ["live", "demo"] })).toMatch(/demonstration data/);
   });
 });

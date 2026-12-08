@@ -38,6 +38,8 @@ export type StoredReport = {
   methodologyVersion: string;
   createdAt: Date;
   publishedAt: Date | null;
+  approvedBy: string | null;
+  approvedAt: Date | null;
   document: ReportDocument;
 };
 
@@ -84,34 +86,40 @@ export async function loadReport(db: Db, id: string, opts: { includeInternal?: b
     methodologyVersion: row.methodologyVersion,
     createdAt: row.createdAt,
     publishedAt: row.publishedAt,
+    approvedBy: row.approvedBy,
+    approvedAt: row.approvedAt,
     document,
   };
 }
 
 export class ReportStateError extends Error {}
 
-/** A person reviewed the report and approved it. Nothing is shareable before this. */
-export async function approveReport(db: Db, id: string, by: string, now: Date): Promise<void> {
+/**
+ * A person reviewed the report and approved it. Nothing is shareable before this.
+ * The organization is required so that an id taken from a form can never reach another organization's report.
+ */
+export async function approveReport(db: Db, id: string, organizationId: string, by: string, now: Date): Promise<void> {
   const res = await eng(db)
     .update(reports)
     .set({ status: "approved", approvedBy: by, approvedAt: now })
-    .where(and(eq(reports.id, id), or(eq(reports.status, "draft"), eq(reports.status, "in_review"))))
+    .where(and(eq(reports.id, id), eq(reports.organizationId, organizationId), or(eq(reports.status, "draft"), eq(reports.status, "in_review"))))
     .returning({ id: reports.id });
   if (!res.length) throw new ReportStateError("Only a draft or in-review report can be approved.");
 }
 
-export async function publishReport(db: Db, id: string, now: Date): Promise<void> {
+export async function publishReport(db: Db, id: string, organizationId: string, now: Date): Promise<void> {
   const res = await eng(db)
     .update(reports)
     .set({ status: "published", publishedAt: now })
-    .where(and(eq(reports.id, id), eq(reports.status, "approved")))
+    .where(and(eq(reports.id, id), eq(reports.organizationId, organizationId), eq(reports.status, "approved")))
     .returning({ id: reports.id });
   if (!res.length) throw new ReportStateError("Only an approved report can be published.");
 }
 
 /** Takes a report out of circulation. Every link to it stops working at once. */
-export async function retireReport(db: Db, id: string): Promise<void> {
-  await eng(db).update(reports).set({ status: "retired" }).where(eq(reports.id, id));
+export async function retireReport(db: Db, id: string, organizationId: string): Promise<void> {
+  const res = await eng(db).update(reports).set({ status: "retired" }).where(and(eq(reports.id, id), eq(reports.organizationId, organizationId))).returning({ id: reports.id });
+  if (!res.length) throw new ReportStateError("That report does not exist.");
 }
 
 export type CreateShareInput = {

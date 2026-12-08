@@ -1,5 +1,4 @@
 import "server-only";
-import { createHash, randomBytes } from "node:crypto";
 import { after } from "next/server";
 import { getEngineDb } from "@/engine/db/runtime";
 import { createProviders } from "@/engine/providers/registry";
@@ -11,16 +10,7 @@ import { createScanWorker, drainQueue } from "@/engine/scan/runner";
  * Nothing in here is exported to a client component.
  */
 
-// Without a configured salt a random one is used for this process, so a raw address is still never
-// stored and never recoverable. Set IP_HASH_SALT to keep a visitor's limits across restarts.
-const processSalt = randomBytes(16).toString("hex");
-
-/** A salted hash of the visitor's address. The address itself is never stored or logged. */
-export function visitorHash(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || headers.get("x-real-ip")?.trim() || "unknown";
-  return createHash("sha256").update(`${process.env.IP_HASH_SALT || processSalt}:${ip}`).digest("hex");
-}
+export { visitorHash } from "@/lib/visitor";
 
 /**
  * Lets the queue run for a while after the response is sent, so the product works without a separate
