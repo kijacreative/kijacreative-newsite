@@ -154,7 +154,7 @@ export type ComparisonView = {
   /** Checks that look at the same thing from a second category: scored there, counted once in tallies. */
   twinChecks: Array<{ title: string; category: CategoryId; sameAs: string; sameAsCategory: CategoryId }>;
   /** How much of each category the comparison could use, so "not compared" is told apart from "not measured". */
-  categoryComparison: Array<{ id: CategoryId; sharedChecks: number; applicableChecks: number; compared: boolean; limitedBy: string | null }>;
+  categoryComparison: Array<{ id: CategoryId; sharedChecks: number; applicableChecks: number; compared: boolean; /** The analysed site has its own score for the category, so a missing comparison is "not compared", not "not measured". */ subjectScored: boolean; limitedBy: string | null }>;
   subjectChecks: number;
   radar: RadarSeries[];
   bars: RankedBar[];

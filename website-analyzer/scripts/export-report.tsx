@@ -4,6 +4,7 @@
  *
  *   npx tsx scripts/export-report.tsx <report.json> [--analyses <analyses.json>] [--shots <dir>]
  *                                     [--out report.html] [--expand] [--audience client|public] [--base-url https://host]
+ *                                     [--pdf report.pdf]
  *
  * The page carries a noindex tag. Internal sales material is stripped from the document before rendering, for the
  * client audience as well as the public one.
@@ -16,6 +17,7 @@ import sharp from "sharp";
 import { ReportView, type GalleryItem } from "../src/components/report/ReportView";
 import { toClient, toPublic, type ReportDocument } from "../src/engine/reports/types";
 import { PRODUCT_NAME } from "../src/engine/brand";
+import { writeReportPdf } from "../src/engine/reports/pdf";
 
 const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
 const arg = (name: string): string | undefined => {
@@ -110,6 +112,12 @@ async function main() {
   const out = arg("out") ?? "report.html";
   writeFileSync(out, html);
   console.error(`wrote ${out} (${(html.length / 1024).toFixed(0)} KB, ${gallery.length} screenshots)`);
+
+  const pdfPath = arg("pdf");
+  if (pdfPath) {
+    await writeReportPdf({ html, file: pdfPath, subject: doc.subject.name, productName: PRODUCT_NAME });
+    console.error(`wrote ${pdfPath}`);
+  }
 }
 
 main().catch((e) => {

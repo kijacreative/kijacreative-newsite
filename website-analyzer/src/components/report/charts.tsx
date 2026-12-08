@@ -107,7 +107,8 @@ export function CategoryStrips({ comparison, categories, caption, expandAll }: {
   const strongest = sites.find((s) => s.key === strongestKey);
   const shown = categories.filter((c) => sites.some((s) => s.values[c.id as CategoryId] !== null && s.values[c.id as CategoryId] !== undefined));
   // A category the comparison had too few shared checks for is "not compared", not "not measured".
-  const notCompared = new Set(comparison.categoryComparison.filter((c) => !c.compared).map((c) => c.id as string));
+  // Only where the analysed site has its own score for it: a category with no data at all is "not measured", as everywhere else.
+  const notCompared = new Set(comparison.categoryComparison.filter((c) => !c.compared && c.subjectScored).map((c) => c.id as string));
   const compareText = (v: number | null, withheld: boolean) => (v === null && withheld ? "Not compared" : scoreText(v));
   return (
     <figure className="rp-chart" aria-label={caption}>

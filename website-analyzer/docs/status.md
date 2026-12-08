@@ -7,7 +7,7 @@ Four words are used, and used strictly.
 - **Blocked**: cannot proceed without something only a person can supply (a key, a decision, network access).
 - **Not built**: no code yet.
 
-Automated tests: 58 files, about 2,680 tests, all passing except one skipped file (the live crawl, which needs a network). None of the rest needs a network or an API key. Type check and lint are clean.
+Automated tests: 59 files, about 2,820 tests, all passing except one skipped file (the live crawl, which needs a network). None of the rest needs a network or an API key. Type check and lint are clean.
 "Tested" never means "verified against a paid provider's live API": no provider key exists in the build environment (see Blocked).
 
 ## Completed and tested

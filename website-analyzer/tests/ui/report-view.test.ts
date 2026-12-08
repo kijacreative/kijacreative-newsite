@@ -73,6 +73,7 @@ describe("ReportView", () => {
     const cmp = d.comparison!;
     const technical = cmp.categoryComparison.find((c) => c.id === "technical")!;
     technical.compared = false;
+    technical.subjectScored = true;
     technical.sharedChecks = 8;
     technical.applicableChecks = 28;
     technical.limitedBy = "Peer One could not be measured on 19 of the 28 checks";
@@ -80,6 +81,16 @@ describe("ReportView", () => {
     const html = render(d, { expandAll: true });
     expect(html).toMatch(/Not compared, because too few checks could be measured on every site: [^<]*8 of 28 checks shared; Peer One could not be measured on 19 of the 28 checks/);
     expect(html).toMatch(/<th scope="row">Technical health<\/th><td>Not compared<\/td>/);
+  });
+
+  it("keeps \"Not measured\" for a category the analysed site has no score for, even when the comparison is thin there", () => {
+    const d = clone(doc);
+    const geo = d.comparison!.categoryComparison.find((c) => c.id === "geo");
+    if (geo) Object.assign(geo, { compared: false, subjectScored: false, sharedChecks: 2, applicableChecks: 9, limitedBy: null });
+    for (const s of d.comparison!.radar) s.values.geo = null;
+    const html = render(d, { expandAll: true });
+    expect(html).not.toMatch(/Not compared, because too few checks[^<]*AI discovery/);
+    expect(html).toMatch(/<th scope="row">AI discovery<\/th><td>Not measured<\/td>/);
   });
 
   it("says when two checks are judged under two categories, and how many checks that makes", () => {

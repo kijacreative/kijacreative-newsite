@@ -282,11 +282,11 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
               <RankedScoreBars bars={cmp.bars} strongestKey={cmp.strongestPeerKey} caption="Score on shared checks, 0 to 100" {...(expandAll ? { expandAll } : {})} />
             )}
             <CategoryStrips comparison={cmp} categories={doc.score.categories} caption="Score by category, 0 to 100" {...(expandAll ? { expandAll } : {})} />
-            {cmp.categoryComparison.some((c) => !c.compared) ? (
+            {cmp.categoryComparison.some((c) => !c.compared && c.subjectScored) ? (
               <p className="rp-note rp-note--limitation">
                 Not compared, because too few checks could be measured on every site:{" "}
                 {cmp.categoryComparison
-                  .filter((c) => !c.compared)
+                  .filter((c) => !c.compared && c.subjectScored)
                   .map((c) => {
                     const label = doc.score.categories.find((x) => x.id === c.id)?.label ?? c.id;
                     return `${label} (${c.sharedChecks} of ${c.applicableChecks} checks shared${c.limitedBy ? `; ${c.limitedBy}` : ""})`;

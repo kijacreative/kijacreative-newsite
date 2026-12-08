@@ -199,7 +199,12 @@
 @media print {
   .rp { max-width: none; padding: 0; }
   .rp-nav, .rp-skip { display: none; }
-  .rp-section { break-inside: avoid-page; padding-top: var(--k-s6); }
+  /* A section may run across pages; only its headings are kept with what follows, so no page is left mostly empty. */
+  .rp-section { break-inside: auto; padding-top: var(--k-s6); }
+  .rp-section > h2, .rp h3, .rp h4 { break-after: avoid; }
+  .rp-table tr, .rp-heat tr { break-inside: avoid; }
+  /* One peer per row on paper, so each factor table has room and none is split across two narrow columns. */
+  .rp-peers, .rp-two { grid-template-columns: minmax(0, 1fr); }
   .rp-chart, .rp-rec, .rp-peer, .rp-tile { break-inside: avoid; }
   .rp-hero { background: none; color: var(--k-ink); border: 2px solid var(--k-ink); }
   .rp-hero__of, .rp-hero__sub { color: var(--viz-text-2); }

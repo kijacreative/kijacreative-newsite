@@ -322,7 +322,8 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
     const c = cmp.categories[id];
     const worst = c.missingOn[0];
     const limitedBy = !c.compared && worst ? `${labelOf(worst.siteKey)} could not be measured on ${worst.checks} of the ${c.applicableChecks} checks` : null;
-    return { id, sharedChecks: c.sharedChecks, applicableChecks: c.applicableChecks, compared: c.compared, limitedBy };
+    const subjectScored = subject.score.categories.find((x) => x.id === id)?.score != null;
+    return { id, sharedChecks: c.sharedChecks, applicableChecks: c.applicableChecks, compared: c.compared, subjectScored, limitedBy };
   }).filter((c) => c.applicableChecks > 0);
 
   return {
