@@ -88,7 +88,8 @@ export function classifyPeer(args: { subject: BusinessProfile; cand: BusinessPro
     .filter((c) => c.score !== null && c.weight >= 15)
     .sort((a, b) => b.weight * (1 - (b.score as number)) - a.weight * (1 - (a.score as number)))
     .slice(0, 2)
-    .map((c) => c.note.split(";")[0].trim())
+    // The product note lists the words the two have in common, which is evidence of overlap, not a reason for a low score.
+    .map((c) => (c.id === "product" ? `only ${Math.round((c.score as number) * 100)}% of the product vocabulary in common` : c.note.split(";")[0].trim()))
     .filter((n, i, all) => n.length > 0 && all.indexOf(n) === i);
   const because = drivers.length ? `: ${drivers.join("; ")}` : "";
   return { class: "excluded", reason: `Not similar enough to compare fairly (relevance ${relevance.total.toFixed(2)}${because})`, needsJustification: false };
