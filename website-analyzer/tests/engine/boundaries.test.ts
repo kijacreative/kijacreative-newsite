@@ -29,11 +29,12 @@ const read = (p: string) => readFileSync(p, "utf8");
 const engineFiles = () => walk(join(ROOT, "src", "engine")).filter((p) => p.endsWith(".ts") || p.endsWith(".tsx"));
 
 describe("house style", () => {
-  it("uses no em dashes or en dashes in the engine, its tests, or the new Kija app code", () => {
+  it("uses no em dashes or en dashes in the engine, its tests, the Kija app code, or the studio", () => {
     const targets = [
       ...walk(join(ROOT, "src", "engine")),
       ...walk(join(ROOT, "tests", "engine")),
       ...walk(join(ROOT, "src", "app", "(kija)")),
+      ...walk(join(ROOT, "src", "app", "(studio)")),
       ...walk(join(ROOT, "integrations")),
     ].filter((p) => !p.endsWith("migrations.generated.ts"));
     const offenders: string[] = [];
@@ -130,5 +131,63 @@ describe("secrets stay on the server", () => {
       if (KEYLIKE.test(read(f))) offenders.push(rel(f));
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("studio: every way in checks the session itself", () => {
+  // The proxy only sees that a cookie exists (and a Server Function POST can reach past a matcher), so each page,
+  // action and route handler verifies the session against the database on its own.
+  const studio = walk(join(ROOT, "src", "app", "(studio)"));
+  const inApp = studio.filter((p) => rel(p).includes("/studio/(app)/"));
+
+  it("every studio page except sign-in calls requireStaff()", () => {
+    const pages = inApp.filter((p) => /\/page\.tsx$/.test(rel(p)));
+    expect(pages.length).toBeGreaterThanOrEqual(7);
+    expect(pages.filter((p) => !/requireStaff\(\)/.test(read(p))).map(rel)).toEqual([]);
+  });
+
+  it("every exported server action names the permission it needs, through actorFor(), before it does anything", () => {
+    const files = inApp.filter((p) => /\/actions\.ts$/.test(rel(p)));
+    expect(files.length).toBeGreaterThanOrEqual(3);
+    const offenders: string[] = [];
+    for (const f of files) {
+      const src = read(f);
+      expect(src.startsWith('"use server"')).toBe(true);
+      const parts = src.split(/^export async function /m).slice(1);
+      expect(parts.length).toBeGreaterThan(0);
+      for (const part of parts) {
+        const name = part.slice(0, part.indexOf("("));
+        const firstCall = part.search(/actorFor\("[a-z_.]+"\)/);
+        const firstWork = part.search(/getEngineDb\(|formData\.get\(/);
+        if (firstCall === -1) offenders.push(`${rel(f)}: ${name} has no actorFor()`);
+        else if (firstWork !== -1 && firstWork < firstCall) offenders.push(`${rel(f)}: ${name} touches data before checking the permission`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the CSV route handler verifies the session and a permission", () => {
+    const routes = inApp.filter((p) => /\/route\.ts$/.test(rel(p)));
+    expect(routes.length).toBeGreaterThanOrEqual(1);
+    for (const r of routes) expect(read(r)).toMatch(/getStaff\(\)[\s\S]*can\(staff\.role, "[a-z_.]+"\)/);
+  });
+
+  it("no studio file renders raw HTML, and client components stay away from the engine and the database", () => {
+    for (const f of studio.filter((p) => /\.tsx?$/.test(p))) {
+      const src = read(f);
+      expect(src, rel(f)).not.toMatch(/dangerouslySetInnerHTML/);
+      if (/^"use client"/.test(src)) expect(src, rel(f)).not.toMatch(/from\s+["'](@\/engine|@\/lib\/db|\.\.\/_server|server-only)/);
+    }
+  });
+
+  it("the session cookie is written in one place and always HttpOnly", () => {
+    const writers = studio.filter((p) => /cookies\(\)\)\.set\(/.test(read(p)));
+    expect(writers.map(rel)).toEqual(["src/app/(studio)/_server/staff.ts"]);
+    expect(read(writers[0]).match(/httpOnly: true/g)?.length).toBe(2);
+  });
+
+  it("anything that changes data is a server action or a GET export, never an unguarded route", () => {
+    const routes = studio.filter((p) => /\/route\.ts$/.test(rel(p)));
+    for (const r of routes) expect(read(r)).not.toMatch(/export async function (POST|PUT|PATCH|DELETE)/);
   });
 });

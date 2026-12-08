@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { findChromium, shouldDisableSandbox } from "../../src/engine/browser/launch";
+import { seedStudio, studioChecks, verifyAudit } from "./studio";
 
 const ROOT = join(__dirname, "..", "..");
 const failures: string[] = [];
@@ -75,16 +76,25 @@ async function main() {
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const dataDir = mkdtempSync(join(tmpdir(), "kgi-e2e-"));
+  const scratch = mkdtempSync(join(tmpdir(), "kgi-e2e-files-"));
+  const shotsIndex = process.argv.indexOf("--shots");
+  const shots = shotsIndex >= 0 ? process.argv[shotsIndex + 1] : undefined;
   let server: ChildProcess | undefined;
   let browser: Browser | undefined;
   let hostServer: http.Server | undefined;
   const serverLog: string[] = [];
 
   try {
+    // Staff accounts and the pilot report go in through the command-line tool, before the server opens the database.
+    console.log("Preparing the studio: four staff accounts and the Punchy Cowboy pilot report");
+    seedStudio(ROOT, dataDir, join(scratch, "pilot.report.json"));
+
     server = spawn("npx", ["next", "start", "-p", String(port), "-H", "127.0.0.1"], {
       cwd: ROOT,
       env: { ...process.env, PGLITE_DATA_DIR: dataDir, PUBLIC_BASE_URL: base, IP_HASH_SALT: "e2e-salt", APP_PASSWORD: "e2e", EMBED_ALLOWED_ORIGINS: "https://kijacreative.com https://www.kijacreative.com", MOCK_SOURCES: "" },
       stdio: ["ignore", "pipe", "pipe"],
+      // Its own process group, so the whole tree (npx, then the Next server it starts) can be stopped together.
+      detached: true,
     });
     server.stdout?.on("data", (d) => serverLog.push(String(d)));
     server.stderr?.on("data", (d) => serverLog.push(String(d)));
@@ -195,12 +205,38 @@ async function main() {
     const rendered = (await Promise.all(epage.frames().filter((f) => f.url().includes("/embed")).map((f) => f.locator("form").count()))).some((n) => n > 0);
     check("a page that is not on the list cannot frame the embed", !rendered && refusals.length > 0, refusals[0]?.slice(0, 120) ?? "no refusal logged");
     await ectx.close();
+
+    await studioChecks({ browser, base, check, axeSource, shots });
   } finally {
     await browser?.close().catch(() => undefined);
     hostServer?.close();
-    if (server && !server.killed) server.kill("SIGTERM");
+    if (server?.pid) {
+      // Signalling only the npx wrapper leaves the Next server running, holding the database and the port. Stop the group.
+      const pid = server.pid;
+      const alive = () => {
+        try {
+          process.kill(-pid, 0);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      try {
+        process.kill(-pid, "SIGTERM");
+      } catch {
+        // already gone
+      }
+      for (let waited = 0; alive() && waited < 8000; waited += 100) await new Promise((r) => setTimeout(r, 100));
+      if (alive()) process.kill(-pid, "SIGKILL");
+    }
     await new Promise((r) => setTimeout(r, 500));
+    // The server has let go of the database. Every action the run took must still verify in the audit log.
+    if (server && !failures.some((f) => /^Preparing/.test(f))) {
+      const audit = verifyAudit(ROOT, dataDir);
+      check("the audit log's hash chain is intact after everything the run did", audit.ok, audit.text);
+    }
     rmSync(dataDir, { recursive: true, force: true });
+    rmSync(scratch, { recursive: true, force: true });
     if (failures.length) console.log("\nServer log (tail):\n" + serverLog.join("").split("\n").slice(-15).join("\n"));
   }
 
@@ -209,6 +245,8 @@ async function main() {
     console.log("Failures:\n- " + failures.join("\n- "));
     process.exit(1);
   }
+  // Nothing is left to wait for; do not let an open handle keep the process (and a CI job) hanging.
+  process.exit(0);
 }
 
 main().catch((e) => {
