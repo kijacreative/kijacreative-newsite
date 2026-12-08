@@ -98,6 +98,24 @@ const studioStrip = () => {
     </div>`;
 };
 
+/* The website analyzer, framed. See site.analyzer in src/data/site.js and website-analyzer/integrations/kija-site/. */
+const analyzerSection = () => {
+  const origin = site.analyzer.origin;
+  return `<section class="kb-analyzer" id="analyzer" aria-labelledby="kb-analyzer-h" data-kb-analyzer>
+  <div class="k-wrap kb-analyzer__in">
+    <p class="kb-kicker">Website check</p>
+    <h2 class="kb-h2 kb-h2--md" id="kb-analyzer-h">Is your website working as hard as you are?</h2>
+    <p class="kb-sub">Enter your address and get a plain-language report on how your site performs in search and for customers, with the evidence behind every finding.</p>
+    <div class="kb-analyzer__slot">
+      <div class="kb-analyzer__frame" id="kija-analyzer">
+        <a class="k-btn k-btn--primary k-btn--lg kb-analyzer__fallback" href="${esc(origin)}/" rel="noopener" data-track="cta_home_analyzer_fallback">Analyze my website</a>
+      </div>
+    </div>
+  </div>
+</section>
+<script src="${esc(origin)}/embed.js" defer data-target="kija-analyzer"></script>`;
+};
+
 export default function homeB() {
   const work = featured();
   const ocp = cases.find((c) => c.slug === 'oak-cliff-pilates');
@@ -128,6 +146,12 @@ export default function homeB() {
     ${PRINTS.map(print).join('')}
   </div>
 </header>
+
+<!-- ===== ANALYZER — the website check, directly under the hero =====
+     The headline and lead-in are page text (indexed, read by assistive tech). Only the one-field form is in the
+     frame. The slot reserves the frame's height, so nothing moves when it loads. Until the loader runs, or if it
+     never does (blocked, host down), the reserved box shows a plain link instead of leaving a hole. -->
+${analyzerSection()}
 
 <!-- ===== SIGNAL ===== -->
 <section class="kb-signal" data-kb-signal>

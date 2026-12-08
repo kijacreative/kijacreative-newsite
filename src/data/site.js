@@ -1,5 +1,24 @@
 /* Site-wide constants. Everything a page needs about "the site" lives here. */
 
+/* Where the website analyzer (Kija Signal Test) is deployed. The home page frames its one-field form directly below
+   the hero (src/pages/home-b.js, the "analyzer" section). The analyzer lives in website-analyzer/ and is a separate
+   deployment: this site only points at it.
+
+   analyze.kijacreative.com is a PROPOSED host name. Nothing is deployed there yet, so confirm it (or change it)
+   before this section goes live, and add this site's origins to EMBED_ALLOWED_ORIGINS on the analyzer.
+   KIJA_ANALYZER_ORIGIN overrides it at build time (staging, local checks).
+   https only. http is accepted for a loopback address so a local copy can be tested. */
+export const ANALYZER_DEFAULT_ORIGIN = 'https://analyze.kijacreative.com';
+export function analyzerOrigin(raw = process.env.KIJA_ANALYZER_ORIGIN || ANALYZER_DEFAULT_ORIGIN) {
+  let u;
+  try { u = new URL(raw); } catch { throw new Error(`KIJA_ANALYZER_ORIGIN is not a URL: ${JSON.stringify(raw)}`); }
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) throw new Error(`analyzer origin must be https (or http on a loopback address): ${raw}`);
+  if (u.username || u.password) throw new Error('analyzer origin must not carry credentials');
+  if ((u.pathname !== '/' && u.pathname !== '') || u.search || u.hash) throw new Error(`analyzer origin must be a bare origin, without a path: ${raw}`);
+  return u.origin;
+}
+
 export const site = {
   name: 'Kija Creative',
   domain: 'kijacreative.com',
@@ -40,6 +59,9 @@ export const site = {
   // function ships with the site. Change to the absolute URL when the pages
   // are pasted into GHL, since the site is then on a different origin.
   leadEndpoint: '/api/lead',
+
+  // The website analyzer's deployed origin; see analyzerOrigin() above.
+  analyzer: { origin: analyzerOrigin() },
 
   // GHL — see CLAUDE.md before changing any of these.
   ghl: {

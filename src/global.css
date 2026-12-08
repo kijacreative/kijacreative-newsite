@@ -999,6 +999,18 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 .kb-h2--md{font-size:clamp(2.4rem,1.6rem + 3.4vw,4.6rem)}
 .kb-sub--sm{font-size:var(--k-t-base)}
 
+/* analyzer: the website check, framed directly under the hero.
+   The slot is the size container, so the reserved height follows the width embed.js measures (it reads the mount's
+   own width), not the viewport. The form is about 165px tall in one row and about 255px when its field and button
+   stack, below 540px. */
+.kb-analyzer{padding:clamp(48px,6vw,88px) 0;border-top:2px solid var(--k-ink-line)}
+.kb-analyzer__in>*{max-width:760px}
+.kb-analyzer__slot{container-type:inline-size;margin-top:clamp(20px,3vw,32px)}
+.kb-analyzer__frame{display:grid;align-content:center;justify-items:start;min-height:170px}
+@container (max-width:539px){.kb-analyzer__frame{min-height:260px}}
+/* the loader adds the frame; the fallback link has done its job once a frame is there */
+.kb-analyzer__frame:has(iframe) .kb-analyzer__fallback{display:none}
+
 /* signal */
 .kb-signal{padding:var(--k-section) 0;border-top:2px solid var(--k-ink-line)}
 .kb-signal__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}

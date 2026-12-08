@@ -40,6 +40,26 @@ for (const f of files) {
   if (/k-tag--mint">\s*(up to|approx|~)/i.test(main)) add(f, 'hedged figure in a verified-metric tag');
 }
 
+/* The website analyzer sits directly below the hero on the home page (src/pages/home-b.js, site.analyzer).
+   Guard the placement and the parts that keep the page whole when the frame does not load. */
+{
+  const home = await readFile(join(dist, 'index.html'), 'utf8');
+  const where = '/ — analyzer section';
+  if (!/<\/header>\s*(?:<!--[\s\S]*?-->\s*)*<section class="kb-analyzer"/.test(home)) problems.push(`${where}: must be the element directly after the hero`);
+  const loaders = [...home.matchAll(/<script src="([^"]*\/embed\.js)"[^>]*data-target="kija-analyzer"/g)].map((m) => m[1]);
+  if (loaders.length !== 1) problems.push(`${where}: expected one loader script, found ${loaders.length}`);
+  else {
+    const u = new URL(loaders[0]);
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname))) problems.push(`${where}: loader must be https (${loaders[0]})`);
+    const fallback = (home.match(/class="[^"]*kb-analyzer__fallback[^"]*" href="([^"]+)"/) || [])[1];
+    if (fallback !== `${u.origin}/`) problems.push(`${where}: fallback link (${fallback || 'missing'}) must point at the same origin as the loader (${u.origin}/)`);
+  }
+  if (!/id="kija-analyzer"/.test(home)) problems.push(`${where}: the mount element #kija-analyzer is missing`);
+  const sec = (home.match(/<section class="kb-analyzer"[\s\S]*?<\/section>/) || [''])[0];
+  if (!/aria-labelledby="kb-analyzer-h"/.test(sec) || !/<h2[^>]*id="kb-analyzer-h"/.test(sec)) problems.push(`${where}: the section must be labelled by its h2`);
+  if (/<iframe/.test(sec)) problems.push(`${where}: the frame must come from the loader, not the markup`);
+}
+
 console.log(`\n  checked ${files.length} pages`);
 if (problems.length) {
   console.error('\n  problems:\n' + problems.map((p) => '   ✗ ' + p).join('\n') + '\n');

@@ -84,6 +84,7 @@ src/
 server/
   ghl-proxy.mjs         The only code that may hold the GHL token.
 scripts/                check.mjs, vitals.mjs
+website-analyzer/       Separate project: the website analyzer. Not built here; see "The website analyzer" below.
 build.mjs               Assembles everything. Fails the build on broken internal links.
 ```
 
@@ -137,6 +138,16 @@ These are load-bearing. Changing one is a decision, not a tweak.
     in the data.
 13. **The footer vitals are a promise.** Update them from a real Lighthouse run
    (`npm run vitals`), never by hand.
+
+## The website analyzer
+
+`website-analyzer/` is a separate Next.js project (Kija Signal Test: crawl, score, compare, report). It has its own
+`package.json` and deployment and is **not** part of this build: `build.mjs` never reads it, and `vercel.json` here does not
+deploy it. The one place this site touches it is the home page, where a section directly below the hero frames the analyzer's
+one-field form (`analyzerSection()` in `src/pages/home-b.js`, styles `.kb-analyzer` in `global.css`). The analyzer's address is
+`site.analyzer.origin` in `src/data/site.js`; its default `analyze.kijacreative.com` is a proposed name, not a live host, so
+confirm it before launch. `npm run check` fails if the section moves away from the hero or loses its fallback link. The
+analyzer's pilot report for a client is deliberately not in this repository.
 
 ## ProofMail
 
