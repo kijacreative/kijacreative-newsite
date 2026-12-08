@@ -1,0 +1,51 @@
+# Roadmap
+
+In the order that unlocks the most value with the least risk. Each item says what it needs from Kija.
+
+## 1. Make the first sales workflow usable (Stage 3)
+
+| Item | Needs |
+| --- | --- |
+| Staff login (`requireStaff`, password hashing, sessions) and the studio shell | Decision on who the first users are |
+| Reports screen: list, preview with internal notes, approve, publish, issue and revoke links | None |
+| Lead screens: import CSV, JSON or URL list, review, approve, suppress, export | None |
+| Usage, budgets and kill-switch screen | None |
+| Competitive Analysis as a durable job started from the studio, with a verified peer list that staff can edit | None |
+| A standalone worker process, and a scheduler for retention and monitoring | Hosting choice |
+| Webhook route and connection screen for HighLevel | HighLevel account, documentation access, an approved workflow |
+
+## 2. Measure what is missing (Stage 2)
+
+| Item | Needs |
+| --- | --- |
+| Wire PageSpeed, CrUX, SERP, keywords, backlinks and Places into the pipeline behind the budget gate | API keys; a small budget |
+| AI answer runs: record platform, mode, prompt and time; manual import for Copilot and consumer sessions | An AI platform key; a prompt set approved per industry |
+| Visual and brand rubric (16 criteria) with the creative director's override and audit trail | Screenshot storage; the rubric signed off |
+| Journey analysis that reads, and never submits, the path from landing to enquiry or checkout | None |
+| Search-result candidate discovery, with a person verifying each peer | SERP key |
+| Open-egress measurement worker | Hosting |
+
+With the last two groups in place, the Quick Scan's coverage can clear the 60% line honestly.
+
+## 3. Commercial layer
+
+| Item | Needs |
+| --- | --- |
+| Revenue Simulator screen (conservative, moderate, aggressive; user-entered or first-party baselines only) | None |
+| Before vs After against a labelled prototype, starting with the Kija staging site | Staging address |
+| Growth Roadmap and proposal generator; service packages with internal pricing kept out of public reports | Package definitions and pricing from Kija |
+| Report sections for search, AI, revenue, before and after, journey and visual | Items above |
+| PDF export of a report | None |
+
+## 4. Client growth platform (Stage 4)
+
+Recurring monitoring and re-measurement with a budget cap per monitor, progress and roadmap tracking against re-tests, client-facing dashboards behind expiring links, and white-label embedding for partners.
+
+## Hardening, alongside
+
+- Independent security review of the network layer, the browser proxy and the link model; a penetration test before public launch.
+- A full Content-Security-Policy.
+- Fix the legacy database connection's certificate verification.
+- A committed browser end-to-end suite in CI.
+- Decide the product name before the crawler's name goes into any third party's logs in production.
+- Decide on the Next.js upgrade.
