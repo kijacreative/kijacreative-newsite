@@ -3,13 +3,16 @@
  *
  *   npx tsx scripts/rebuild-pilot.ts <punchycowboy.analyses.json> [--out report.json]
  *
- * The peer choice and the report are deterministic functions of the saved analyses, so a stored snapshot
- * can be re-rendered whenever the report builder or the peer rules improve.
+ * The score, the business profile, the peer choice and the report are deterministic functions of the saved
+ * evidence, so a stored snapshot is re-scored and re-rendered whenever the rules, the profile builder or the
+ * report builder improve. What was read from each page cannot change this way: extraction fixes only reach a
+ * snapshot when the site is crawled again, and the output says so.
  */
+import { execSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { readJson } from "./read-json";
 import { assembleCompetitive } from "../src/engine/pipeline/competitive";
-import type { SiteAnalysis } from "../src/engine/pipeline/analyze-site";
+import { rescoreAnalysis, type SavedAnalysis } from "../src/engine/pipeline/rescore";
 import { CANDIDATES } from "./pilot-candidates";
 
 const path = process.argv[2];
@@ -18,7 +21,8 @@ const i = process.argv.indexOf("--out");
 const out = i >= 0 ? process.argv[i + 1] : "punchycowboy.report.json";
 
 // Saved analyses keep metadata only (no page bodies, no screenshot bytes), which is all the report needs.
-const analyses = readJson<SiteAnalysis[]>(path);
+const now = new Date().toISOString();
+const analyses = readJson<SavedAnalysis[]>(path).map((a) => rescoreAnalysis(a, { now }));
 const subject = analyses.find((a) => a.role === "subject");
 if (!subject) throw new Error("no subject analysis in file");
 
@@ -30,7 +34,17 @@ const candidates = analyses
     return { input, analysis };
   });
 
-const result = assembleCompetitive({ subject, candidates, now: new Date().toISOString(), depth: "competitive", onStatus: (m) => console.error(`> ${m}`) });
+const result = assembleCompetitive({ subject, candidates, now, depth: "competitive", onStatus: (m) => console.error(`> ${m}`) });
 writeFileSync(out, JSON.stringify(result.report, null, 2));
 console.error(`wrote ${out}`);
+const engine = (() => {
+  try {
+    const rev = execSync("git rev-parse --short HEAD", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const dirty = execSync("git status --porcelain -- src", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().length > 0;
+    return dirty ? `${rev}+uncommitted` : rev;
+  } catch {
+    return "unknown";
+  }
+})();
+console.error(`engine ${engine}`);
 console.log(JSON.stringify({ peers: result.report.competitors.map((c) => [c.name, c.class, c.relevance]), rejected: result.rejected, overall: result.report.score.overall, coverage: result.report.score.coverage, shared: result.report.comparison?.sharedChecks }, null, 1));

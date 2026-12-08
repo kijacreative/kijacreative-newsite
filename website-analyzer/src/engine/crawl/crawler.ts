@@ -88,7 +88,14 @@ const SLOTS: Array<{ type: PageType; nth: number }> = [
   { type: "product", nth: 4 },
   { type: "article", nth: 1 },
 ];
-const FILLER_ORDER: PageType[] = ["service", "location", "menu", "booking", "collection", "product", "about", "contact", "faq", "policy", "article", "other"];
+/** Page types that say what a local or service business does. They are read first once the main slots are filled. */
+const PRIORITY_FILLER: PageType[] = ["service", "location", "menu", "booking"];
+/**
+ * Everything else shares the remaining pages evenly, whichever type has been read least going first, so a site
+ * with hundreds of product pages does not use its whole budget on them. "other" is included because a short
+ * single-word page such as /hats or /t-shirts cannot be told from its address alone, and is often a category.
+ */
+const BALANCED_FILLER: PageType[] = ["collection", "product", "about", "contact", "faq", "policy", "article", "other"];
 const SOURCE_RANK: Record<Source, number> = { nav: 0, sitemap: 1, page: 2 };
 
 /** Low-discrepancy visiting order, so sitemap picks spread across a long list. */
@@ -125,6 +132,18 @@ function typeScore(c: Candidate): number {
     default:
       return 0;
   }
+}
+
+/** The words in a page's last path segment, used to tell near-duplicate pages (variants of one design) apart. */
+function slugWords(url: string): Set<string> {
+  const last = (parseHttpUrl(url)?.pathname ?? "").split("/").filter(Boolean).pop() ?? "";
+  return new Set(last.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+}
+function wordOverlap(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared += 1;
+  return shared / (a.size + b.size - shared);
 }
 
 /* ---------------------------------- helpers ---------------------------------- */
@@ -356,10 +375,19 @@ export async function crawlSite(opts: CrawlOptions): Promise<CrawlResult> {
   const typeCounts = new Map<PageType, number>();
   const bump = (t: PageType) => typeCounts.set(t, (typeCounts.get(t) ?? 0) + 1);
   const available = (): Candidate[] => [...pool.values()].filter((c) => !attempted.has(c.key));
+  // A product page that looks like one already read (the same design in another garment) adds little, so
+  // product pages that differ most from the ones read so far are preferred.
+  const likeReadProduct = (c: Candidate): number => {
+    if (c.predicted !== "product") return 0;
+    const words = slugWords(c.url);
+    let max = 0;
+    for (const p of pages) if (p.pageType === "product") max = Math.max(max, wordOverlap(words, slugWords(p.finalUrl)));
+    return max;
+  };
   const best = (type: PageType, list: Candidate[]): Candidate | undefined =>
     list
       .filter((c) => c.predicted === type)
-      .sort((a, b) => typeScore(a) - typeScore(b) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] || (a.source === "sitemap" && b.source === "sitemap" ? a.spread - b.spread : 0) || a.order - b.order)[0];
+      .sort((a, b) => likeReadProduct(a) - likeReadProduct(b) || typeScore(a) - typeScore(b) || SOURCE_RANK[a.source] - SOURCE_RANK[b.source] || (a.source === "sitemap" && b.source === "sitemap" ? a.spread - b.spread : 0) || a.order - b.order)[0];
   const pickNext = (): Candidate | undefined => {
     const list = available();
     if (!list.length) return undefined;
@@ -368,11 +396,12 @@ export async function crawlSite(opts: CrawlOptions): Promise<CrawlResult> {
       const c = best(slot.type, list);
       if (c) return c;
     }
-    for (const type of FILLER_ORDER) {
+    for (const type of PRIORITY_FILLER) {
       const c = best(type, list);
       if (c) return c;
     }
-    return undefined;
+    const open = BALANCED_FILLER.filter((t) => list.some((c) => c.predicted === t)).sort((a, b) => (typeCounts.get(a) ?? 0) - (typeCounts.get(b) ?? 0) || BALANCED_FILLER.indexOf(a) - BALANCED_FILLER.indexOf(b));
+    return open.length ? best(open[0], list) : undefined;
   };
   const replan = () => {
     const remaining = Math.min(limits.maxPages - attempts, available().length);

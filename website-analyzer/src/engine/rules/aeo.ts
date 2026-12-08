@@ -103,9 +103,13 @@ const answerDirectness: RuleDef = {
     });
     const conciseness = mean(concise);
     const score = presence * (conciseness === null ? 1 : 0.4 + 0.6 * conciseness);
-    const label = withQuestions.length
-      ? `${withQuestions.length} of ${plural(eligible.length, "content page")} use question headings${conciseness === null ? "; word counts were not available to judge answer length" : `; answer length scores ${pct(conciseness)} against a concise ideal`}`
-      : `No question-style headings found on ${plural(eligible.length, "content page")}`;
+    // Pages kept out of search with noindex are left out of the score, and the label says so: question headings that
+    // exist for visitors but cannot be found through search are a different finding from having none.
+    const keptOut = ctx.bundle.pages().filter((p) => p.payload.noindex && !NON_ANSWER_TYPES.has(p.payload.pageType) && p.payload.h2s.some(isQuestionHeading));
+    const keptOutNote = keptOut.length ? `. ${plural(keptOut.length, "other page")} with question headings ${keptOut.length === 1 ? "is" : "are"} marked noindex, so search engines and AI tools that rely on a search index will not see ${keptOut.length === 1 ? "it" : "them"}` : "";
+    const label = (withQuestions.length
+      ? `${withQuestions.length} of ${plural(eligible.length, "indexable content page")} use question headings${conciseness === null ? "; word counts were not available to judge answer length" : `; answer length scores ${pct(conciseness)} against a concise ideal`}`
+      : `No question-style headings found on ${plural(eligible.length, "indexable content page")}`) + keptOutNote;
     return scoredOutcome({
       score,
       measured: ratio(withQuestions.length, eligible.length),
@@ -115,8 +119,10 @@ const answerDirectness: RuleDef = {
       confidence: confidenceOf(eligible, conciseness === null && withQuestions.length ? 0.6 : HEURISTIC_CAP),
     });
   },
-  recommend: () =>
-    "On service, product and guide pages, add an H2 phrased as the customer's question and put a direct answer of about 40 to 100 words immediately beneath it, then add detail below.",
+  recommend: (o) =>
+    /marked noindex/.test(o.measuredLabel)
+      ? "Some pages already answer customer questions under question headings, but they are marked noindex. Once those pages may be indexed (see the indexing check) they count here. Until then, put the main questions and short answers on a page that search engines may list."
+      : "On service, product and guide pages, add an H2 phrased as the customer's question and put a direct answer of about 40 to 100 words immediately beneath it, then add detail below.",
 };
 
 /* ------------------------------ 3. FAQ quality ------------------------------ */
@@ -148,8 +154,14 @@ const faqQuality: RuleDef = {
     if (matched.length) components.push({ w: 0.15, v: ratio(matched.length, schemaPages.length) });
     const score = sum(components.map((c) => c.w * c.v)) / sum(components.map((c) => c.w));
 
+    // FAQ content on pages marked noindex exists for visitors but is not available to search or to AI tools that use a search index.
+    const keptOut = faqPageStats(ctx.bundle.pages().filter((p) => p.payload.noindex)).filter((x) => x.visible >= 1);
     const parts: string[] = [
-      faqPages.length ? `FAQ content on ${plural(faqPages.length, "page")} with ${plural(totalVisible, "visible question")}` : "No visible FAQ content found",
+      faqPages.length
+        ? `FAQ content on ${plural(faqPages.length, "page")} with ${plural(totalVisible, "visible question")}`
+        : keptOut.length
+          ? `No FAQ content on the ${plural(pages.length, "indexable page")} read; ${plural(keptOut.length, "other page")} ${keptOut.length === 1 ? "has" : "have"} FAQ content but ${keptOut.length === 1 ? "is" : "are"} marked noindex, so search engines and AI tools that rely on a search index will not see it`
+          : "No visible FAQ content found",
     ];
     if (headings > 0) parts.push(`${pct(ratio(sum(faqPages.map((s) => s.specific)), headings))} of question headings are specific`);
     const stuffedPages = faqPages.filter((s) => s.stuffed).length;
@@ -171,7 +183,9 @@ const faqQuality: RuleDef = {
     });
   },
   recommend: (o) =>
-    /not visible/.test(o.measuredLabel)
+    /marked noindex/.test(o.measuredLabel)
+      ? "The FAQ content exists but sits on pages marked noindex. Once those pages may be indexed (see the indexing check) it counts here. Until then, put the main questions and answers on a page that search engines may list."
+      : /not visible/.test(o.measuredLabel)
       ? "Either show every question and answer in the FAQPage markup as visible text on the same page, or remove the markup from pages that do not display them."
       : "Publish 6 to 12 real questions that customers ask, each with a specific answer of at least a few sentences, and avoid padding the page with generic or repeated questions.",
 };

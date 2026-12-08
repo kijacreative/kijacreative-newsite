@@ -1,7 +1,7 @@
 import type { Comparison } from "../scoring/compare";
 import type { CategoryId, IndustryProfile, RuleResult, SiteScore } from "../scoring/types";
 import type { OpportunityPoint, RecommendationView, RoadmapBucketId } from "../reports/types";
-import { effortFor, FEASIBILITY, type Effort } from "./effort";
+import { effortFor, FEASIBILITY, isPlatformControlled, type Effort } from "./effort";
 
 /**
  * Turns scored checks and the like-for-like comparison into prioritised opportunities and a roadmap.
@@ -19,6 +19,8 @@ export type DeriveInput = {
   peerLabels: Record<string, string>;
   packages: ServicePackageConfig[];
   effortOverrides?: Record<string, Effort>;
+  /** Set when the site runs on a hosted storefront, so fixes to what the platform controls are marked as depending on it. */
+  hostedStorefront?: { platform: string };
 };
 
 export type Opportunity = OpportunityPoint & {
@@ -30,6 +32,8 @@ export type Opportunity = OpportunityPoint & {
   worst: RuleResult;
   /** A plain sentence about how like-for-like peers do on this check. Null when no peer was compared. */
   peerNote: string | null;
+  /** True when the fix lives in something a hosted platform controls, so the effort holds only if the platform allows it. */
+  platformDependent: boolean;
 };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -39,6 +43,13 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 export const OPPORTUNITY_THRESHOLD = 0.85;
 /** A swing of this many points on the 100-point score is treated as the maximum impact. */
 export const FULL_IMPACT_POINTS = 4;
+
+/** Families of checks that observe the same thing from different categories. */
+const SAME_OBSERVATION: string[][] = [
+  ["conv:reviews", "auth:reviews"],
+  ["conv:checkout-trust", "auth:payment-badges"],
+  ["conv:contact-action", "auth:contact"],
+];
 
 export function deriveOpportunities(input: DeriveInput): Opportunity[] {
   const { score, profile, comparison } = input;
@@ -58,15 +69,30 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
     else families.set(r.signalFamily, [r]);
   }
 
+  // The same observation can be scored by two checks in different categories (reviews shown, payment badges shown,
+  // contact details). It is one thing to fix, so it is one opportunity and its stake is counted once, not summed.
+  const pointsOf = (list: RuleResult[]) => list.reduce((s, r) => s + (1 - (r.score as number)) * (r.weight / (catRuleWeight.get(r.category) ?? 1)) * catShare(r.category), 0);
+  const mergedStake = new Map<string, number>();
+  for (const group of SAME_OBSERVATION) {
+    const present = group.filter((f) => families.has(f));
+    if (present.length < 2) continue;
+    const keep = present[0];
+    const all = present.flatMap((f) => families.get(f) as RuleResult[]);
+    mergedStake.set(keep, Math.max(...present.map((f) => pointsOf(families.get(f) as RuleResult[]))));
+    for (const f of present.slice(1)) families.delete(f);
+    families.set(keep, all);
+  }
+
   const out: Opportunity[] = [];
   for (const [family, rules] of families) {
     const worst = [...rules].sort((a, b) => (a.score as number) - (b.score as number) || (a.ruleId < b.ruleId ? -1 : 1))[0];
-    const catTotal = catRuleWeight.get(worst.category) ?? 1;
-    const pointsAtStake = rules.reduce((s, r) => s + (1 - (r.score as number)) * (r.weight / catTotal) * catShare(r.category), 0);
+    const pointsAtStake = mergedStake.get(family) ?? pointsOf(rules);
     const impact = clamp01(pointsAtStake / FULL_IMPACT_POINTS);
 
     const effort = effortFor(worst.ruleId, worst.category, input.effortOverrides);
-    const feasibility = FEASIBILITY[effort];
+    // On a hosted storefront a fix to something the platform controls is not ours to schedule, so it ranks lower and says so.
+    const platformDependent = !!input.hostedStorefront && rules.some((r) => isPlatformControlled(r.ruleId));
+    const feasibility = platformDependent ? Math.min(FEASIBILITY[effort], 0.4) : FEASIBILITY[effort];
 
     // Differentiation: open space (peers weak too) and catch-up (peers ahead), from like-for-like rows only.
     let differentiation = 0.5;
@@ -106,13 +132,14 @@ export function deriveOpportunities(input: DeriveInput): Opportunity[] {
       impact: round2(impact),
       feasibility,
       priority,
-      basis: `About ${pointsAtStake.toFixed(1)} of the 100 points are at stake; ${effort} effort. ${diffBasis}`,
+      basis: `About ${pointsAtStake.toFixed(1)} points of the measured part of the score are at stake; ${effort} effort${platformDependent ? `, if ${input.hostedStorefront?.platform} allows the change` : ""}. ${diffBasis}`,
       ruleIds: rules.map((r) => r.ruleId).sort(),
       evidenceIds: [...new Set(rules.flatMap((r) => r.evidenceIds))].sort(),
       effort,
       pointsAtStake: round2(pointsAtStake),
       worst,
       peerNote,
+      platformDependent,
     });
   }
   return out.sort((a, b) => b.priority - a.priority || (a.key < b.key ? -1 : 1));
@@ -128,13 +155,13 @@ export const BUCKET_LABELS: Record<RoadmapBucketId, { label: string; description
   long_term: { label: "Longer-term growth", description: "Authority and reputation work that builds over months." },
 };
 
-export function bucketFor(o: Pick<Opportunity, "category" | "effort"> & { worst: Pick<RuleResult, "severity"> }): RoadmapBucketId {
-  if (o.effort === "small" && ["medium", "high", "critical"].includes(o.worst.severity)) return "immediate";
+export function bucketFor(o: Pick<Opportunity, "category" | "effort"> & { worst: Pick<RuleResult, "severity"> } & { platformDependent?: boolean }): RoadmapBucketId {
+  if (!o.platformDependent && o.effort === "small" && ["medium", "high", "critical"].includes(o.worst.severity)) return "immediate";
   switch (o.category) {
     case "seo":
     case "aeo":
     case "geo":
-      return o.effort === "small" ? "immediate" : "search";
+      return o.effort === "small" && !o.platformDependent ? "immediate" : "search";
     case "conversion":
       return "conversion";
     case "design":
@@ -206,7 +233,7 @@ export function buildRoadmap(input: DeriveInput, opps: Opportunity[]): Roadmap {
         evidence: o.evidenceIds.slice(0, 4).map((evidenceId) => ({ evidenceId, excerpt: w.measuredLabel ?? "" })),
         whyItMatters: WHY[o.category],
         competitorComparison,
-        solution: w.recommendation ?? "Review this check and address the gap shown.",
+        solution: `${o.platformDependent ? `This sits in what the ${input.hostedStorefront?.platform} platform controls, so ask the provider whether it can be changed before planning work. ` : ""}${w.recommendation ?? "Review this check and address the gap shown."}`,
         effort: o.effort,
         expectedBenefit: BENEFIT[o.category],
         confidence: round2(conf),

@@ -54,7 +54,7 @@ describe("runCompetitive: subject plus peers, end to end, no network and no prov
     // A crawl alone cannot measure speed, accessibility or design, so coverage is below the minimum.
     expect(s.overall).toBeNull();
     expect(s.coverage).toBeLessThan(0.6);
-    expect(result.report.notices.some((n) => n.level === "caution" && n.area === "score" && /could be measured/.test(n.text))).toBe(true);
+    expect(result.report.notices.some((n) => n.level === "caution" && n.area === "score" && /backed by measured checks/.test(n.text))).toBe(true);
     // Categories that did have enough measured checks still carry a score; the rest say why not.
     const seo = s.categories.find((c) => c.id === "seo");
     expect(seo?.score).not.toBeNull();

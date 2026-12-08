@@ -4,11 +4,12 @@ import { newId } from "../core/ids";
 import { EK, type Evidence, type FieldPerf, type LabPerf, type PageSignals } from "../core/evidence-kinds";
 import type { DataMode } from "../core/provenance";
 import type { SelectedPeer } from "../competitors/peers";
+import { HOSTED_STOREFRONT_PLATFORMS, platformLabel } from "../crawl/platform";
 import { buildRoadmap, deriveOpportunities, toOpportunityPoints, type Opportunity, type ServicePackageConfig } from "../opportunity";
 import type { SiteAnalysis } from "../pipeline/analyze-site";
 import { compareSites, type Comparison } from "../scoring/compare";
 import { METHODOLOGY } from "../scoring/methodology";
-import type { CategoryId, CategoryScore, GroupId, RuleResult } from "../scoring/types";
+import type { CategoryId, CategoryScore, GroupId, RuleResult, SiteScore } from "../scoring/types";
 import {
   PAGE_TYPE_LABELS,
   REPORT_SCHEMA_VERSION,
@@ -65,9 +66,9 @@ export type BuildReportInput = {
 const LEVEL_LABELS = { quick: "Quick Scan", competitive: "Competitive Analysis", growth: "Growth Intelligence Report" } as const;
 
 const GROUPS: Record<GroupId, { label: string; description: string }> = {
-  readiness: { label: "Website readiness", description: "How sound the website is: speed, security, structure and accessibility." },
-  visibility: { label: "Visibility", description: "How easily customers can find the business in search and in AI answers." },
-  commercial: { label: "Commercial effectiveness", description: "How well the site turns visitors into customers and earns their trust." },
+  readiness: { label: "Website readiness", description: "How sound and complete the website is: speed, security, structure, accessibility, on-page content and design." },
+  visibility: { label: "Visibility", description: "How easily customers can find the business in search and in AI answers. These checks need search and AI data, so they show as not measured until it is collected." },
+  commercial: { label: "Commercial effectiveness", description: "How well the shopping and enquiry path works for a customer who is ready to buy." },
 };
 
 const FAIRNESS_NOTE =
@@ -107,17 +108,26 @@ function readingFor(c: CategoryScore, rules: RuleResult[]): string {
   return `${head} Weakest check: ${gap.title}.${gap.measuredLabel ? ` ${sentence(clean(gap.measuredLabel, 160))}` : ""}`;
 }
 
+/**
+ * The category is named "Search visibility", but its visibility checks (rankings, search results, keywords, the local
+ * pack) need a search provider. When none of them was measured, only on-page readiness was, and the report says that
+ * instead of calling it visibility.
+ */
+const ON_PAGE_ONLY = "On-page search readiness";
+const visibilityMeasured = (s: SiteScore): boolean => s.rules.some((r) => r.category === "seo" && r.group === "visibility" && r.status === "scored");
+
 function scoreView(a: SiteAnalysis): ScoreView {
   const s = a.score;
+  const onPageOnly = !visibilityMeasured(s);
   const categories: CategoryView[] = s.categories.map((c) => ({
     id: c.id,
-    label: c.label,
+    label: c.id === "seo" && onPageOnly ? ON_PAGE_ONLY : c.label,
     weight: c.weight,
     score: c.score,
     coverage: c.coverage,
     confidence: c.confidence,
     suppressedReason: c.suppressedReason,
-    reading: readingFor(c, s.rules),
+    reading: `${readingFor(c, s.rules)}${c.id === "seo" && onPageOnly && c.score !== null ? " Rankings, search results and keywords were not measured." : ""}`,
   }));
   return {
     overall: s.overall,
@@ -229,7 +239,9 @@ function competitorViews(peers: PeerInput[]): CompetitorView[] {
     domain: s.profile.domain,
     class: s.class,
     relevance: s.relevance.total,
-    breakdown: s.relevance.components.map((c) => ({ id: c.id, label: c.label, weight: c.weight, score: c.score ?? 0, note: c.score === null ? `Not measured. ${c.note}` : c.note })),
+    breakdown: s.relevance.components.map((c) => ({ id: c.id, label: c.label, weight: c.weight, score: c.score, note: c.score === null ? `Not measured. ${c.note}` : c.note })),
+    relevanceCoverage: Math.round(s.relevance.coverage * 100) / 100,
+    searchMeasured: s.relevance.intentMeasured,
     rationale: s.rationale,
     sources: s.sources.map((x) => ({ url: x.url, ...(x.title ? { title: x.title } : {}), retrievedAt: x.retrievedAt })),
     strongestComparable: s.strongestComparable,
@@ -281,6 +293,8 @@ function comparisonView(cmp: Comparison, subject: SiteAnalysis): ComparisonView 
     excluded: cmp.excluded.map((x) => ({ title: x.title, reason: x.reason === "condition_mismatch" ? "Measured under different conditions on different sites." : "Could not be measured on every site." })),
     notComparable: cmp.sites.filter((s) => !s.included && s.role === "peer").map((s) => ({ key: s.key, label: s.label, reason: s.exclusionReason ?? "Too few shared measurements to compare fairly." })),
     strongestPeerKey: cmp.strongestPeerKey,
+    sharedCoverage: cmp.sharedCoverage,
+    overallPublishable: cmp.overallPublishable,
     fairnessNote: FAIRNESS_NOTE,
   };
 }
@@ -329,17 +343,56 @@ function performanceView(sites: SiteAnalysis[]): PerformanceView | undefined {
 
 /* ----------------------------------- narrative ----------------------------------- */
 
-function limitationsOf(subject: SiteAnalysis, peers: PeerInput[]): string[] {
+/** What the crawl read, by kind of page, and the kinds it never reached, so a reader knows what "on the pages read" covers. */
+function crawlComposition(subject: SiteAnalysis): string {
+  const counts = subject.crawl.summary.pageTypes as Record<string, number>;
+  const read = Object.entries(counts).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${n} ${(PAGE_TYPE_LABELS[t as keyof typeof PAGE_TYPE_LABELS] ?? t).toLowerCase()}`);
+  const expected = ["collection", "about", "contact", "cart", "checkout"].filter((t) => !(counts[t] > 0));
+  const designs = new Set(subject.evidence.filter((e) => e.kind === EK.PAGE && (e.payload as PageSignals).pageType === "product").map((e) => /\/products?\/(\d+)-/.exec((e.payload as PageSignals).url)?.[1]).filter(Boolean)).size;
+  return `The crawl read ${subject.crawl.pageCount} pages (limit ${subject.crawl.summary.limits.maxPages}): ${read.join(", ")}${designs > 0 ? `; the product pages cover ${designs} design${designs === 1 ? "" : "s"}` : ""}.${expected.length ? ` No ${expected.join(", ")} page was read, so results about those, and every statement about "the product pages", describe only the pages read.` : ""} It does not run JavaScript, so content added only after load is not seen by the page checks.`;
+}
+
+/** "10 product pages, 1 home page" for one crawl, so the sample behind its page-share checks is visible. */
+function pageMix(a: SiteAnalysis): string {
+  const counts = a.crawl.summary.pageTypes as Record<string, number>;
+  const parts = Object.entries(counts).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]).map(([t, n]) => `${n} ${(PAGE_TYPE_LABELS[t as keyof typeof PAGE_TYPE_LABELS] ?? t).toLowerCase()}`);
+  return parts.length ? parts.join(", ") : "no pages read";
+}
+
+/** Which pages the speed tests and the accessibility scan covered: usually the home page only. */
+function testedPages(a: SiteAnalysis): string | null {
+  const labs = a.evidence.filter((e) => e.kind === EK.LAB_PERF).map((e) => e.payload as { url: string; runs: number });
+  const scans = a.evidence.filter((e) => e.kind === EK.A11Y).map((e) => (e.payload as { url: string }).url);
+  const urls = [...new Set([...labs.map((l) => l.url), ...scans])];
+  if (!urls.length) return null;
+  const paths = urls.map((u) => {
+    try {
+      return new URL(u).pathname || "/";
+    } catch {
+      return u;
+    }
+  });
+  const runs = labs.length ? Math.max(...labs.map((l) => l.runs)) : null;
+  return `The speed ${labs.length ? `tests${runs ? ` (${runs} run${runs === 1 ? "" : "s"} per device)` : ""}` : "tests were not run, and the"} ${labs.length ? "and the " : ""}accessibility scan covered ${urls.length === 1 ? "one page" : `${urls.length} pages`}: ${paths.join(", ")}. They say nothing about the pages that were not tested.`;
+}
+
+const CAPABILITY_LABELS: Record<string, string> = { crux: "Field performance", pagespeed: "PageSpeed Insights", lighthouse: "Lighthouse lab test", accessibility: "Accessibility scan", screenshot: "Screenshots" };
+
+function limitationsOf(subject: SiteAnalysis, peers: PeerInput[], hostedPlatform: string | null, cmp: Comparison | undefined): string[] {
   const out: string[] = [];
   const s = subject.score;
-  out.push(`${pct(s.coverage)} of the weighted checks could be measured for ${subject.label}.`);
+  out.push(`${pct(s.coverage)} of the score's weight could be backed by measured checks for ${subject.label}. A category with too few measured checks counts as unmeasured, so this is lower than the share of individual checks that ran.`);
+  if (hostedPlatform) out.push(`The store runs on ${hostedPlatform}. Its page templates, indexing settings, response headers, checkout and help and legal pages belong to the provider, so what the owner can change there depends on what the provider allows.`);
   const seen = new Set<string>();
   for (const g of subject.gaps) {
-    const k = `${g.capability}|${g.message}`;
+    const label = CAPABILITY_LABELS[g.capability] ?? "Crawl";
+    const device = g.device ? ` (${g.device})` : "";
+    // A provider that was never set up is a fact about this run, not something for a client to act on: no server settings are named here.
+    const text = g.status === "not_configured" ? "not run for this report, because no provider was set up for it." : clean(g.message, 320);
+    const k = `${g.capability}|${text}`;
     if (seen.has(k)) continue;
     seen.add(k);
-    const device = g.device ? ` (${g.device})` : "";
-    out.push(`${g.capability === "crux" ? "Field performance" : g.capability === "pagespeed" ? "PageSpeed Insights" : g.capability === "lighthouse" ? "Lighthouse lab test" : g.capability === "accessibility" ? "Accessibility scan" : g.capability === "screenshot" ? "Screenshots" : "Crawl"}${device}: ${clean(g.message, 320)}`);
+    out.push(`${label}${device}: ${text}`);
   }
   // Group unavailable checks by the reason given, heaviest first.
   const byReason = new Map<string, { weight: number; n: number }>();
@@ -353,15 +406,35 @@ function limitationsOf(subject: SiteAnalysis, peers: PeerInput[]): string[] {
   }
   [...byReason.entries()]
     .sort((a, b) => b[1].weight - a[1].weight)
-    .slice(0, 6)
     .forEach(([reason, v]) => out.push(`${v.n} check${v.n === 1 ? "" : "s"} not measured: ${reason}`));
   for (const p of peers) if (!p.analysis) out.push(`${p.selected.profile.name} was not compared: ${p.notComparableReason ?? "it could not be measured."}`);
-  out.push(`The crawl read ${subject.crawl.pageCount} pages (limit ${subject.crawl.summary.limits.maxPages}) and does not run JavaScript, so content added only after load is not seen by the page checks.`);
+  // Speed is compared only when every site has a lab result under the same conditions.
+  const subjectLab = subject.evidence.some((e) => e.kind === EK.LAB_PERF);
+  const peerLab = peers.filter((p) => p.analysis?.evidence.some((e) => e.kind === EK.LAB_PERF)).length;
+  if (cmp && subjectLab && peerLab < peers.filter((p) => p.analysis).length) out.push("The businesses compared were not speed-tested, so performance is not compared. The lab results shown are for the analysed site alone.");
+  out.push(crawlComposition(subject));
+  const tested = testedPages(subject);
+  if (tested) out.push(tested);
+  const compared = peers.filter((p) => p.analysis).map((p) => p.analysis as SiteAnalysis);
+  if (compared.length) out.push(`Checks that report a share of pages (for example product pages with an add-to-cart control) are computed on the pages each crawl read, and the mix differs between sites. ${[subject, ...compared].map((a) => `${a.label}: ${pageMix(a)}`).join("; ")}.`);
   out.push("Every result is a single point in time. Scores can move as the site or its competitors change.");
   return out;
 }
 
-function headlineOf(subject: SiteAnalysis, view: ScoreView, cmp: Comparison | undefined, opps: Opportunity[], peerCount: number): ReportDocument["headline"] {
+/** How the comparison set is described: never as "comparable" unless a peer actually met the bar for a direct peer. */
+function peerSetPhrase(peers: PeerInput[], industry: string): string {
+  const n = (c: SelectedPeer["class"]) => peers.filter((p) => p.selected.class === c).length;
+  const [direct, search, asp] = [n("direct"), n("search"), n("aspirational")];
+  if (direct === peers.length) return `${peers.length} comparable ${industry.toLowerCase()} brand${peers.length === 1 ? "" : "s"}`;
+  const parts = [
+    direct ? `${direct} comparable peer${direct === 1 ? "" : "s"}` : "",
+    search ? `${search} partly similar business${search === 1 ? "" : "es"}` : "",
+    asp ? `${asp} aspirational reference${asp === 1 ? "" : "s"}` : "",
+  ].filter(Boolean);
+  return `${peers.length} business${peers.length === 1 ? "" : "es"} (${parts.join(", ")})${direct === 0 ? "; none met the bar for a direct peer" : ""}`;
+}
+
+function headlineOf(subject: SiteAnalysis, view: ScoreView, cmp: Comparison | undefined, opps: Opportunity[], peers: PeerInput[], platformDependentNote: string): ReportDocument["headline"] {
   const s = subject.score;
   const industry = INDUSTRY_LABELS[subject.classification.industry] ?? "business";
   const measured = view.categories.filter((c) => c.score !== null);
@@ -369,11 +442,13 @@ function headlineOf(subject: SiteAnalysis, view: ScoreView, cmp: Comparison | un
   if (s.overall !== null && s.band) {
     summaryParts.push(`${subject.label} scores ${s.overall} out of 100 on the KIJA Digital Growth Score (${s.band.label}).`);
   } else {
-    summaryParts.push(`${subject.label} was not given an overall score: only ${pct(s.coverage)} of the weighted checks could be measured, and the minimum is ${pct(METHODOLOGY.minOverallCoverage)}. What was measured is reported below.`);
+    summaryParts.push(`${subject.label} was not given an overall score: only ${pct(s.coverage)} of the score's weight could be backed by measured checks, and the minimum is ${pct(METHODOLOGY.minOverallCoverage)}. What was measured is reported below.`);
   }
-  if (cmp && peerCount > 0) {
-    const strongest = cmp.sites.find((x) => x.key === cmp.strongestPeerKey);
-    summaryParts.push(`It was compared with ${peerCount} comparable ${industry.toLowerCase()} brand${peerCount === 1 ? "" : "s"} on ${cmp.sharedRuleCount} shared checks: it leads on ${cmp.summary.subjectLeads}, trails on ${cmp.summary.subjectTrails} and ties on ${cmp.summary.ties}.${strongest ? ` The strongest comparable is ${strongest.label}.` : ""}`);
+  if (cmp && peers.length > 0) {
+    const top = cmp.sites.find((x) => x.key === cmp.strongestPeerKey);
+    const direct = peers.find((p) => p.selected.strongestComparable);
+    const strongestNote = direct ? ` The strongest comparable is ${direct.selected.profile.name}.` : top ? ` The highest-scoring business in the set is ${top.label}.` : "";
+    summaryParts.push(`It was compared with ${peerSetPhrase(peers, industry)} on ${cmp.sharedRuleCount} shared checks. Against the highest-scoring business on each check, it leads on ${cmp.summary.subjectLeads}, trails on ${cmp.summary.subjectTrails} and ties on ${cmp.summary.ties}.${strongestNote}`);
   }
   const strengths: string[] = [];
   for (const c of measured.filter((x) => (x.score ?? 0) >= 70).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)).slice(0, 2)) strengths.push(`${c.label} is solid at ${Math.round(c.score ?? 0)} out of 100.`);
@@ -382,7 +457,7 @@ function headlineOf(subject: SiteAnalysis, view: ScoreView, cmp: Comparison | un
   // Check title, then what was found, then how peers do (only if peers were compared), then the effort.
   const opportunities = opps.slice(0, 4).map((o) => {
     const found = o.worst.measuredLabel ? `${o.title}: ${sentence(clean(o.worst.measuredLabel, 170))}` : sentence(o.title);
-    return [found, o.peerNote, `Effort: ${o.effort}.`].filter(Boolean).join(" ");
+    return [found, o.peerNote, `Effort: ${o.effort}${o.platformDependent ? platformDependentNote : ""}.`].filter(Boolean).join(" ");
   });
   return {
     title: s.overall !== null ? `${subject.label}: ${s.band?.label.toLowerCase()}` : `${subject.label}: what we could measure, and what we could not`,
@@ -425,7 +500,11 @@ export function buildReport(input: BuildReportInput): ReportDocument {
       )
     : undefined;
 
+  const platform = subject.site.platform ?? "";
+  const hosted = HOSTED_STOREFRONT_PLATFORMS.has(platform);
+  const platformName = platformLabel(platform);
   const deriveInput = {
+    ...(hosted ? { hostedStorefront: { platform: platformName } } : {}),
     score: subject.score,
     profile,
     ...(cmp ? { comparison: cmp } : {}),
@@ -463,6 +542,28 @@ export function buildReport(input: BuildReportInput): ReportDocument {
   const notices: Notice[] = [...(input.notices ?? [])];
   if (subject.score.overall === null) notices.push({ level: "caution", area: "score", text: subject.score.overallSuppressedReason ?? "The overall score is withheld because too little could be measured." });
   notices.push({ level: "info", area: "comparison", text: FAIRNESS_NOTE });
+  if (hosted) {
+    notices.push({
+      level: "caution",
+      area: "platform",
+      text: `${subject.label}'s store runs on ${platformName}. The owner works inside the provider's templates, so page structure, indexing settings, response headers, checkout and the help and legal pages are set by the provider. Recommendations that touch them are marked as depending on what the platform allows.`,
+    });
+  }
+  // A comparison made only of businesses that all outscore the subject is a view of what better-established sites do.
+  if (cmp?.overallPublishable) {
+    const me = cmp.sites.find((x) => x.role === "subject")?.overall;
+    const others = cmp.sites.filter((x) => x.role === "peer" && x.included && x.overall !== null);
+    if (me !== null && me !== undefined && others.length >= 2 && others.every((x) => (x.overall as number) > me)) {
+      notices.push({
+        level: "caution",
+        area: "comparison",
+        text: `Every business in this comparison scores above ${subject.label} on the shared checks${compared.some((p) => p.selected.class === "direct") ? "" : ", and none is a verified like-for-like peer"}. Read the gaps as what better-established sites do, not as the market average.`,
+      });
+    }
+  }
+  if (cmp && !cmp.overallPublishable) {
+    notices.push({ level: "info", area: "comparison", text: `The shared checks cover ${pct(cmp.sharedCoverage)} of the weighted checks, below the ${pct(METHODOLOGY.minOverallCoverage)} needed for an overall figure, so no overall comparison score is shown. Individual checks are still compared, and categories with enough shared checks are scored.` });
+  }
   if (roadmap.fullRebuildJustified) notices.push({ level: "info", area: "roadmap", text: roadmap.rebuildNote });
 
   const performance = performanceView([subject, ...compared.map((p) => p.analysis)]);
@@ -509,7 +610,7 @@ export function buildReport(input: BuildReportInput): ReportDocument {
       testConditions: labConditions,
     },
     score: view,
-    headline: headlineOf(subject, view, cmp, opps, compared.length),
+    headline: headlineOf(subject, view, cmp, opps, peers.filter((p) => p.analysis !== null), hosted ? `, if ${platformName} allows the change` : ""),
     competitors: competitorViews(peers),
     ...(cmp ? { comparison: comparisonView(cmp, subject) } : {}),
     ...(opps.length ? { opportunityMap: toOpportunityPoints(opps) } : {}),
@@ -523,7 +624,7 @@ export function buildReport(input: BuildReportInput): ReportDocument {
     ...(roadmapView.length ? { roadmap: roadmapView } : {}),
     ...(input.revenue ? { revenue: input.revenue } : {}),
     ...(input.beforeAfter ? { beforeAfter: input.beforeAfter } : {}),
-    limitations: limitationsOf(subject, peers),
+    limitations: limitationsOf(subject, peers, hosted ? platformName : null, cmp),
     internal: internalOf(subject, opps, view),
   };
   return doc;

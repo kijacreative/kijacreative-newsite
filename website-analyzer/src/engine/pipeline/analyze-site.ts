@@ -3,6 +3,7 @@ import { EK, type A11yEvidence, type Device, type Evidence, type EvidenceKind, t
 import { newId } from "../core/ids";
 import type { Provenance, ProviderResult } from "../core/provenance";
 import { buildBusinessProfile, type BusinessProfile } from "../competitors/profile";
+import { platformFromSignals } from "../crawl/platform";
 import { crawlSite, type CrawlLimits, type CrawlProgress, type CrawlResult, type EvidenceDraft } from "../crawl";
 import { classifyIndustry } from "../industry/classify";
 import { profileFor } from "../industry/profiles";
@@ -150,6 +151,7 @@ export async function analyzeSite(input: AnalyzeSiteInput): Promise<SiteAnalysis
   const sitemap = evidence.find((e) => e.kind === EK.SITEMAPS)?.payload as EvidencePayloads[typeof EK.SITEMAPS] | undefined;
   const businessProfile = buildBusinessProfile({ url: homeUrl, name: label, pages: crawl.pages, classification, ...(sitemap ? { sitemap } : {}) });
 
+  const platform = home?.tech.platform ?? platformFromSignals(crawl.pages).platform;
   const bundle = new EvidenceBundle(evidence);
   const site: SiteContext = {
     siteKey,
@@ -157,7 +159,7 @@ export async function analyzeSite(input: AnalyzeSiteInput): Promise<SiteAnalysis
     domain,
     industry: classification.industry,
     businessModel: classification.businessModel,
-    ...(home?.tech.platform ? { platform: home.tech.platform } : {}),
+    ...(platform ? { platform } : {}),
   };
   const score = scoreSite({ rules: ALL_RULES, bundle, site, profile: profileFor(classification.industry), now: ctx.now() });
 

@@ -25,3 +25,11 @@ export function effortFor(ruleId: string, category: CategoryId, overrides: Recor
 }
 
 export const FEASIBILITY: Record<Effort, number> = { small: 0.9, medium: 0.6, large: 0.3 };
+
+/**
+ * On a hosted storefront the owner works inside someone else's templates. Page structure, indexing settings, response
+ * headers, the checkout and the help and legal pages belong to the platform, so a fix to these depends on what the
+ * platform allows. Copy, product listings, brand and off-site presence stay the owner's.
+ */
+const PLATFORM_CONTROLLED = /^(?:technical\.|seo\.(?:indexability|canonical|schema|meta|opengraph|hreflang|robots|sitemap|structured|headings|h1|title|duplicate)|conversion\.|authority\.(?:trust|security|badges|contact))/;
+export const isPlatformControlled = (ruleId: string): boolean => PLATFORM_CONTROLLED.test(ruleId);

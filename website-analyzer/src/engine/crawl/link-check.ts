@@ -26,6 +26,8 @@ export type CheckLinksOptions = {
 const UNSAFE_LINK_RE = /add-to-cart|\/cart\/(?:add|change|update|clear)|\/logout|\/signout|\/sign-out|unsubscribe|[?&]action=|\/wp-admin|\/delete|[?&]remove=|\/checkout\/|\/wishlist\/add/i;
 /** Cart, checkout and account areas: reading them can create sessions or carts on some platforms, so they are never probed. */
 const PRIVATE_AREA_RE = /^\/(?:cart|checkouts?|account|accounts|login|register|my-account|customer)(?:\/|$)/i;
+/** The CDN's own plumbing (the email-protection stub, challenge pages). It is not a page of the site, so it is not a link to check. */
+const INFRASTRUCTURE_RE = /^\/cdn-cgi\//i;
 
 type Outcome =
   | { kind: "ok"; status: number | null }
@@ -104,7 +106,7 @@ export async function checkLinks(opts: CheckLinksOptions): Promise<{ linkCheck: 
     const key = normalizeCrawlUrl(u.toString());
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    if (UNSAFE_LINK_RE.test(u.pathname + u.search) || PRIVATE_AREA_RE.test(u.pathname)) {
+    if (UNSAFE_LINK_RE.test(u.pathname + u.search) || PRIVATE_AREA_RE.test(u.pathname) || INFRASTRUCTURE_RE.test(u.pathname)) {
       skipped += 1;
       continue;
     }

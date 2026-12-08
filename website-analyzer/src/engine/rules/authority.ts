@@ -35,9 +35,19 @@ const TRUST_ITEMS: TrustItem[] = [
   { id: "returns", label: "returns or refund policy", pattern: /return|refund|exchange/i, commerceOnly: true },
 ];
 
+/** Hosts of help-desk services and help centres. A store on a hosted platform often keeps its policies and contact form there. */
+const HELP_CENTRE_HOST = /(?:^|\.)(?:zendesk\.com|helpscout\.net|helpscoutdocs\.com|freshdesk\.com|gorgias\.(?:com|io)|intercom\.help|helpjuice\.com|helpdocs\.io|help\.[a-z0-9-]+\.[a-z]+|support\.[a-z0-9-]+\.[a-z]+)$/i;
+const hostOf = (href: string): string => {
+  try {
+    return new URL(href).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+};
+
 const trustPages: RuleDef = {
   id: "authority.trust.pages",
-  version: 1,
+  version: 2,
   category: "authority",
   group: "readiness",
   title: "Trust pages are present",
@@ -55,15 +65,19 @@ const trustPages: RuleDef = {
     const required = TRUST_ITEMS.filter((i) => !i.commerceOnly || commerce);
     const found: string[] = [];
     const missing: string[] = [];
+    const hosted: string[] = [];
     for (const item of required) {
       const byPage = pages.some((p) => (item.pageType !== undefined && p.payload.pageType === item.pageType) || item.pattern.test(`${pathOf(p.payload.url)} ${p.payload.title ?? ""}`));
       const byLink = pages.some((p) => p.payload.links.internal.some((l) => item.pattern.test(`${pathOf(l.href)} ${l.text}`)));
-      (byPage || byLink ? found : missing).push(item.label);
+      // A link, by its words, to a help centre run by the store's platform or a help-desk service counts: the page exists, it is just not on the store's own domain.
+      const byHelpCentre = !byPage && !byLink && pages.some((p) => p.payload.links.external.some((l) => HELP_CENTRE_HOST.test(hostOf(l.href)) && item.pattern.test(l.text)));
+      if (byHelpCentre) hosted.push(item.label);
+      (byPage || byLink || byHelpCentre ? found : missing).push(item.label);
     }
     return buildScored({
       score: found.length / required.length,
       measured: found.length,
-      label: `${found.length} of ${required.length} expected trust pages found${found.length ? ` (${found.join(", ")})` : ""}${missing.length ? `; not found: ${missing.join(", ")}` : ""}.`,
+      label: `${found.length} of ${required.length} expected trust pages found${found.length ? ` (${found.join(", ")})` : ""}${hosted.length ? `; linked on every page but hosted on a help centre outside the site: ${hosted.join(", ")}` : ""}${missing.length ? `; not found: ${missing.join(", ")}` : ""}.`,
       evidence: pages,
       urls: [],
     });
@@ -301,7 +315,9 @@ const localListing: RuleDef = {
   applicability: (ctx) => {
     const online = ctx.site.businessModel === "national_ecommerce" || ctx.site.businessModel === "online_service";
     const found = ctx.bundle.all(EK.LOCAL_LISTING).some((e) => e.payload.found);
-    if (online && !found) return { applies: false, reason: "This is an online-only business and no matching local listing was found, so local listing completeness does not apply." };
+    // Only claim a negative result when a lookup actually ran and found nothing.
+    const lookedUp = ctx.bundle.has(EK.LOCAL_LISTING);
+    if (online && !found) return { applies: false, reason: `This is an online-only business, so local listing completeness does not apply (${lookedUp ? "the listing lookup found no matching listing" : "no listing lookup was run for it"}).` };
     return { applies: true };
   },
   evaluate: (ctx) => {

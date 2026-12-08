@@ -266,7 +266,7 @@ const KIND_SCORE: Record<string, number> = { image: 1, video: 0.9, other: 0.6 };
 
 const heroDelivery: RuleDef = {
   id: "design.imagery.hero-delivery",
-  version: 1,
+  version: 2,
   category: "design",
   group: "readiness",
   title: "Hero imagery is delivered as a real image",
@@ -293,6 +293,9 @@ const heroDelivery: RuleDef = {
         evidence: lab,
         urls: unique(lab.map((l) => l.payload.url)),
         confidence: confidenceOf(lab, 0.9),
+        // A reading taken from the lab's named element and one estimated from an image count are different
+        // measurements, so a comparison only sets them side by side when both sites were read the same way.
+        conditions: "basis|lab largest element",
       });
     }
     if (!home) return unavailable("No lab performance data or home page was available to see the hero element");
@@ -304,6 +307,7 @@ const heroDelivery: RuleDef = {
       evidence: [home],
       urls: [home.payload.url],
       confidence: confidenceOf([home], 0.5),
+      conditions: "basis|home page image count",
     });
   },
   recommend: () =>

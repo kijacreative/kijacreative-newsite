@@ -42,11 +42,15 @@ const NO_PRODUCTS = "No product pages were crawled";
 const offersOf = (p: PageSignals): NonNullable<JsonLdItem["offers"]> => p.structuredData.items.flatMap((i) => i.offers ?? []);
 
 /** Shared shape of a rule that averages a per-product-page value. */
+/** Words that mark a product page as a garment, hat or pair of shoes: things sold in sizes. */
+const GARMENT_RE = /\b(?:t-?shirts?|tees?|shirts?|hoodies?|hoodys?|sweatshirts?|crewnecks?|long[\s-]sleeves?|tanks?|jackets?|coats?|vests?|sweaters?|jeans|pants|shorts|dress(?:es)?|skirts?|hats?|caps?|beanies?|boots?|shoes?|sneakers?|sandals?|socks?|leggings?|joggers?|jerseys?|onesies?|bodysuits?|rompers?|bandanas?)\b|\/(?:products?)\/[^/]*-(?:t-?shirt|tee|hoodie|hat|cap|jacket|shirt)\b/i;
+
 function productAverage(
   ctx: RuleContext,
   perPage: (p: PageSignals) => number,
+  only?: (p: PageSignals) => boolean,
 ): { products: PageEv[]; values: number[]; score: number } | null {
-  const products = productPages(ctx);
+  const products = productPages(ctx).filter((p) => !only || only(p.payload));
   if (!products.length) return null;
   const values = products.map((p) => perPage(p.payload));
   return { products, values, score: mean(values) ?? 0 };
@@ -125,7 +129,7 @@ const priceVisibility: RuleDef = {
 
 const variantSelection: RuleDef = {
   id: "conversion.variants.selection",
-  version: 1,
+  version: 2,
   category: "conversion",
   group: "commercial",
   title: "Size and colour selection on products",
@@ -137,13 +141,17 @@ const variantSelection: RuleDef = {
   needs: [EK.PAGE],
   applicability: (ctx) => apparelApplicability(ctx, "Variant selection"),
   evaluate: (ctx) => {
-    const r = productAverage(ctx, (p) => (p.commerce.variantSelectors > 0 ? 1 : 0));
+    // Stickers, mugs and cards have nothing to choose between the way a garment has sizes, so only garment pages are judged.
+    // When no product page names a garment, every product page is judged rather than none.
+    const isGarment = (p: PageSignals) => GARMENT_RE.test(`${p.title ?? ""} ${p.url}`);
+    const anyGarment = productPages(ctx).some((p) => isGarment(p.payload));
+    const r = productAverage(ctx, (p) => (p.commerce.variantSelectors > 0 ? 1 : 0), anyGarment ? isGarment : undefined);
     if (!r) return unavailable(NO_PRODUCTS);
     const without = r.products.filter((p) => p.payload.commerce.variantSelectors === 0);
     return scoredOutcome({
       score: r.score,
       measured: r.score,
-      label: `${r.products.length - without.length} of ${plural(r.products.length, "product page")} offer a size or colour selector`,
+      label: `${r.products.length - without.length} of ${plural(r.products.length, anyGarment ? "garment page" : "product page")} offer a size or colour selector`,
       evidence: r.products,
       urls: pageUrls(without),
       confidence: confidenceOf(r.products, COMMERCE_CAP),
@@ -395,7 +403,7 @@ const siteSearch: RuleDef = {
 
 const checkoutTrust: RuleDef = {
   id: "conversion.checkout.trust",
-  version: 1,
+  version: 2,
   category: "conversion",
   group: "commercial",
   title: "Payment and checkout reassurance",
@@ -416,6 +424,8 @@ const checkoutTrust: RuleDef = {
     const guestPart = hints.length ? (hints.some(Boolean) ? 1 : 0) : null;
     const score = guestPart === null ? badgePart : 0.6 * badgePart + 0.4 * guestPart;
     const sawCheckout = pages.some((p) => p.payload.pageType === "cart" || p.payload.pageType === "checkout");
+    // No badge on the product pages is not evidence about a checkout nobody looked at (often a platform-hosted page).
+    if (!sawCheckout && badges.length === 0) return unavailable("No payment badges were visible on the pages read, and the cart and checkout were not examined, so payment reassurance cannot be judged");
     return scoredOutcome({
       score,
       measured: score,
@@ -425,7 +435,10 @@ const checkoutTrust: RuleDef = {
       confidence: confidenceOf(pages, COMMERCE_CAP) * (sawCheckout ? 1 : 0.75),
     });
   },
-  recommend: () => "Show the accepted payment methods near the add-to-cart button and in the cart, and offer guest checkout so that an account is not required to buy.",
+  recommend: (o) =>
+    /guest checkout unknown/.test(o.measuredLabel)
+      ? "Show the accepted payment methods near the add-to-cart button and in the cart."
+      : "Show the accepted payment methods near the add-to-cart button and in the cart, and offer guest checkout so that an account is not required to buy.",
 };
 
 const mobilePurchase: RuleDef = {

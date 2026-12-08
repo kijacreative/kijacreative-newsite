@@ -237,7 +237,7 @@ export function aggregate(results: RuleResult[], profile: IndustryProfile, siteK
   let band: ScoreBand | null = null;
   let overallSuppressedReason: string | null = null;
   if (scoredW === 0 || coverage < methodology.minOverallCoverage) {
-    overallSuppressedReason = `Only ${Math.round(coverage * 100)}% of the weighted checks could be measured (minimum ${Math.round(methodology.minOverallCoverage * 100)}%), so no overall score is shown`;
+    overallSuppressedReason = `Only ${Math.round(coverage * 100)}% of the score's weight could be backed by measured checks (minimum ${Math.round(methodology.minOverallCoverage * 100)}%), so no overall score is shown`;
   } else {
     overall = Math.round(scoredCats.reduce((s, c) => s + c.weight * (c.score as number), 0) / scoredW);
     band = bandFor(overall, methodology);

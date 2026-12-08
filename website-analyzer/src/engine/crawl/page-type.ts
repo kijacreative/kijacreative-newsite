@@ -109,6 +109,8 @@ function matchSegments(segs: string[]): UrlMatch | null {
     if (second === "p" && segs[2]) return { type: "product", pattern: "/shop/p/" };
     return { type: "collection", pattern: "/shop" };
   }
+  // Hosted print-on-demand storefronts list each design as /albums/<id>-<name>, a page of that design's products.
+  if ((first === "albums" || first === "album") && (!second || /^\d+-/.test(second))) return { type: "collection", pattern: `/${first}` };
   if (COLLECTION_ROOTS.has(first)) {
     const productIdx = segs.indexOf("products");
     if (productIdx >= 2 && segs[productIdx + 1]) return { type: "product", pattern: `/${first}/.../products/` };

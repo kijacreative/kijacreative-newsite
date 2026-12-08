@@ -282,7 +282,7 @@ export type PageSignals = {
   social: Partial<Record<"facebook" | "instagram" | "tiktok" | "youtube" | "x" | "pinterest" | "linkedin" | "yelp", string>>;
 
   // forms and journeys (observed only; never submitted)
-  forms: { count: number; emailCapture: boolean; search: boolean; login: boolean; fieldCounts: number[] };
+  forms: { count: number; emailCapture: boolean; search: boolean; login: boolean; fieldCounts: number[]; /** Forms that add an item to the cart or pick among options. Left out of fieldCounts. */ productFormCount?: number };
 
   // technical hints from initial HTML
   tech: {

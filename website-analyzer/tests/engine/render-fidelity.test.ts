@@ -57,7 +57,7 @@ describe("assessRenderFidelity", () => {
 
 describe("requestsFromLighthouse", () => {
   it("reads failed requests (statusCode -1) and normalises resource types", () => {
-    const lhr = { audits: { "network-requests": { details: { items: [{ url: "https://s.test/a.css", resourceType: "Stylesheet", statusCode: -1 }, { url: "https://s.test/", resourceType: "Document", statusCode: 200 }, { url: 7 }] } } } };
+    const lhr = { audits: { "network-requests": { details: { items: [{ url: "https://s.test/a.css", resourceType: "Stylesheet", statusCode: -1 }, { url: "https://s.test/", resourceType: "Document", statusCode: 200, experimentalFromMainFrame: true }, { url: 7 }] } } } };
     const r = requestsFromLighthouse(lhr);
     expect(r).toHaveLength(2);
     expect(r[0]).toMatchObject({ resourceType: "stylesheet", failed: true });
@@ -70,6 +70,36 @@ describe("requestsFromLighthouse", () => {
     const f = assessRenderFidelity(requestsFromLighthouse(lhr));
     expect(f.ok).toBe(true);
     expect(f.failedByType.subframe).toBe(1);
+  });
+
+  it("does not let a blocked tracker iframe void the audit: real Lighthouse leaves the main-frame flag off such a request", () => {
+    // The shape observed from Lighthouse 13.7.0 against a local page with two unreachable iframes: the main
+    // document and its own files carry experimentalFromMainFrame: true, the failed iframe documents carry no flag.
+    const lhr = {
+      audits: {
+        "network-requests": {
+          details: {
+            items: [
+              { url: "http://site.test/", resourceType: "Document", statusCode: 200, experimentalFromMainFrame: true },
+              { url: "http://site.test/a.css", resourceType: "Stylesheet", statusCode: 200, experimentalFromMainFrame: true },
+              { url: "http://site.test/a.js", resourceType: "Script", statusCode: 200, experimentalFromMainFrame: true },
+              { url: "https://analytics.tiktok.com/i18n/pixel/static/main.js", resourceType: "Document", statusCode: -1 },
+              { url: "https://connect.facebook.net/tr", resourceType: "Document", statusCode: -1 },
+            ],
+          },
+        },
+      },
+    };
+    const f = assessRenderFidelity(requestsFromLighthouse(lhr));
+    expect(f.ok).toBe(true);
+    expect(f.failedByType.subframe).toBe(2);
+    expect(f.failedByType.document).toBeUndefined();
+    expect(fidelityNote(f)).toMatch(/2 of 5 requests could not be loaded/);
+  });
+
+  it("still discards a result whose stylesheet failed, however many iframes also failed", () => {
+    const lhr = { audits: { "network-requests": { details: { items: [{ url: "http://site.test/", resourceType: "Document", statusCode: 200, experimentalFromMainFrame: true }, { url: "http://site.test/a.css", resourceType: "Stylesheet", statusCode: -1, experimentalFromMainFrame: true }, { url: "https://t.test/f", resourceType: "Document", statusCode: -1 }] } } } };
+    expect(assessRenderFidelity(requestsFromLighthouse(lhr)).ok).toBe(false);
   });
 
   it("returns nothing for a malformed result instead of throwing", () => {

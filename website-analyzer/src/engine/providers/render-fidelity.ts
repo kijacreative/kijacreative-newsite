@@ -87,8 +87,11 @@ export function requestsFromLighthouse(lhr: unknown): ObservedRequest[] {
     const i = raw as { url?: unknown; resourceType?: unknown; statusCode?: unknown; experimentalFromMainFrame?: unknown };
     if (typeof i?.url !== "string") continue;
     let resourceType = normaliseResourceType(typeof i.resourceType === "string" ? i.resourceType : undefined);
-    // An iframe's document is not the page itself.
-    if (resourceType === "document" && i.experimentalFromMainFrame === false) resourceType = "subframe";
+    // Only the main frame's document is the page. A tracker or ad iframe that is blocked or unreachable also shows
+    // up as a document, and Lighthouse leaves the main-frame flag off such a request rather than setting it to
+    // false (seen with Lighthouse 13.7), so anything not marked as the main frame is a subframe. If the page's own
+    // document had failed, Lighthouse would not have produced a result at all.
+    if (resourceType === "document" && i.experimentalFromMainFrame !== true) resourceType = "subframe";
     out.push({ url: i.url, resourceType, failed: typeof i.statusCode === "number" && i.statusCode === -1 });
   }
   return out;

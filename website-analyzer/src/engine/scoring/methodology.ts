@@ -1,7 +1,10 @@
 import type { CategoryId, Methodology } from "./types";
 
 /** Bump the version on ANY change to weights, bands, thresholds, or rule semantics. Old reports keep their version. */
-export const METHODOLOGY_VERSION = "kgs-1.0.0";
+export const METHODOLOGY_VERSION = "kgs-1.1.0";
+// kgs-1.1.0: corrections found by reviewing the first pilot report. Broken-link, trust-page, variant-selection,
+// checkout-trust, lazy-hero and server-response-time rules changed what they count, the hero-delivery check is
+// compared only between sites read the same way, and comparison scores need enough shared checks to be published.
 
 export const BASE_WEIGHTS: Record<CategoryId, number> = {
   seo: 25,

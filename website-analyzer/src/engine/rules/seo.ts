@@ -332,17 +332,31 @@ const indexability: RuleDef = {
     const blocked = pages.filter((p) => p.payload.noindex);
     const homeBlocked = blocked.some((p) => p.payload.pageType === "home");
     const score = homeBlocked ? 0 : 1 - blocked.length / pages.length;
+    // When every page of a kind that was read is blocked (and the sitemap lists none of that kind), it is one setting
+    // applied to a whole kind of page, set by the site or its platform, not a stray tag. The label says so, because the
+    // fix and who can make it are different.
+    const sm = ctx.bundle.first(EK.SITEMAPS)?.payload;
+    const wholeKinds = [...new Set(blocked.map((p) => p.payload.pageType))].filter((t) => {
+      const ofKind = pages.filter((p) => p.payload.pageType === t);
+      return t !== "home" && ofKind.length >= 3 && ofKind.every((p) => p.payload.noindex);
+    });
+    const kindNote = wholeKinds.length
+      ? ` Every ${wholeKinds.join(" and ")} page read is blocked${sm && wholeKinds.every((t) => (sm.urlsByType?.[t] ?? 0) === 0) ? " and none is listed in the sitemap" : ""}, which points to one setting applied to the whole kind of page, set by the site or its platform, rather than a stray tag.`
+      : "";
     return buildScored({
       score,
       measured: roundTo(1 - blocked.length / pages.length),
       label: blocked.length
-        ? `${blocked.length} of ${plural(pages.length, "page")} that normally belong in search carry a noindex directive${homeBlocked ? ", including the home page" : ""}.`
+        ? `${blocked.length} of ${plural(pages.length, "page")} that normally belong in search carry a noindex directive${homeBlocked ? ", including the home page" : ""}.${kindNote}`
         : `None of the ${plural(pages.length, "page")} that normally belong in search carry a noindex directive.`,
       evidence: pages,
       urls: blocked.map((p) => p.payload.url),
     });
   },
-  recommend: () => "Remove the noindex directive (robots meta tag or X-Robots-Tag header) from the listed pages unless they are deliberately hidden; check the CMS or SEO plugin setting that outputs it, since staging settings are often left on.",
+  recommend: (o) =>
+    /one setting applied to the whole kind of page/.test(o.measuredLabel)
+      ? "Find out whether blocking these pages is deliberate and, if it is not, remove the noindex directive (robots meta tag or X-Robots-Tag header) from them, asking the provider first where the store runs on a hosted platform that decides this for each kind of page."
+      : "Remove the noindex directive (robots meta tag or X-Robots-Tag header) from the listed pages unless they are deliberately hidden; check the CMS or SEO plugin setting that outputs it, since staging settings are often left on.",
 };
 
 const anchorQuality: RuleDef = {

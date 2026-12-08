@@ -120,7 +120,12 @@ export type CompetitorView = {
   class: PeerClass;
   relevance: number;
   /** product 30, geography 20, business model 20, customer and pricing 15, search intent 15 */
-  breakdown: Array<{ id: string; label: string; weight: number; score: number; note: string }>;
+  /** `score` is null for a factor that could not be measured: it is shown as not measured and left out of the total. */
+  breakdown: Array<{ id: string; label: string; weight: number; score: number | null; note: string }>;
+  /** Share of the factor weight that could be measured (0..1). Below 0.6 the match is partial. */
+  relevanceCoverage?: number;
+  /** True only when search results were sampled, which is what the "search competitor" label rests on. */
+  searchMeasured?: boolean;
   /** Why this business was chosen as a peer, in plain language. */
   rationale: string;
   sources: Array<{ url: string; title?: string; retrievedAt: string }>;
@@ -158,6 +163,9 @@ export type ComparisonView = {
   excluded: Array<{ title: string; reason: string }>;
   notComparable: Array<{ key: string; label: string; reason: string }>;
   strongestPeerKey: string | null;
+  /** Share of the weighted checks the shared set covers, and whether it is enough to publish an overall figure per site. */
+  sharedCoverage?: number;
+  overallPublishable?: boolean;
   /** Always shown with the comparison. */
   fairnessNote: string;
 };

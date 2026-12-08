@@ -728,7 +728,22 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     const a = el.attribs;
     return a.loading?.toLowerCase() === "lazy" || a["data-src"] !== undefined || a["data-lazy-src"] !== undefined || a["data-original"] !== undefined || a["data-srcset"] !== undefined || LAZY_CLASS_RE.test(a.class ?? "");
   };
-  imgEls.forEach((el, i) => {
+  // The first screen's images are approximated by the first two content images in page order. A logo, an icon, a
+  // data URI or an image in the header, navigation or footer is page furniture, not the picture a visitor came to
+  // see, and is not counted (stores routinely lazy load a tiny close icon).
+  const FURNITURE_RE = /logo|icon|sprite|avatar|badge|flag|close|arrow|chevron|spinner|placeholder|pixel|\.svg(?:[?#\s,]|$)/i;
+  const isContentImage = (el: Element): boolean => {
+    const a = el.attribs;
+    const src = a.src || a["data-src"] || (a.srcset ? a.srcset.split(",")[0].trim().split(/\s+/)[0] : "");
+    if (!src || /^data:/i.test(src)) return false;
+    if (FURNITURE_RE.test(`${src} ${a.class ?? ""} ${a.alt ?? ""} ${a.id ?? ""}`)) return false;
+    const w = /^\d+/.test(a.width ?? "") ? Number(a.width) : null;
+    const h = /^\d+/.test(a.height ?? "") ? Number(a.height) : null;
+    if ((w !== null && w <= 64) || (h !== null && h <= 64)) return false;
+    return $(el).closest("header, nav, footer, [role=banner], [role=navigation], [role=contentinfo]").length === 0;
+  };
+  let contentImagesSeen = 0;
+  imgEls.forEach((el) => {
     const a = el.attribs;
     if (a.alt === undefined) {
       if (/^(?:presentation|none)$/i.test(a.role ?? "")) images.emptyAlt += 1;
@@ -736,7 +751,7 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     } else if (!a.alt.trim()) images.emptyAlt += 1;
     const lazy = isLazy(el);
     if (lazy) images.lazy += 1;
-    if (i < 2 && lazy) images.aboveFoldLazy += 1;
+    if (isContentImage(el) && contentImagesSeen++ < 2 && lazy) images.aboveFoldLazy += 1;
     if (/^\d+/.test(a.width ?? "") && /^\d+/.test(a.height ?? "")) images.withDimensions += 1;
     const pictureSources = $(el)
       .closest("picture")
@@ -856,6 +871,40 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
         variantGroups.add(name);
         variantSelectors += 1;
       }
+    });
+
+  // Stores whose option inputs carry opaque names (ids, numbers) never match the name test above. A group of
+  // radio buttons, or a choice list, inside the form that adds the item to the cart is an option picker whatever
+  // it is called, so those are counted too. A quantity or country list is not a size or colour.
+  const NOT_AN_OPTION_RE = /qty|quantity|country|region|currency|language|locale|shipping|state|province/i;
+  $("form")
+    .toArray()
+    .forEach((f) => {
+      if ($(f).find('input[type=password], input[type=search], textarea').length > 0) return;
+      const holdsAddToCart = atcSet.has(f) || $(f).find("button, input[type=submit], input[type=button], a, [role=button]").toArray().some((el) => atcSet.has(el));
+      if (!holdsAddToCart) return;
+      const byName = new Map<string, number>();
+      $(f)
+        .find("input[type=radio]")
+        .toArray()
+        .forEach((el) => byName.set(el.attribs.name ?? "", (byName.get(el.attribs.name ?? "") ?? 0) + 1));
+      for (const [name, n] of byName) {
+        if (!name || n < 2 || variantGroups.has(name) || NOT_AN_OPTION_RE.test(name)) continue;
+        variantGroups.add(name);
+        variantSelectors += 1;
+      }
+      $(f)
+        .find("select")
+        .toArray()
+        .forEach((el) => {
+          const a = el.attribs;
+          const id = `${a.name ?? ""}|${a.id ?? ""}`;
+          if (variantGroups.has(id) || NOT_AN_OPTION_RE.test(id) || $(el).find("option").length < 2) return;
+          // A select the name test above already counted is not counted twice.
+          if (VARIANT_NAME_RE.test(`${a.name ?? ""} ${a.id ?? ""} ${a["aria-label"] ?? ""} ${a.class ?? ""} ${a["data-option"] ?? ""} ${a["data-index"] ?? ""}`)) return;
+          variantGroups.add(id);
+          variantSelectors += 1;
+        });
     });
 
   const interactive = $("a, button, summary, [role=button], label").toArray();
@@ -1067,7 +1116,6 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
   for (const f of formEls) {
     const a = f.attribs;
     const fields = $(f).find("input, select, textarea").toArray().filter((el) => !(el.name === "input" && /^(?:hidden|submit|button|image|reset)$/i.test(el.attribs.type ?? "")));
-    if (forms.fieldCounts.length < 20) forms.fieldCounts.push(fields.length);
     const hint = `${a.class ?? ""} ${a.id ?? ""} ${a.action ?? ""} ${a.name ?? ""}`;
     const hasPassword = $(f).find("input[type=password]").length > 0;
     const isLogin = hasPassword || /login|signin|sign-in|wp-login|customer_login/i.test(a.action ?? "");
@@ -1079,9 +1127,14 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     if (isLogin) forms.login = true;
     if (isSearch) forms.search = true;
     if (!isLogin && !isSearch && !hasTextarea && hasEmailField && (fields.length <= 3 || newsletterHint)) forms.emailCapture = true;
+    // A form that adds an item to the cart, or lets the buyer pick among options, is a product form. Its field count
+    // (every size and colour is an input) says nothing about how long a contact form is.
+    const isProductForm = atcSet.has(f) || $(f).find("button, input[type=submit], input[type=button], a, [role=button]").toArray().some((el) => atcSet.has(el)) || $(f).find("input[type=radio]").length >= 2;
+    if (isProductForm) forms.productFormCount = (forms.productFormCount ?? 0) + 1;
+    else if (forms.fieldCounts.length < 20) forms.fieldCounts.push(fields.length);
     const isComment = /commentform|wp-comments-post/i.test(hint);
     const contactHint = /contact|enquir|inquir|wpcf7|wpforms|gform|ninja-forms|cf7/i.test(hint);
-    if (!isLogin && !isSearch && !isComment && ((hasTextarea && (hasEmailField || fields.length >= 3)) || (contactHint && fields.length >= 2))) contactFormPresent = true;
+    if (!isLogin && !isSearch && !isComment && !isProductForm && ((hasTextarea && (hasEmailField || fields.length >= 3)) || (contactHint && fields.length >= 2))) contactFormPresent = true;
   }
   if (!contactFormPresent && $(".wpcf7, .wpforms-container, .gform_wrapper, .contact-form, #ContactForm").length > 0) contactFormPresent = true;
 

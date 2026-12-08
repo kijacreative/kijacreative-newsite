@@ -92,11 +92,63 @@ describe("ReportView", () => {
     expect(render(doc)).not.toContain("Demonstration data");
   });
 
+  /** The fake shops measure too little for an overall comparison, so this gives the ranking real values to draw. */
+  const publishable = (): ReportDocument => {
+    const d = clone(doc);
+    const cmp = d.comparison!;
+    cmp.overallPublishable = true;
+    cmp.bars.forEach((b, i) => {
+      b.value = 72 - i * 6;
+      b.band = { min: 65, id: "competitive", label: "Competitive but improvable" };
+      b.rank = i + 1;
+    });
+    return d;
+  };
+
   it("gives every chart a table twin, and opens them all for print", () => {
-    const html = render(doc);
+    const d = publishable();
+    const html = render(d);
     expect((html.match(/View as a table/g) ?? []).length).toBeGreaterThanOrEqual(3);
     expect(html).not.toMatch(/<details class="rp-twin" open/);
-    expect(render(doc, { expandAll: true })).toMatch(/<details class="rp-twin" open/);
+    expect(render(d, { expandAll: true })).toMatch(/<details class="rp-twin" open/);
+  });
+
+  it("draws no ranking, and says why, when the shared checks are too few for an overall comparison score", () => {
+    expect(doc.comparison?.overallPublishable).toBe(false);
+    const html = render(doc);
+    expect(html).toMatch(/not enough for an overall comparison score/);
+    expect(html).not.toMatch(/Score on shared checks, 0 to 100/);
+    expect(html).not.toContain("Highest score on shared checks");
+    expect(html).not.toMatch(/The highest-scoring business on the shared checks/);
+    // The category and per-check comparisons are still shown.
+    expect(html).toContain("Score by category, 0 to 100");
+  });
+
+  it("names the highest-scoring business only when the overall comparison is publishable", () => {
+    const d = publishable();
+    d.comparison!.strongestPeerKey = d.comparison!.bars.find((b) => b.role === "peer")!.key;
+    expect(render(d)).toMatch(/The highest-scoring business on the shared checks is/);
+    expect(render(d)).not.toMatch(/strongest peer on the checks we could compare/i);
+  });
+
+  it("calls a middling match a search competitor only when search results were sampled", () => {
+    const d = clone(doc);
+    d.competitors[0]!.class = "search";
+    d.competitors[0]!.searchMeasured = false;
+    d.competitors[1]!.class = "search";
+    d.competitors[1]!.searchMeasured = true;
+    const html = render(d);
+    expect(html).toContain("Partly similar business");
+    expect(html).toContain("Search competitor");
+  });
+
+  it("says when a similarity figure rests on a minority of the factors, and shows an unmeasured factor as not measured", () => {
+    const d = clone(doc);
+    d.competitors[0]!.relevanceCoverage = 0.4;
+    d.competitors[0]!.breakdown[0]!.score = null;
+    const html = render(d);
+    expect(html).toMatch(/of factors that could be measured/);
+    expect(html).toMatch(/\(left out\)/);
   });
 
   it("keeps the page short: three full roadmap cards per group, the rest folded", () => {
@@ -118,6 +170,15 @@ describe("ReportView", () => {
     d.competitors[0]!.origin = "auto";
     expect(render(d)).toContain("Found automatically");
     expect(render(d)).not.toContain("Each was checked by an analyst");
+  });
+
+  it("does not say an analyst checked peers that an operator chose", () => {
+    const d = clone(doc);
+    for (const c of d.competitors) c.origin = "operator";
+    const html = render(d);
+    expect(html).not.toContain("Each was checked by an analyst");
+    expect(html).toContain("Each was chosen by a person from its public pages");
+    expect(html).toContain("none has had a separate analyst review");
   });
 
   it("names the peer and both results under where you lead and trail, and never prints a negative number of points", () => {

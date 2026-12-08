@@ -1,10 +1,16 @@
 /**
- * The peers considered for the Punchy Cowboy pilot. Each home page was fetched and read by hand on
- * 2026-12-07 and the evidence is recorded with it. A brand that could not be verified is not listed.
+ * The peers considered for the Punchy Cowboy pilot. Each home page was fetched and read on 2026-12-07 by the
+ * engineer running the pilot, and the page that was read is recorded with it. They are marked as chosen by the
+ * operator: no Kija analyst has reviewed them yet, and the report does not say otherwise. A brand that could not
+ * be verified is not listed.
  *
- * Scale: Punchy Cowboy is a small store (about 20 indexed pages). The engine treats a business roughly 8
- * times larger or more as not like-for-like unless an analyst marks it as an aspirational reference and
- * says why in writing, so that is what is done below. Nothing here contacts any business.
+ * What these are, honestly: Punchy Cowboy's storefront is a hosted print-on-demand shop (Dashery), and its
+ * sitemap lists no product pages, so its catalogue size is not known from the sitemap and no peer is called
+ * larger or smaller than it on that basis. The candidates below are independent western apparel brands that
+ * sell their own range on their own Shopify stores. They are the closest like-for-like set that could be
+ * verified, not other hosted print-on-demand shops, and the report says so. Only a brand an analyst has
+ * deliberately chosen as something to aspire to, with its size measured from its own sitemap, is marked
+ * aspirational. Nothing here contacts any business.
  */
 import type { CandidateInput } from "../src/engine/pipeline/competitive";
 
@@ -14,25 +20,19 @@ export const CANDIDATES: CandidateInput[] = [
   {
     url: "https://www.doublerwestern.com/",
     label: "Double R Western",
-    requested: "aspirational",
-    justification:
-      "Independent heritage Western apparel brand selling graphic tees, hats and hoodies nationally online. Its catalogue is far larger than Punchy Cowboy's, so it is not a like-for-like peer by size, but it is the closest match in what it sells and shows what a mature direct-to-consumer western store does.",
-    origin: "analyst",
+    origin: "operator",
     sources: [{ url: "https://www.doublerwestern.com/", title: "Double R Western: Western Graphic Tees, Hats & Hoodies. Independent heritage Western apparel", retrievedAt: RETRIEVED, kind: "home_page_read" }],
   },
   {
     url: "https://steelsaddle.co/",
     label: "Steel & Saddle",
-    origin: "analyst",
+    origin: "operator",
     sources: [{ url: "https://steelsaddle.co/", title: "Steel & Saddle: country western tees, hoodies and caps, every design a verse, printed in Nashville", retrievedAt: RETRIEVED, kind: "home_page_read" }],
   },
   {
     url: "https://cowboycool.com/",
     label: "Cowboy Cool",
-    requested: "aspirational",
-    justification:
-      "Texas-based western lifestyle brand selling apparel, hats and accessories nationally. It is larger and sits at a higher price point than Punchy Cowboy, so it is a reference for range and brand presentation rather than a like-for-like peer.",
-    origin: "analyst",
+    origin: "operator",
     sources: [{ url: "https://cowboycool.com/", title: "Cowboy Cool: a Texas-based western lifestyle brand, apparel, hats and accessories", retrievedAt: RETRIEVED, kind: "home_page_read" }],
   },
   {
@@ -40,8 +40,8 @@ export const CANDIDATES: CandidateInput[] = [
     label: "Sendero Provisions Co.",
     requested: "aspirational",
     justification:
-      "Independent Texas western brand known for funky art and one-of-a-kind graphic designs, sold direct and through retailers. It is larger and further along than Punchy Cowboy, so it shows what a strong brand story and storefront look like in this market.",
-    origin: "analyst",
+      "Independent Texas western brand known for funky art and one-of-a-kind graphic designs, sold direct and through retailers. Its own sitemap lists about 1,800 product pages, far more than any other brand considered, so it is a reference for what a strong brand story and storefront look like in this market and not a like-for-like peer.",
+    origin: "operator",
     sources: [
       { url: "https://senderopc.com/", title: "Sendero Provisions Co.: high quality goods inspired by the West", retrievedAt: RETRIEVED, kind: "home_page_read" },
       { url: "https://www.dallasmarketcenter.com/exhibitors/sendero-provisions-co/", title: "Dallas Market Center exhibitor listing", retrievedAt: RETRIEVED, kind: "web_search" },
@@ -51,7 +51,7 @@ export const CANDIDATES: CandidateInput[] = [
     url: "https://thelittlewesternbrand.com/",
     label: "The Little Western Brand",
     exclude: "it sells baby and kids' western wear, so its customer is a parent buying for a child, not the adult western fan Punchy Cowboy serves",
-    origin: "analyst",
+    origin: "operator",
     sources: [{ url: "https://thelittlewesternbrand.com/", title: "Baby and kids western wear", retrievedAt: RETRIEVED, kind: "home_page_read" }],
   },
 ];

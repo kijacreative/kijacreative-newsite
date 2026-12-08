@@ -66,6 +66,9 @@ export type Comparison = {
   excluded: ExcludedCheck[];
   sharedRuleCount: number;
   subjectRuleCount: number;
+  /** Share of the weighted checks the shared set covers, and whether that is enough to publish an overall figure per site. */
+  sharedCoverage: number;
+  overallPublishable: boolean;
   strongestPeerKey: string | null;
   summary: { subjectLeads: number; subjectTrails: number; ties: number };
 };
@@ -152,19 +155,30 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
     };
   });
 
-  // 4. Like-for-like category and overall scores, same weights for everyone.
+  // 4. Like-for-like category and overall scores, same weights for everyone. The same minimum-coverage rule that
+  // withholds a site's own score applies here: a category built from a couple of shared checks, or an overall built
+  // from too little of the weight, is not published, because a number that looks complete would mislead.
+  const applicableWeight = (cat: CategoryId) => subject.score.rules.filter((r) => r.category === cat && (r.status === "scored" || r.status === "unavailable")).reduce((s, r) => s + r.weight, 0);
+  const sharedCoverage = (cat: CategoryId): number => {
+    const total = applicableWeight(cat);
+    return total > 0 ? rows.filter((r) => r.category === cat).reduce((s, r) => s + r.weight, 0) / total : 0;
+  };
   const catScore = (siteKey: string, cat: CategoryId): number | null => {
     const rs = rows.filter((r) => r.category === cat);
     const w = rs.reduce((s, r) => s + r.weight, 0);
-    if (!w) return null;
+    if (!w || sharedCoverage(cat) < METHODOLOGY.minCategoryCoverage) return null;
     return Math.round((100 * rs.reduce((s, r) => s + r.weight * r.cells[siteKey].score, 0)) / w * 10) / 10;
   };
+  // Share of the profile's weight that the published categories carry, each scaled by its own coverage.
+  const weightTotal = CATEGORY_IDS.reduce((sum, c) => sum + opts.profile.categoryWeights[c], 0);
+  const overallCoverage = weightTotal > 0 ? CATEGORY_IDS.filter((c) => sharedCoverage(c) >= METHODOLOGY.minCategoryCoverage).reduce((sum, c) => sum + opts.profile.categoryWeights[c] * Math.min(1, sharedCoverage(c)), 0) / weightTotal : 0;
+  const overallPublishable = overallCoverage >= METHODOLOGY.minOverallCoverage;
   const comparedSites: ComparedSite[] = sites.map((s) => {
     const inc = !notComparable.has(s.key);
     const categories = Object.fromEntries(CATEGORY_IDS.map((c) => [c, inc ? catScore(s.key, c) : null])) as Record<CategoryId, number | null>;
     const present = CATEGORY_IDS.filter((c) => categories[c] !== null);
     const w = present.reduce((sum, c) => sum + opts.profile.categoryWeights[c], 0);
-    const overall = inc && w > 0 ? Math.round(present.reduce((sum, c) => sum + opts.profile.categoryWeights[c] * (categories[c] as number), 0) / w) : null;
+    const overall = inc && overallPublishable && w > 0 ? Math.round(present.reduce((sum, c) => sum + opts.profile.categoryWeights[c] * (categories[c] as number), 0) / w) : null;
     return {
       key: s.key,
       label: s.label,
@@ -193,6 +207,8 @@ export function compareSites(sites: CompareSite[], opts: CompareOptions): Compar
     excluded,
     sharedRuleCount: sharedKeys.length,
     subjectRuleCount: subjectMap.size,
+    sharedCoverage: Math.round(overallCoverage * 1000) / 1000,
+    overallPublishable,
     strongestPeerKey: strongestPeer?.key ?? null,
     summary: {
       subjectLeads: rows.filter((r) => r.subjectOutcome === "leads").length,

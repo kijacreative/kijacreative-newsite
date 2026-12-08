@@ -22,7 +22,17 @@ function metaGenerator(html: string): string {
   return c ? c[1].toLowerCase() : "";
 }
 
+/** Hosts that only a Dashery storefront (a white-label print-on-demand store run by TeePublic) loads or links to. */
+const DASHERY_MARKERS = ["res.cloudinary.com/teepublic", "/production/dashery/", "assets.teepublic.com", "images.teepublic.com", "dashery.zendesk.com", "admin.dashery.com"];
+
 const RULES: Rule[] = [
+  {
+    platform: "dashery",
+    test: ({ lower }) => {
+      const m = firstMarker(lower, DASHERY_MARKERS);
+      return m ? `dashery storefront marker: ${m}` : null;
+    },
+  },
   {
     platform: "shopify",
     test: ({ lower, headers }) => {
@@ -134,3 +144,35 @@ export function detectPlatform(html: string, headers: Record<string, string> = {
   if (lower.includes(SHOPIFY_CDN_ONLY)) return { platform: "shopify", basis: "shopify marker: cdn.shopify.com assets only (weak signal)" };
   return {};
 }
+
+/**
+ * The same detection from what a crawl keeps about each page (links, third-party hosts, images, visible text),
+ * for measurements saved without their page source. Only a concrete signature counts, and the basis names it.
+ */
+export function platformFromSignals(
+  pages: Array<{ links: { external: Array<{ href: string }> }; tech: { platform?: string; thirdPartyHosts: string[] }; og: { image?: string }; textSample: string }>,
+): PlatformGuess {
+  const own = pages.find((p) => p.tech.platform)?.tech.platform;
+  if (own) return { platform: own, basis: "detected on the page source" };
+  const seen = new Set<string>();
+  for (const p of pages) {
+    for (const h of p.tech.thirdPartyHosts) seen.add(h.toLowerCase());
+    for (const l of p.links.external) {
+      try {
+        seen.add(new URL(l.href).hostname.toLowerCase());
+      } catch {
+        // an unparseable link is not a signature
+      }
+    }
+    if (p.og.image) seen.add(p.og.image.toLowerCase());
+  }
+  const joined = [...seen].join(" ");
+  const marker = DASHERY_MARKERS.find((m) => joined.includes(m.replace(/^\//, "")));
+  if (marker) return { platform: "dashery", basis: `dashery storefront marker: ${marker}` };
+  if (pages.some((p) => /\bDashery,\s+operated by\b/i.test(p.textSample))) return { platform: "dashery", basis: "the store's own privacy policy names Dashery, operated by TeePublic" };
+  return {};
+}
+
+/** Platforms where the owner works inside a hosted storefront and cannot change page templates, response headers, or the help and legal pages. */
+export const HOSTED_STOREFRONT_PLATFORMS: ReadonlySet<string> = new Set(["dashery"]);
+export const platformLabel = (platform: string): string => (platform === "dashery" ? "Dashery (a hosted print-on-demand storefront run by TeePublic)" : platform);

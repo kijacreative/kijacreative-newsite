@@ -21,7 +21,8 @@ export type ReportViewProps = {
   galleryNote?: string;
 };
 
-const CLASS_LABELS: Record<PeerClass, string> = { direct: "Direct peer", search: "Search competitor", aspirational: "Aspirational reference" };
+/** "Search competitor" claims shared searches were observed, so it is used only where search results were sampled. */
+const classLabel = (c: PeerClass, searchMeasured: boolean | undefined): string => (c === "direct" ? "Direct peer" : c === "search" ? (searchMeasured ? "Search competitor" : "Partly similar business") : "Aspirational reference");
 const EFFORT_LABELS = { small: "Small effort", medium: "Medium effort", large: "Large effort" } as const;
 /** Recommendations shown in full per roadmap group. The rest are one click away, so the page stays readable. */
 const FULL_CARDS = 3;
@@ -123,7 +124,8 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
     .filter((f) => f.status === "scored" && f.score !== null && f.score < 0.85)
     .sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] || (a.score ?? 1) - (b.score ?? 1))
     .slice(0, 8);
-  const strongest = cmp?.bars.find((b) => b.key === cmp.strongestPeerKey);
+  const overallComparable = cmp?.overallPublishable !== false;
+  const strongest = overallComparable ? cmp?.bars.find((b) => b.key === cmp.strongestPeerKey) : undefined;
   const nav: Array<[string, string, boolean]> = [
     ["summary", "Summary", true],
     ["position", "Where you stand", hasPeers],
@@ -262,10 +264,14 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
           <section id="position" aria-labelledby="position-h" className="rp-section">
             <h2 id="position-h">Where you stand against your peers</h2>
             <p className="rp-lede">
-              {strongest ? <>The strongest peer on the checks we could compare is {strongest.label}. </> : null}
+              {strongest ? <>The highest-scoring business on the shared checks is {strongest.label}. </> : null}
               Scores here use only the {cmp.sharedChecks} checks that could be measured on every site, so nobody is marked down for something we could not see.
             </p>
-            <RankedScoreBars bars={cmp.bars} strongestKey={cmp.strongestPeerKey} caption="Score on shared checks, 0 to 100" {...(expandAll ? { expandAll } : {})} />
+            {!overallComparable ? (
+              <p className="rp-note rp-note--limitation">The shared checks cover {pct(cmp.sharedCoverage ?? 0)} of the weighted checks, which is not enough for an overall comparison score. The checks that could be compared are listed below, and categories with enough shared checks are scored.</p>
+            ) : (
+              <RankedScoreBars bars={cmp.bars} strongestKey={cmp.strongestPeerKey} caption="Score on shared checks, 0 to 100" {...(expandAll ? { expandAll } : {})} />
+            )}
             <CategoryStrips comparison={cmp} categories={doc.score.categories} caption="Score by category, 0 to 100" {...(expandAll ? { expandAll } : {})} />
             <p className="rp-fair">{cmp.fairnessNote}</p>
           </section>
@@ -276,14 +282,18 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
             <h2 id="peers-h">Who we compared, and why</h2>
             <p className="rp-lede">
               Peers are chosen for how alike they are to {doc.subject.name}: what they sell, where, to whom, and how.{" "}
-              {doc.competitors.every((c) => c.origin !== "auto") ? "Each was checked by an analyst before it was used." : "Each is labelled with who chose it: an analyst, an operator, or automatic discovery."}
+              {doc.competitors.every((c) => c.origin === "analyst")
+                ? "Each was checked by an analyst before it was used."
+                : doc.competitors.every((c) => c.origin !== "auto")
+                  ? "Each was chosen by a person from its public pages. None was found automatically, and none has had a separate analyst review."
+                  : "Each is labelled with who chose it: an analyst, an operator, or automatic discovery."}
             </p>
             <ul className="rp-peers">
               {doc.competitors.map((c) => (
                 <li key={c.key} className="rp-peer">
                   <h3>
                     {c.name}
-                    {c.strongestComparable ? <span className="rp-chip">Strongest peer</span> : null}
+                    {c.strongestComparable && overallComparable ? <span className="rp-chip">Highest score on shared checks</span> : null}
                   </h3>
                   <p className="rp-peer__meta">
                     {safeHref(c.url) ? (
@@ -294,9 +304,9 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
                       c.domain
                     )}
                     <span aria-hidden="true"> · </span>
-                    {CLASS_LABELS[c.class]}
+                    {classLabel(c.class, c.searchMeasured)}
                     <span aria-hidden="true"> · </span>
-                    {pct(c.relevance)} alike
+                    {pct(c.relevance)} alike{c.relevanceCoverage !== undefined && c.relevanceCoverage < 0.6 ? `, on the ${pct(c.relevanceCoverage)} of factors that could be measured` : ""}
                     <span aria-hidden="true"> · </span>
                     {c.origin === "auto" ? "Found automatically" : c.origin === "operator" ? "Chosen by an operator" : "Chosen by an analyst"}
                   </p>
@@ -318,8 +328,8 @@ export function ReportView({ doc, gallery, expandAll, galleryNote }: ReportViewP
                         {c.breakdown.map((b) => (
                           <tr key={b.id}>
                             <th scope="row">{b.label}</th>
-                            <td>{b.weight}%</td>
-                            <td>{pct(b.score)}</td>
+                            <td>{b.score === null ? `${b.weight}% (left out)` : `${b.weight}%`}</td>
+                            <td>{b.score === null ? NOT_MEASURED : pct(b.score)}</td>
                             <td>{b.note}</td>
                           </tr>
                         ))}

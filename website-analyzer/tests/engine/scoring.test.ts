@@ -282,16 +282,43 @@ describe("like-for-like comparison", () => {
   });
 
   it("applies the same weights to every site and ranks by like-for-like overall", () => {
-    const subject = mk("subject", { "seo.a": 0.9, "seo.b": 0.9, "technical.a": 0.2, "technical.b": 0.2 });
-    const peer = mk("peer", { "seo.a": 0.4, "seo.b": 0.4, "technical.a": 0.8, "technical.b": 0.8 });
+    // Design and conversion are measured on both and equal, so the shared set covers enough of the weight to publish.
+    const shared = { "design.a": 0.5, "design.b": 0.5, "conversion.a": 0.5, "conversion.b": 0.5 };
+    const subject = mk("subject", { "seo.a": 0.9, "seo.b": 0.9, "technical.a": 0.2, "technical.b": 0.2, ...shared });
+    const peer = mk("peer", { "seo.a": 0.4, "seo.b": 0.4, "technical.a": 0.8, "technical.b": 0.8, ...shared });
     const c = compareSites([{ ...subject, role: "subject" }, { ...peer, role: "peer" }], { profile, minSharedRules: 4, minSharedRatio: 0.5 });
     const s = c.sites.find((x) => x.key === "subject")!;
     const p = c.sites.find((x) => x.key === "peer")!;
-    // seo weight 25, technical 15: subject = (25*90+15*20)/40 = 63.75 -> 64 ; peer = (25*40+15*80)/40 = 55
-    expect(s.overall).toBe(64);
-    expect(p.overall).toBe(55);
+    // seo 25, technical 15, design 15, conversion 15: subject = (25*90 + 15*20 + 15*50 + 15*50)/70 = 57.86 -> 58 ; peer = (25*40 + 15*80 + 15*50 + 15*50)/70 = 52.86 -> 53
+    expect(s.overall).toBe(58);
+    expect(p.overall).toBe(53);
     expect(s.rank).toBe(1);
     expect(c.strongestPeerKey).toBe("peer");
+    expect(c.overallPublishable).toBe(true);
+  });
+
+  it("does not publish a comparison category or overall built from too little of the weight", () => {
+    // Two shared checks in seo and two in technical are 40 of 100 weight: not enough for an overall figure.
+    const subject = mk("subject", { "seo.a": 0.9, "seo.b": 0.9, "technical.a": 0.2, "technical.b": 0.2 });
+    const peer = mk("peer", { "seo.a": 0.4, "seo.b": 0.4, "technical.a": 0.8, "technical.b": 0.8 });
+    const c = compareSites([{ ...subject, role: "subject" }, { ...peer, role: "peer" }], { profile, minSharedRules: 4, minSharedRatio: 0.5 });
+    expect(c.overallPublishable).toBe(false);
+    expect(c.sites.every((x) => x.overall === null && x.rank === null)).toBe(true);
+    expect(c.strongestPeerKey).toBeNull();
+    // The rows still say where the subject leads and trails: the per-check comparison needs no overall.
+    expect(c.rows).toHaveLength(4);
+  });
+
+  it("withholds a category when the shared checks cover less than half of its measurable weight", () => {
+    // Subject has 6 seo checks and 6 technical; the peer shares all seo checks but only 2 of 6 technical ones.
+    const rest = { ...ids(6, "design"), ...ids(6, "conversion"), ...ids(6, "aeo"), ...ids(6, "authority") };
+    const subject = mk("subject", { ...ids(6, "seo"), ...ids(6, "technical"), ...rest });
+    const peer = mk("peer", { ...ids(6, "seo"), "technical.r0": 1, "technical.r1": 1, ...rest });
+    const c = compareSites([{ ...subject, role: "subject" }, { ...peer, role: "peer" }], { profile, minSharedRules: 4, minSharedRatio: 0.5 });
+    const s = c.sites.find((x) => x.key === "subject")!;
+    expect(s.categories.technical).toBeNull();
+    expect(s.categories.seo).not.toBeNull();
+    expect(s.overall).not.toBeNull();
   });
 
   it("flags where the subject leads, trails or ties, so the report can show strengths honestly", () => {

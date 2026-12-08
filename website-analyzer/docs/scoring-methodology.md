@@ -2,7 +2,12 @@
 
 The **KIJA Digital Growth Score** describes how well a website helps a business be found, understood, trusted and chosen. This page is the plain account of how it is computed. The public version, with the full method text for every rule, is the `/methodology` page. Every rule, weight and profile is listed in [scoring-rules.md](scoring-rules.md), generated from the code.
 
-Current version: **`kgs-1.0.0`**. Any change to a weight, band, threshold or rule meaning raises the version. A report keeps the version it was built with.
+Current version: **`kgs-1.1.0`**. Any change to a weight, band, threshold or rule meaning raises the version. A report keeps the version it was built with.
+
+Version history:
+
+- `kgs-1.1.0`: corrections found by reviewing the first pilot report against its own data. The broken-link check ignores the CDN's own plumbing (`/cdn-cgi/`). The trust-pages check counts a link to a help centre outside the site. The variant-selection check looks at garments first and the checkout-trust check is unavailable when no checkout was reached. The lazy-hero check says it is a page-order estimate and caps its confidence. Server response time is reconciled with the crawler's own timings when a single lab run caught a slow first request. The hero-delivery check is compared only between sites that were read the same way. Comparison scores are published only when the shared checks cover enough of the weight (60% overall, 50% per category). Coverage wording now says it is the share of the score's weight backed by measured checks.
+- `kgs-1.0.0`: first version.
 
 ## Principles
 

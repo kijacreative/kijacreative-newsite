@@ -130,7 +130,8 @@ function labRule(metric: LabMetric, device: Device): RuleDef {
   const badText = metric.fmt(metric.good + 2 * (metric.poor - metric.good));
   return {
     id: `technical.lab.${device}.${metric.key}`,
-    version: 1,
+    // Server response time (ttfb) now reconciles a single slow lab run with the crawler's own timings.
+    version: metric.key === "ttfb" ? 2 : 1,
     category: "technical",
     group: "readiness",
     title: `${metric.name} on ${device} (lab test)`,
@@ -144,17 +145,30 @@ function labRule(metric: LabMetric, device: Device): RuleDef {
       const recs = ctx.bundle.labPerf(device);
       if (!recs.length) return buildUnavailable(`No ${device} lab test results are available for this site.`);
       const measured = recs.filter((r) => metric.read(r.payload.metrics) !== null);
-      const value = medianOfValues(measured.map((r) => metric.read(r.payload.metrics)));
-      if (value === null) return buildUnavailable(`The ${device} lab tests did not report ${metric.short}.`);
+      const labValue = medianOfValues(measured.map((r) => metric.read(r.payload.metrics)));
+      if (labValue === null) return buildUnavailable(`The ${device} lab tests did not report ${metric.short}.`);
+      // Server response time from one lab run can catch a single slow first request. When every lab result is a
+      // single run and the crawler's own requests to several pages answered in less than half that time, the
+      // crawler's median is the better reading, and the label says that both were seen.
+      let value = labValue;
+      let reconciled = "";
+      if (metric.key === "ttfb" && measured.every((r) => r.payload.runs < 3)) {
+        const crawl = ctx.bundle.pages().map((p) => p.payload.tech.ttfbMs).filter((n): n is number => typeof n === "number" && n > 0);
+        const crawlMedian = crawl.length >= 5 ? medianOfValues(crawl) : null;
+        if (crawlMedian !== null && labValue > 2 * crawlMedian) {
+          value = crawlMedian;
+          reconciled = ` The lab test measured ${metric.fmt(labValue)} in a single run, but the crawler's own requests to ${crawl.length} pages took a median of ${metric.fmt(crawlMedian)}, so that is used: one run can catch a slow first request.`;
+        }
+      }
       const band = vitalBand(value, metric.good, metric.poor);
       const over = measured.filter((r) => (metric.read(r.payload.metrics) ?? 0) > metric.good).map((r) => r.payload.url);
       return buildScored({
         score: vitalScore(value, metric.good, metric.poor),
         measured: roundTo(value),
-        label: `Simulated ${device} ${metric.short} is ${metric.fmt(value)}, which rates ${band} (good is ${goodText} or less, poor is over ${poorText})${measured.length > 1 ? `; median of ${measured.length} tested URLs` : ""}. ${LAB_NOTE}`,
+        label: `${reconciled ? "Server response time" : `Simulated ${device} ${metric.short}`} is ${metric.fmt(value)}, which rates ${band} (good is ${goodText} or less, poor is over ${poorText})${measured.length > 1 ? `; median of ${measured.length} tested URLs` : ""}.${reconciled || ` ${LAB_NOTE}`}`,
         evidence: measured,
         urls: over,
-        conditions: labConditions(measured),
+        conditions: reconciled ? `crawl|median of page requests|${device}` : labConditions(measured),
       });
     },
     recommend: () => metric.advice(device),
@@ -218,7 +232,7 @@ const FIELD_METRICS: FieldMetricDef[] = [
 ];
 
 const NO_FIELD_DATA =
-  "No field data available for this site. The Chrome UX Report only covers sites with enough real visitor traffic, so low traffic sites often have none; this is normal and is not a failure.";
+  "No field data was available for this run: the Chrome UX Report was not queried, or it holds no record for this site (it covers only sites with enough real Chrome visitors). Absence is not a failure and says nothing about the site's traffic.";
 
 function pickFieldRecord(evs: ReadonlyArray<FieldEv>, key: FieldMetricDef["key"]): FieldEv | undefined {
   const rank = (e: FieldEv) => (e.payload.scope === "origin" ? 0 : 3) + (e.payload.formFactor === "PHONE" ? 0 : e.payload.formFactor === "ALL" ? 1 : 2);
@@ -435,13 +449,17 @@ const fontLoading: RuleDef = {
     const preloaded = home ? home.payload.tech.preloadedFonts > 0 : null;
     const sizeScore = linear(bytes, 400_000, 100_000);
     const usesFonts = bytes > 0;
+    // The score reads one device. If the other device did transfer fonts, say so rather than asserting a site-wide fact.
+    const otherDevice: Device = lab.device === "mobile" ? "desktop" : "mobile";
+    const otherBytes = Math.max(0, ...ctx.bundle.labPerf(otherDevice).map((r) => r.payload.transfer.fontBytes ?? 0));
+    const otherFontNote = !usesFonts && otherBytes > 0 ? `; the ${otherDevice} test did transfer ${formatBytes(otherBytes)} of fonts` : "";
     const score = !usesFonts ? 1 : preloaded === null ? sizeScore : 0.8 * sizeScore + 0.2 * (preloaded ? 1 : 0);
     return buildScored({
       score,
       measured: Math.round(bytes),
       label: usesFonts
         ? `Fonts transfer ${formatBytes(bytes)} on ${lab.device}${medianNote(recs.length)}; ${preloaded === null ? "preloading could not be checked" : preloaded ? "the home page preloads a font" : "the home page does not preload any font"}.`
-        : `No web fonts are transferred on ${lab.device}; the site uses system fonts.`,
+        : `No font files were transferred in the ${lab.device} test${otherFontNote}.`,
       evidence: home ? [...recs, home] : recs,
       urls: usesFonts && preloaded === false && home ? [home.payload.url] : [],
       conditions: labConditions(recs),
@@ -697,7 +715,7 @@ const hsts: RuleDef = {
 
 const brokenLinks: RuleDef = {
   id: "technical.links.broken",
-  version: 1,
+  version: 2,
   category: "technical",
   group: "readiness",
   title: "Internal links are not broken",
@@ -712,16 +730,26 @@ const brokenLinks: RuleDef = {
     const evd = ctx.bundle.first(EK.LINK_CHECK);
     if (!evd) return buildUnavailable("Internal links were not checked for this site.");
     const lc = evd.payload;
-    if (lc.checked === 0) return buildUnavailable("No internal links were checked, so broken links could not be measured.");
-    const weight = lc.broken.reduce((s, b) => s + (b.status === null ? 0.5 : 1), 0);
-    const shareBroken = weight / lc.checked;
-    const fromPages = new Set(lc.broken.map((b) => b.from));
+    // The CDN's own plumbing (for example the email-protection stub under /cdn-cgi/) is not a page of the site.
+    const isPlumbing = (href: string) => {
+      try {
+        return /^\/cdn-cgi\//i.test(new URL(href).pathname);
+      } catch {
+        return false;
+      }
+    };
+    const broken = lc.broken.filter((b) => !isPlumbing(b.href));
+    const checked = lc.checked - (lc.broken.length - broken.length);
+    if (checked <= 0) return buildUnavailable("No internal links were checked, so broken links could not be measured.");
+    const weight = broken.reduce((s, b) => s + (b.status === null ? 0.5 : 1), 0);
+    const shareBroken = weight / checked;
+    const fromPages = new Set(broken.map((b) => b.from));
     return buildScored({
       score: linear(shareBroken, 0.1, 0),
-      measured: lc.broken.length,
-      label: lc.broken.length ? `${lc.broken.length} of ${plural(lc.checked, "internal link")} checked are broken, found on ${plural(fromPages.size, "page")}.` : `None of the ${plural(lc.checked, "internal link")} checked are broken.`,
+      measured: broken.length,
+      label: broken.length ? `${broken.length} of ${plural(checked, "internal link")} checked are broken, found on ${plural(fromPages.size, "page")}.` : `None of the ${plural(checked, "internal link")} checked are broken.`,
       evidence: [evd],
-      urls: lc.broken.map((b) => b.href),
+      urls: broken.map((b) => b.href),
     });
   },
   recommend: () => "Fix or remove the broken links listed (update the link to the new address, add a 301 redirect from the old URL, or delete the link), starting with those in the main navigation and footer.",
@@ -794,7 +822,7 @@ const viewport: RuleDef = {
 
 const lazyHero: RuleDef = {
   id: "technical.mobile.lazy-hero",
-  version: 1,
+  version: 2,
   category: "technical",
   group: "readiness",
   title: "Above-the-fold images are not lazy loaded",
@@ -802,7 +830,7 @@ const lazyHero: RuleDef = {
   impact: "moderate",
   signalFamily: "tech:lazy-hero",
   methodology:
-    "Counts images that appear in the first screen but carry loading=lazy, on crawled pages that have images. Lazy loading the main image delays Largest Contentful Paint. A page with none scores 1, one scores 0.4 and two or more score 0. The rule score is the average over pages with images.",
+    "Counts lazy loaded images among the first two content images in page order (logos, icons, data URIs and images in the header, navigation or footer are skipped), on crawled pages that have images. Page order is only a stand-in for what is in the first screen, so this is a rough check and its confidence is capped; the Lighthouse test names the real largest image where one was run. Lazy loading the main image delays Largest Contentful Paint. A page with none scores 1, one scores 0.4 and two or more score 0. The rule score is the average over pages with images.",
   source: "web.dev: Optimize Largest Contentful Paint (do not lazy load the LCP image); web.dev: Browser-level image lazy-loading",
   needs: [EK.PAGE],
   evaluate: (ctx) => {
@@ -813,9 +841,10 @@ const lazyHero: RuleDef = {
     return buildScored({
       score: agg.mean,
       measured: agg.failing.length,
-      label: agg.failing.length ? `${agg.failing.length} of ${plural(agg.items.length, "page")} with images lazy load at least one image in the first screen.` : `No image in the first screen is lazy loaded across ${plural(agg.items.length, "page")} with images.`,
+      label: agg.failing.length ? `${agg.failing.length} of ${plural(agg.items.length, "page")} with images lazy load at least one of the first content images.` : `None of the first content images is lazy loaded across ${plural(agg.items.length, "page")} with images.`,
       evidence: agg.items.map((i) => i.ev),
       urls: agg.urls,
+      confidenceCap: 0.6,
     });
   },
   recommend: () => "Remove loading=lazy from the hero and other first-screen images on the listed pages, and add fetchpriority=high to the main one; keep lazy loading for images further down.",
@@ -841,14 +870,27 @@ const automatedA11y: RuleDef = {
     if (!recs.length) return buildUnavailable("No automated accessibility results are available for this site.");
     const points = (r: (typeof recs)[number]) => r.payload.violations.reduce((s, v) => s + (v.impact ? A11Y_POINTS[v.impact] : 0.25), 0);
     const scores = recs.map((r) => linear(points(r), 20, 0));
-    const count = (impact: "critical" | "serious" | "moderate" | "minor") => recs.reduce((s, r) => s + r.payload.violations.filter((v) => v.impact === impact).length, 0);
+    // The same page is usually scanned at two viewports and finds the same rules twice. The label counts each
+    // rule once per page, at the worst impact seen, and says how many pages were scanned, not how many scans.
+    const worst = new Map<string, "critical" | "serious" | "moderate" | "minor">();
+    const RANK = { minor: 0, moderate: 1, serious: 2, critical: 3 } as const;
+    for (const r of recs) {
+      for (const v of r.payload.violations) {
+        const impact = v.impact ?? "minor";
+        const key = `${r.payload.url}|${v.id}`;
+        const seen = worst.get(key);
+        if (!seen || RANK[impact] > RANK[seen]) worst.set(key, impact);
+      }
+    }
+    const count = (impact: "critical" | "serious" | "moderate" | "minor") => [...worst.values()].filter((i) => i === impact).length;
     const severe = recs.filter((r) => r.payload.violations.some((v) => v.impact === "critical" || v.impact === "serious"));
     const devices = uniqueSorted(recs.map((r) => r.payload.device)).join("+");
     const versions = uniqueSorted(recs.map((r) => r.payload.engineVersion)).join("+");
+    const pageCount = uniqueSorted(recs.map((r) => r.payload.url)).length;
     return buildScored({
       score: scores.reduce((s, v) => s + v, 0) / scores.length,
       measured: count("critical") + count("serious"),
-      label: `axe-core found ${count("critical")} critical, ${count("serious")} serious, ${count("moderate")} moderate and ${count("minor")} minor rule violations across ${plural(recs.length, "tested page")}. ${A11Y_NOTE}`,
+      label: `axe-core found ${count("critical")} critical, ${count("serious")} serious, ${count("moderate")} moderate and ${count("minor")} minor rule violations on ${plural(pageCount, "tested page")}${recs.length > pageCount ? `, scanned at ${uniqueSorted(recs.map((r) => r.payload.device)).join(" and ")} sizes` : ""}. ${A11Y_NOTE}`,
       evidence: recs,
       urls: severe.map((r) => r.payload.url),
       conditions: `axe-core ${versions}|${devices}`,

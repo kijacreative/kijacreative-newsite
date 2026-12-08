@@ -765,7 +765,7 @@ describe("field data", () => {
     for (const id of FIELD_IDS) {
       const o = runRule(rule(id), withoutKinds(perfectRecords(), EK.FIELD_PERF));
       expect(o.status, id).toBe("unavailable");
-      expect(unavailableReason(o), id).toMatch(/No field data available for this site/);
+      expect(unavailableReason(o), id).toMatch(/No field data was available for this run/);
       expect(unavailableReason(o), id).toMatch(/not a failure/);
     }
   });

@@ -31,6 +31,7 @@ describe("buildBusinessProfile", () => {
       makePage({ url: "https://s.test/products/a", pageType: "product", title: "Rodeo Tee", commerce: { ...makePage().commerce, visiblePrices: ["$28.00"] } }),
       makePage({ url: "https://s.test/products/b", pageType: "product", title: "Bronc Tee", commerce: { ...makePage().commerce, visiblePrices: ["$34.00"] } }),
       makePage({ url: "https://s.test/products/c", pageType: "product", title: "Lasso Tee", commerce: { ...makePage().commerce, visiblePrices: ["$40.00"] } }),
+      makePage({ url: "https://s.test/products/d", pageType: "product", title: "Spur Tee", commerce: { ...makePage().commerce, visiblePrices: ["$34.00"] } }),
     ];
     const p = buildBusinessProfile({ url: "https://steelandsaddle.com", name: "Steel and Saddle", pages, classification: cls, sitemap: { totalUrls: 120, urlsByType: { product: 60 } } });
     expect(p.domain).toBe("steelandsaddle.com");
@@ -185,7 +186,7 @@ describe("peer selection", () => {
   it("does not pad a thin market with businesses that are not like for like", () => {
     const r = selectPeers(subject, [direct("a.com", 0.8), candidate("etsy.com"), candidate("acmeplumbing.com", { industry: "home_services", businessModel: "local_service", terms: terms("plumbing"), audience: [] }, {}, { intent: 0 })]);
     expect(r.selected).toHaveLength(1);
-    expect(r.notes.join(" ")).toMatch(/Only 1 comparable independent business was found/);
+    expect(r.notes.join(" ")).toMatch(/Only 1 of the 3 businesses reviewed met the bar for a direct peer/);
     expect(r.rejected.map((x) => x.domain)).toEqual(expect.arrayContaining(["etsy.com", "acmeplumbing.com"]));
   });
 

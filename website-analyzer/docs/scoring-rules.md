@@ -2,7 +2,7 @@
 
 # Scoring rules
 
-Methodology `kgs-1.0.0`. 109 rules in 7 categories. The same list is published, with the full method text for each rule, on the public `/methodology` page.
+Methodology `kgs-1.1.0`. 109 rules in 7 categories. The same list is published, with the full method text for each rule, on the public `/methodology` page.
 
 `Weight` is the rule's share inside its category. `Needs` is the evidence the rule reads; when it is missing the rule is reported as unavailable, never as zero.
 

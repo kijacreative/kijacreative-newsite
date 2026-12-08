@@ -94,7 +94,8 @@ describe("registry shape", () => {
       expect(r.needs.length, r.id).toBeGreaterThan(0);
       expect(r.weight, r.id).toBeGreaterThan(0);
       expect(["minor", "moderate", "major"]).toContain(r.impact);
-      expect(r.version).toBe(1);
+      // Version 2 marks a rule whose behaviour was corrected after the first pilot review (see the methodology history).
+      expect([1, 2]).toContain(r.version);
       const text = r.recommend({ status: "scored", score: 0.4, measured: 0.4, measuredLabel: "x", evidenceIds: [], affectedUrls: [], confidence: 1 });
       expect(typeof text, r.id).toBe("string");
       expect(text.trim().length, r.id).toBeGreaterThan(20);
@@ -365,7 +366,7 @@ const cases: Case[] = [
   {
     id: "conversion.checkout.trust",
     strong: () => ctxOf([pageEv({ url: U("/cart"), pageType: "cart", commerce: commerce({ paymentBadges: ["visa", "mastercard", "paypal"], guestCheckoutHint: true }) }), strongProduct(1)]),
-    weak: () => ctxOf([weakProduct(1)]),
+    weak: () => ctxOf([pageEv({ url: U("/cart"), pageType: "cart", commerce: commerce({ paymentBadges: [] }) }), weakProduct(1)]),
     missing: () => ctxOf([strongHome()]),
     na: () => ctxOf([], restaurantSite),
   },
@@ -1124,6 +1125,16 @@ describe("conversion", () => {
       expect(unknown.measuredLabel).toMatch(/guest checkout unknown/);
       const no = scoredOf(rule, ctxOf([pageEv({ url: U("/cart"), pageType: "cart", commerce: commerce({ paymentBadges: ["visa"], guestCheckoutHint: false }) })]));
       expect(no.score).toBeCloseTo(0.36, 10);
+    });
+
+    it("does not score a missing badge on product pages as a failure when the checkout was never examined", () => {
+      const o = outcomeOf(rule, ctxOf([weakProduct(1), weakProduct(2)]));
+      expect(o.status).toBe("unavailable");
+      expect(o.status === "unavailable" ? o.reason : "").toMatch(/checkout were not examined/);
+      // A badge that was seen still counts, with the checkout unknown.
+      const seen = scoredOf(rule, ctxOf([pageEv({ url: U("/products/a"), pageType: "product", commerce: commerce({ paymentBadges: ["visa", "paypal"] }) })]));
+      expect(seen.score).toBe(1);
+      expect(rule.recommend(seen)).not.toMatch(/guest checkout/);
     });
   });
 

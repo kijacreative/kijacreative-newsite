@@ -95,7 +95,7 @@ export function assembleCompetitive(input: AssembleInput): CompetitiveResult {
         relevance: { total: 0, components: [], coverage: 0, lowConfidence: true, intentMeasured: false },
         classification: { class: "excluded", reason: analysis.crawl.failure?.message ?? "The site could not be read, so it cannot be compared.", needsJustification: false },
         growthScore: null,
-        origin: c.origin ?? "analyst",
+        origin: c.origin ?? "operator",
         sources: c.sources,
       });
       continue;
@@ -110,7 +110,7 @@ export function assembleCompetitive(input: AssembleInput): CompetitiveResult {
       relevance,
       classification,
       growthScore: analysis.score.overall,
-      origin: c.origin ?? "analyst",
+      origin: c.origin ?? "operator",
       sources: c.sources,
       ...(c.justification ? { justification: c.justification } : {}),
     });

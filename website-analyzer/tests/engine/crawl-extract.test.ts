@@ -97,7 +97,8 @@ describe("extractPage golden: Shopify product page", () => {
   });
 
   it("reads forms, social and tech", () => {
-    expect(p.forms).toMatchObject({ count: 3, emailCapture: true, search: true, fieldCounts: [1, 8, 1] });
+    // The product form (size, colour, quantity, add to cart) is not counted among the forms a visitor fills in to reach the business.
+    expect(p.forms).toMatchObject({ count: 3, emailCapture: true, search: true, fieldCounts: [1, 1], productFormCount: 1 });
     expect(Object.keys(p.social).sort()).toEqual(["facebook", "instagram", "tiktok"]);
     expect(p.tech).toMatchObject({
       platform: "shopify",
@@ -683,5 +684,39 @@ describe("detectPlatform", () => {
 
   it("matches header names case-insensitively", () => {
     expect(detectPlatform("<html></html>", { "X-WIX-Request-Id": "abc" }).platform).toBe("wix");
+  });
+});
+
+
+/**
+ * A store that hosts its customers' shops names its option inputs with ids, not words. The page below is a
+ * constructed approximation of that kind of markup (it is not a copy of any real store's page).
+ */
+describe("extractPage: product options and forms on a hosted storefront", () => {
+  const html = (body: string) => `<!doctype html><html lang="en"><head><title>Ranch Hoodie</title></head><body><main><h1>Ranch Hoodie</h1><p>$45.00</p>${body}</main></body></html>`;
+  const radios = (name: string, n: number) => Array.from({ length: n }, (_, i) => `<label><input type="radio" name="${name}" value="${i}"> choice ${i}</label>`).join("");
+  const URL_ = "https://store.test/products/100389730-ranch-hoodie";
+
+  it("counts option groups inside the add-to-cart form even when their names are opaque ids", () => {
+    const p = extractPage(html(`<form action="/cart/add" method="post"><fieldset>${radios("o_1182", 3)}</fieldset><fieldset>${radios("o_1183", 8)}</fieldset><select name="o_77"><option>One</option><option>Two</option></select><select name="quantity"><option>1</option><option>2</option></select><button type="submit">Add To Cart</button></form>`), ctx(URL_));
+    expect(p.commerce.variantSelectors).toBe(3);
+  });
+
+  it("does not count a quantity or country list, or a form that is not about buying", () => {
+    const p = extractPage(html(`<form action="/cart/add"><select name="quantity"><option>1</option><option>2</option></select><button>Add To Cart</button></form><form action="/poll"><fieldset>${radios("q_1", 3)}</fieldset><button>Vote</button></form>`), ctx(URL_));
+    expect(p.commerce.variantSelectors).toBe(0);
+  });
+
+  it("does not take a product form for a contact form, and keeps its inputs out of the form field counts", () => {
+    const p = extractPage(html(`<form action="/cart/add"><fieldset>${radios("o_1", 4)}</fieldset><textarea name="note"></textarea><input name="a"><input name="b"><button>Add To Cart</button></form>`), ctx(URL_));
+    expect(p.contact.contactFormPresent).toBe(false);
+    expect(p.forms.fieldCounts).toEqual([]);
+    expect(p.forms.productFormCount).toBe(1);
+  });
+
+  it("still finds a real contact form on the same page", () => {
+    const p = extractPage(html(`<form action="/cart/add"><fieldset>${radios("o_1", 4)}</fieldset><button>Add To Cart</button></form><form action="/contact"><input name="name"><input type="email" name="email"><textarea name="message"></textarea><button>Send</button></form>`), ctx(URL_));
+    expect(p.contact.contactFormPresent).toBe(true);
+    expect(p.forms.fieldCounts).toEqual([3]);
   });
 });

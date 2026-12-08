@@ -16,15 +16,43 @@ export const isAggregator = (domain: string) => AGGREGATORS.has(domain.toLowerCa
 export const isLargeBrand = (domain: string) => LARGE_BRANDS.has(domain.toLowerCase());
 
 export const SCALE_RATIO_LIMIT = 8;
-/** Candidate site size relative to the subject, from sitemap URL counts. Null when either is unknown. */
-export function sizeRatio(subject: BusinessProfile, cand: BusinessProfile): number | null {
-  return subject.sitemapUrls && cand.sitemapUrls ? cand.sitemapUrls / subject.sitemapUrls : null;
+export type SizeComparison = { ratio: number; basis: "all_urls" | "non_product_urls" };
+/**
+ * Candidate site size relative to the subject, from sitemap URL counts. Null when either is unknown.
+ * Some hosted platforms keep every product page out of the sitemap. When either sitemap does that, the totals
+ * are not comparable (one lists a catalogue, the other does not), so both are counted without product pages.
+ */
+export function sizeRatio(subject: BusinessProfile, cand: BusinessProfile): SizeComparison | null {
+  if (!subject.sitemapUrls || !cand.sitemapUrls) return null;
+  if (subject.productsOutsideSitemap || cand.productsOutsideSitemap) {
+    const s = subject.sitemapUrls - (subject.productCount ?? 0);
+    const c = cand.sitemapUrls - (cand.productCount ?? 0);
+    return s > 0 && c > 0 ? { ratio: c / s, basis: "non_product_urls" } : null;
+  }
+  return { ratio: cand.sitemapUrls / subject.sitemapUrls, basis: "all_urls" };
 }
 export function scaleMismatch(subject: BusinessProfile, cand: BusinessProfile): { mismatch: boolean; why?: string } {
   if (isLargeBrand(cand.domain)) return { mismatch: true, why: "a large national retailer or brand" };
-  const r = sizeRatio(subject, cand);
-  if (r !== null && (r >= SCALE_RATIO_LIMIT || r <= 1 / SCALE_RATIO_LIMIT)) return { mismatch: true, why: `its site is about ${r >= 1 ? Math.round(r) : Math.round(1 / r)} times ${r >= 1 ? "larger" : "smaller"}` };
+  const size = sizeRatio(subject, cand);
+  // Strictly beyond the limit: a ratio sitting exactly on it is borderline, and borderline is not a reason to exclude.
+  if (size && (size.ratio > SCALE_RATIO_LIMIT || size.ratio < 1 / SCALE_RATIO_LIMIT)) {
+    const bigger = size.ratio >= 1;
+    const n = Math.round(bigger ? size.ratio : 1 / size.ratio);
+    return { mismatch: true, why: `its sitemap lists about ${n} times as ${bigger ? "many" : "few"} pages${size.basis === "non_product_urls" ? " (product pages left out of both counts)" : ""}` };
+  }
   return { mismatch: false };
+}
+
+const KIDS_WORDS = ["kids", "youth", "baby"];
+const ADULT_WORDS = ["men", "mens", "women", "womens", "family", "families"];
+/** A store whose own words place it with children (baby, kids, youth) and with no adult range beside them. */
+const sellsToChildrenOnly = (p: BusinessProfile) => p.audience.some((w) => KIDS_WORDS.includes(w)) && !p.audience.some((w) => ADULT_WORDS.includes(w));
+/** One store is for children's wear and the other is not: the buyer and the product differ, whatever else matches. */
+export function customerMismatch(subject: BusinessProfile, cand: BusinessProfile): { mismatch: boolean; why?: string } {
+  const a = sellsToChildrenOnly(subject);
+  const b = sellsToChildrenOnly(cand);
+  if (a === b) return { mismatch: false };
+  return { mismatch: true, why: b ? "it sells baby and children's wear, so its customer is a parent buying for a child" : "it sells to adults, and the business being compared sells baby and children's wear" };
 }
 
 export type PeerClassification = { class: PeerClass | "excluded"; reason: string; needsJustification: boolean };
@@ -43,6 +71,8 @@ export function classifyPeer(args: { subject: BusinessProfile; cand: BusinessPro
 
   if (args.requested === "aspirational") return { class: "aspirational", reason: "Marked as an aspirational reference by an analyst or operator", needsJustification: true };
 
+  const customer = customerMismatch(subject, cand);
+  if (customer.mismatch) return { class: "excluded", reason: `Not a like-for-like peer: ${customer.why}`, needsJustification: false };
   if (scale.mismatch) {
     if (searchOverlap) return { class: "search", reason: `Appears in the same searches but is not a like-for-like peer: ${scale.why}`, needsJustification: false };
     return { class: "excluded", reason: `Not a like-for-like peer: ${scale.why}`, needsJustification: false };
@@ -73,10 +103,15 @@ export type RejectedCandidate = { domain: string; name: string; reason: string }
 
 export type SelectionResult = { selected: SelectedPeer[]; rejected: RejectedCandidate[]; strongestKey: string | null; notes: string[] };
 
+/** "Search competitor" claims an observation of shared searches, so it is used only when search results were sampled. */
+export function peerClassLabel(cls: PeerClass, intentMeasured: boolean): string {
+  return cls === "direct" ? "Direct peer" : cls === "search" ? (intentMeasured ? "Search competitor" : "Partly similar business") : "Aspirational reference";
+}
+
 export function explainSelection(subject: BusinessProfile, c: ScoredCandidate, cls: PeerClass): string {
   const shared = topTerms({ ...subject, terms: Object.fromEntries(Object.entries(subject.terms).filter(([k]) => c.profile.terms[k])) }, 4);
   const parts: string[] = [];
-  const label = cls === "direct" ? "Direct peer" : cls === "search" ? "Search competitor" : "Aspirational reference";
+  const label = peerClassLabel(cls, c.relevance.intentMeasured);
   parts.push(`${label}: ${c.classification.reason}.`);
   // "long" next to "long sleeve" reads as noise: keep a term only when no longer shared term contains it.
   const distinct = shared.filter((t) => !shared.some((o) => o !== t && o.length > t.length && o.split(" ").includes(t)));
@@ -179,11 +214,15 @@ export function selectPeers(subject: BusinessProfile, candidates: ScoredCandidat
     });
   }
 
+  const reviewed = seen.size - (seen.has(subject.domain) ? 1 : 0);
   const directCount = picked.filter(([, k]) => k === "direct").length;
+  const referenceNames = picked.filter(([, k]) => k === "aspirational").map(([c]) => c.profile.name);
   if (directCount === 0 && picked.length > 0) {
-    notes.push("No independent business of a similar size and kind could be verified as a direct peer. The comparison uses the closest businesses found, and the larger ones are marked as aspirational references, so a gap to them shows what a more established brand does, not a like-for-like shortfall.");
+    notes.push(
+      `None of the ${reviewed} business${reviewed === 1 ? "" : "es"} reviewed met the bar for a direct peer: similar products, customer and size, with a relevance of ${DIRECT_MIN_RELEVANCE.toFixed(2)} or more. The comparison uses the closest of them, each labelled by how it differs.${referenceNames.length ? ` ${referenceNames.join(" and ")} ${referenceNames.length === 1 ? "is" : "are"} marked as aspirational: a gap to ${referenceNames.length === 1 ? "it" : "them"} shows what a more established brand does, not a like-for-like shortfall.` : ""}`,
+    );
   } else if (directCount < min) {
-    notes.push(`Only ${directCount} comparable independent business${directCount === 1 ? " was" : "es were"} found. The comparison set is smaller rather than padded with businesses that are not like for like.`);
+    notes.push(`Only ${directCount} of the ${reviewed} businesses reviewed met the bar for a direct peer. The rest of the comparison set is labelled by how each differs, not called comparable.`);
   }
 
   const strongest = picked
