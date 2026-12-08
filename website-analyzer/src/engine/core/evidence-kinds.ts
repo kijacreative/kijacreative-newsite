@@ -215,6 +215,11 @@ export type PageSignals = {
   h1s: string[];
   h2s: string[];
   h3Count: number;
+  /**
+   * Labels of accordion triggers (button[aria-expanded], summary, dt) that read as questions, which is how most
+   * stores lay out an FAQ without using headings. Absent in analyses saved before this was read.
+   */
+  accordionQuestions?: string[];
   headingOrderSkips: number;
   wordCount: number;
   /** Sanitized visible text sample, capped at 1200 chars. Untrusted: render as text only. */

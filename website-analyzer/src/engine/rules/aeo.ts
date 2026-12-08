@@ -129,14 +129,14 @@ const answerDirectness: RuleDef = {
 
 const faqQuality: RuleDef = {
   id: "aeo.faq.quality",
-  version: 1,
+  version: 2,
   category: "aeo",
   group: "readiness",
   title: "FAQ content is real, specific and matches its markup",
   weight: 2,
   impact: "moderate",
   signalFamily: "aeo:faq",
-  methodology: `Reads visible FAQ content: question-style headings, and body text on pages typed as FAQ pages (about 40 words per answer). Weights: presence 35% (6 or more visible questions scores 1), specificity 25% (questions of at least 4 words that are not boilerplate such as "Why choose us?"), no stuffing 25% (a page is stuffed when it has more than 30 questions, or 10 or more questions with fewer than 30 words each, or mostly generic questions). FAQPage markup earns the remaining 15% only on pages where the visible content matches it (at least half of the marked-up questions are visible); markup with no matching visible content earns no credit. Google asks that marked-up content be visible to readers. Markup validity itself is scored under Search visibility. ${AEO_METHODOLOGY_NOTE}`,
+  methodology: `Reads visible FAQ content: question-style headings and question labels on accordion buttons, and body text on pages typed as FAQ pages (about 40 words per answer). Weights: presence 35% (6 or more visible questions scores 1), specificity 25% (questions of at least 4 words that are not boilerplate such as "Why choose us?"), no stuffing 25% (a page is stuffed when it has more than 30 questions, or 10 or more questions with fewer than 30 words each, or mostly generic questions). FAQPage markup earns the remaining 15% only on pages where the visible content matches it (at least half of the marked-up questions are visible); markup with no matching visible content earns no credit. Google asks that marked-up content be visible to readers. Markup validity itself is scored under Search visibility. ${AEO_METHODOLOGY_NOTE}`,
   source: "Google Search Central, General structured data guidelines (visible content); Kija heuristic for thresholds",
   needs: [EK.PAGE],
   evaluate: (ctx) => {

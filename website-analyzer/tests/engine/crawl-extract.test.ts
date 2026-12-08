@@ -720,3 +720,26 @@ describe("extractPage: product options and forms on a hosted storefront", () => 
     expect(p.forms.fieldCounts).toEqual([3]);
   });
 });
+
+describe("extractPage: an FAQ laid out as an accordion", () => {
+  const URL_ = "https://store.test/products/100389730-ranch-mug";
+  const trigger = (label: string) => `<div class="acc"><button aria-expanded="false" class="acc__button"><div class="acc__text">${label}</div></button><div class="acc__content" hidden><p>An answer.</p></div></div>`;
+  const page = (body: string) => `<!doctype html><html lang="en"><head><title>Ranch Mug</title></head><body><main><h1>Ranch Mug</h1><h2>Mug FAQ</h2>${body}</main></body></html>`;
+
+  it("reads the questions on accordion buttons, and ignores labels that are not questions", () => {
+    const p = extractPage(page(`${trigger("Description")}${trigger("What material is this item made of?")}${trigger("What USA ship methods are available?")}${trigger("What is the Return/Exchange policy?")}`), ctx(URL_));
+    expect(p.accordionQuestions).toEqual(["What material is this item made of?", "What USA ship methods are available?", "What is the Return/Exchange policy?"]);
+    // The questions are not headings, so the heading list does not change.
+    expect(p.h2s).toEqual(["Mug FAQ"]);
+  });
+
+  it("reads details and summary the same way, and counts a repeated question once", () => {
+    const p = extractPage(page(`<details><summary>How long does shipping take?</summary><p>Five days.</p></details><details><summary>How long does shipping take?</summary><p>Five days.</p></details>`), ctx(URL_));
+    expect(p.accordionQuestions).toEqual(["How long does shipping take?"]);
+  });
+
+  it("does not take an ordinary button ending in a question mark for a question", () => {
+    const p = extractPage(page(`<button type="submit">Ready?</button>`), ctx(URL_));
+    expect(p.accordionQuestions).toEqual([]);
+  });
+});

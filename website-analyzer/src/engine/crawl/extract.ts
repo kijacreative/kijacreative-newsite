@@ -591,6 +591,7 @@ function responseOnlySignals(src: string, ctx: ExtractContext): PageSignals {
     h1s: [],
     h2s: [],
     h3Count: 0,
+    accordionQuestions: [],
     headingOrderSkips: 0,
     wordCount: 0,
     textSample: "",
@@ -710,6 +711,17 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
   const h1s = headingEls.filter((el) => el.name === "h1").map(headingText).filter(Boolean).slice(0, 10);
   const h2s = headingEls.filter((el) => el.name === "h2").map(headingText).filter(Boolean).slice(0, 30);
   const h3Count = headingEls.filter((el) => el.name === "h3").length;
+  // An FAQ is usually an accordion: each question is the label on a button that opens its answer. Only labels that
+  // read as questions are kept, so "Description" and "Shipping" triggers are not mistaken for questions.
+  const accordionQuestions = [
+    ...new Set(
+      $('button[aria-expanded], [role="button"][aria-expanded], summary, dt')
+        .toArray()
+        .filter((el) => !hiddenDeep(el))
+        .map((el) => sanitizeText($(el).text(), 200))
+        .filter((t) => t.endsWith("?") && t.split(/\s+/).length >= 3),
+    ),
+  ].slice(0, 30);
   let headingOrderSkips = 0;
   let prevLevel = 0;
   for (const el of headingEls) {
@@ -1242,6 +1254,7 @@ function extractFromHtml(src: string, ctx: ExtractContext): PageSignals {
     h1s,
     h2s,
     h3Count,
+    accordionQuestions,
     headingOrderSkips,
     wordCount,
     textSample,

@@ -540,6 +540,19 @@ describe("AEO", () => {
       expect(stuffed.measuredLabel).toMatch(/stuffed/);
     });
 
+    it("counts question labels on accordion buttons as visible FAQ content", () => {
+      const qs = ["What material is this item made of?", "What USA ship methods are available?", "What is the Return/Exchange policy?"];
+      const o = scoredOf(faq, ctxOf([visible({ h2s: ["Mug FAQ"], accordionQuestions: qs })]));
+      expect(o.measuredLabel).toMatch(/3 visible questions/);
+      expect(o.score).toBeGreaterThan(0);
+    });
+
+    it("says where FAQ content is when it sits only on pages marked noindex", () => {
+      const qs = ["What material is this item made of?", "What USA ship methods are available?", "What is the Return/Exchange policy?"];
+      const o = scoredOf(faq, ctxOf([pageEv({ url: U("/"), pageType: "home", wordCount: 300 }), visible({ url: U("/products/a"), pageType: "product", noindex: true, h2s: ["Mug FAQ"], accordionQuestions: qs })]));
+      expect(o.measuredLabel).toMatch(/No FAQ content on the 1 indexable page read; 1 other page has FAQ content but is marked noindex/);
+    });
+
     it("rewards specific questions over boilerplate ones", () => {
       const specific = scoredOf(faq, ctxOf([visible({ h2s: specificHeadings.slice(0, 6), wordCount: 700 })]));
       const generic = scoredOf(faq, ctxOf([visible({ h2s: ["Why choose us?", "Who are we?", "What do we do?", "How can we help?", "Why work with us?", "What makes us different?"], wordCount: 700 })]));

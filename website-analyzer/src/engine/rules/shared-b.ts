@@ -179,7 +179,9 @@ const WORDS_PER_ANSWER = 40;
 export function faqPageStats(pages: ReadonlyArray<PageEv>): FaqPageStat[] {
   return pages.map((page) => {
     const p = page.payload;
-    const questionHeadings = p.h2s.filter(isQuestionHeading);
+    // Questions are read from H2 headings and from accordion triggers, the two ways a visible FAQ is usually laid out.
+    // A question that is both a heading and an accordion label is one question.
+    const questionHeadings = [...p.h2s, ...(p.accordionQuestions ?? []).filter((q) => !p.h2s.includes(q))].filter(isQuestionHeading);
     const schemaItems = p.structuredData.items.filter((i) => i.type.some((t) => t.toLowerCase() === "faqpage"));
     const schemaQuestions = schemaItems.length ? sum(schemaItems.map((i) => i.faq ?? 0)) : null;
     const capacity = Math.floor(p.wordCount / WORDS_PER_ANSWER);
