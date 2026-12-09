@@ -1,0 +1,50 @@
+{
+  "id": "resp_0123456789abcdef",
+  "object": "response",
+  "created_at": 1796644800,
+  "status": "completed",
+  "error": null,
+  "incomplete_details": null,
+  "model": "gpt-5.4-mini-2026-03-17",
+  "output": [
+    {
+      "id": "ws_0123",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": { "type": "search", "query": "best running shoe stores in Austin" }
+    },
+    {
+      "id": "ws_0124",
+      "type": "web_search_call",
+      "status": "completed",
+      "action": { "type": "search", "query": "Acme Running Austin reviews" }
+    },
+    {
+      "id": "msg_0123",
+      "type": "message",
+      "status": "completed",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "output_text",
+          "text": "Here are good options in Austin:\n\n1. Acme Running: a local specialist with gait analysis.\n2. Big Box Sports: wide selection.\n\nI recommend Acme Running for fitting.",
+          "annotations": [
+            { "type": "url_citation", "start_index": 33, "end_index": 45, "url": "https://www.acmerunning.com/fit/?utm_source=openai", "title": "Acme Running fitting" },
+            { "type": "url_citation", "start_index": 90, "end_index": 100, "url": "https://www.bigboxsports.example/austin?utm_source=openai", "title": "Big Box Sports Austin" },
+            { "type": "url_citation", "start_index": 120, "end_index": 130, "url": "https://www.acmerunning.com/fit/?utm_source=openai", "title": "Acme Running fitting (duplicate)" },
+            { "type": "url_citation", "start_index": 140, "end_index": 150, "url": "ftp://files.example.com/not-web", "title": "Not a web URL" },
+            { "type": "file_citation", "file_id": "file_1", "filename": "ignored.txt", "index": 0 }
+          ],
+          "logprobs": []
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "input_tokens": 5200,
+    "input_tokens_details": { "cached_tokens": 0 },
+    "output_tokens": 640,
+    "output_tokens_details": { "reasoning_tokens": 120 },
+    "total_tokens": 5840
+  }
+}

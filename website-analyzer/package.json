@@ -1,0 +1,53 @@
+{
+  "name": "kija-signal-test",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Kija Signal Test: the website and digital-presence analyzer. A self-contained Next.js app that lives beside the static kijacreative.com build and shares nothing with it at build time.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:engine:generate": "drizzle-kit generate --config drizzle.engine.config.ts && node scripts/embed-engine-migrations.mjs",
+    "db:engine:embed": "node scripts/embed-engine-migrations.mjs",
+    "e2e": "tsx tests/e2e/run.ts",
+    "studio": "tsx --conditions=react-server scripts/studio.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.5.12",
+    "axe-core": "^4.14.1",
+    "cheerio": "^1.2.0",
+    "chrome-launcher": "^1.2.3",
+    "domhandler": "^5.0.3",
+    "drizzle-orm": "^0.45.4",
+    "lighthouse": "^13.7.0",
+    "nanoid": "^6.0.2",
+    "next": "16.5.1",
+    "pg": "^8.23.1",
+    "playwright-core": "^1.65.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "tldts": "^7.6.6",
+    "undici": "^8.14.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.0.5"
+  }
+}

@@ -1,0 +1,39 @@
+/*
+ * Chart tokens for Kija Signal Test reports. Kept apart from kija-tokens.css, which mirrors
+ * kijacreative.com and is not forked here.
+ *
+ * Form: emphasis. The business being analysed is the one accent; peers are quiet. Mint stays
+ * reserved for actions, as on the Kija site. Contrast on the paper surface (--viz-surface):
+ * subject 5.4:1, strongest peer 16.4:1, other peers 4.7:1 (all above the 3:1 mark floor).
+ *
+ * Magenta and the peer gray collapse for deuteranopes (OKLab dE 1.6), so identity is never carried
+ * by hue alone: subject = filled circle, strongest peer = filled diamond, other peers = hollow ring,
+ * with the subject and strongest peer labelled directly and a legend on every chart.
+ */
+:root {
+  --viz-surface: #FCFBF7;
+  --viz-subject: #C21E7A;
+  --viz-peer-strong: #2C1230;
+  --viz-peer: #7A6C80;
+  --viz-grid: #E2DDD0;
+  --viz-axis: #B8AFBA;
+  --viz-text: #1E0A1E;
+  --viz-text-2: #5A4A5C;
+
+  /* Sequential ramp, one hue (plum), light to dark. More is darker. */
+  --viz-seq-0: #F1E9F1;
+  --viz-seq-1: #E1CFE3;
+  --viz-seq-2: #CDB0D1;
+  --viz-seq-3: #B58BBB;
+  --viz-seq-4: #9A649F;
+  --viz-seq-5: #7A4281;
+  --viz-seq-6: #5B2A62;
+  --viz-seq-7: #3F1B45;
+  --viz-seq-8: #2C1230;
+
+  /* Status: reserved meaning, always paired with an icon and a word. The -text steps are for words. */
+  --viz-good: #0AAC23;       --viz-good-text: #006C10;
+  --viz-warning: #FBB315;    --viz-warning-text: #8A5A00;
+  --viz-serious: #F18A59;    --viz-serious-text: #A8431A;
+  --viz-critical: #DC3C3D;   --viz-critical-text: #B3202A;
+}

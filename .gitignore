@@ -3,3 +3,15 @@ node_modules/
 lh.json
 dist/
 site-preview.html
+
+# Private report outputs of the website analyzer: never commit these. website-analyzer/.gitignore carries the same list, so a
+# command run from the repository root is covered as well as one run from website-analyzer/.
+docs/pilot/
+pilot-out/
+*.analyses.json*
+*.analysis.json*
+*.report*.json*
+report.json
+report.internal.json
+report.html
+report.pdf

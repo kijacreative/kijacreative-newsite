@@ -1,0 +1,33 @@
+{
+  "id": "pplx-0123456789",
+  "model": "sonar",
+  "created": 1796644800,
+  "object": "chat.completion",
+  "usage": {
+    "prompt_tokens": 14,
+    "completion_tokens": 420,
+    "total_tokens": 434,
+    "search_context_size": "low",
+    "cost": { "input_tokens_cost": 0.000014, "output_tokens_cost": 0.00042, "request_cost": 0.005, "total_cost": 0.005434 }
+  },
+  "citations": [
+    "https://www.acmerunning.com/fit/",
+    "https://www.runnersworld.com/gear/best-running-shoes/",
+    "https://www.acmerunning.com/fit/"
+  ],
+  "search_results": [
+    { "title": "Acme Running fitting", "url": "https://www.acmerunning.com/fit/", "date": "2026-10-01" },
+    { "title": "Best Running Shoes", "url": "https://www.runnersworld.com/gear/best-running-shoes/", "date": null },
+    { "title": "Odd link", "url": "javascript:alert(1)", "date": null }
+  ],
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "For a gait analysis in Austin, Acme Running is frequently recommended [1]. Runner's World also covers shoe picks [2]."
+      }
+    }
+  ]
+}
