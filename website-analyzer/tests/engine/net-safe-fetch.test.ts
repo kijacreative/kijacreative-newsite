@@ -156,6 +156,17 @@ describe("happy path", () => {
     expect(expectOk(await fetcher().fetch(`${s.origin}/`, policy(s.port))).body).toBe("café");
   });
 
+  it("hands a gzip file over byte for byte, one latin1 character per byte, instead of UTF-8 decoding it", async () => {
+    const file = zlib.gzipSync(Buffer.from('<urlset><url><loc>https://shop.test/caf\u00e9</loc></url></urlset>', "utf8"));
+    const plain = await serve(reply(200, { "content-type": "application/gzip" }, file));
+    const a = expectOk(await fetcher().fetch(`${plain.origin}/sitemap.xml.gz`, policy(plain.port, { acceptContentTypes: [/./] })));
+    expect(Buffer.from(a.body, "latin1").equals(file)).toBe(true);
+    // The same file also sent with Content-Encoding: gzip is still gzip after the HTTP layer decodes it once.
+    const doubled = await serve(reply(200, { "content-type": "application/xml", "content-encoding": "gzip" }, zlib.gzipSync(file)));
+    const b = expectOk(await fetcher().fetch(`${doubled.origin}/sitemap.xml.gz`, policy(doubled.port, { acceptContentTypes: [/./] })));
+    expect(Buffer.from(b.body, "latin1").equals(file)).toBe(true);
+  });
+
   it("falls back to a meta charset when the header has none", async () => {
     const body = Buffer.concat([Buffer.from('<meta charset="windows-1252">caf'), Buffer.from([0xe9])]);
     const s = await serve(reply(200, { "content-type": "text/html" }, body));

@@ -280,6 +280,8 @@ function decodeSitemapBody(res: FetchSuccess, url: string): { text: string } | {
       return { error: "gzip data could not be decoded" };
     }
   }
+  // Served with Content-Encoding: gzip, a .gz file arrives already decompressed by the fetcher.
+  if (/gzip/i.test(res.headers["content-encoding"] ?? "")) return { text: res.body };
   if (/\.gz(?:$|\?)/i.test(url) || /gzip/i.test(res.headers["content-type"] ?? "")) return { error: "expected gzip data but the body is not gzip (a binary body may have been decoded as text)" };
   return { text: res.body };
 }

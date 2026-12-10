@@ -133,6 +133,22 @@ describe("a Quick Scan from address to report", () => {
     expect((await loadScanReport(db, first.token, at(2 * HOUR)))?.cachedFrom).toBe(T0.toISOString());
   });
 
+  it("counts a day from the original crawl, so handing out a reused result never keeps it alive", async () => {
+    const w = fakeWeb({ "shop-one.com": shop({ brand: "Shop One", withAbout: true, withTrust: true }), "shop-two.com": shop({ brand: "Shop Two" }), "shop-three.com": shop({ brand: "Shop Three" }) });
+    const start = at(200 * HOUR);
+    const first = await startQuickScan(db, { url: "shop-three.com", visitorHash: v(), now: start });
+    if (!first.ok) throw new Error("did not start");
+    expect(first.cached).toBe(false);
+    await drainQueue(createScanWorker(db, { owner: "test", fetcher: w.fetcher, now: () => start }), { budgetMs: 30_000 });
+    expect((await getScanStatus(db, first.token, start))?.state).toBe("done");
+    // Reused 20 hours later: the reused row is stamped with that time.
+    const reused = await startQuickScan(db, { url: "shop-three.com", visitorHash: v(), now: at(220 * HOUR) });
+    expect(reused.ok && reused.cached).toBe(true);
+    // 25 hours after the crawl the result is too old, even though it was handed out 5 hours ago.
+    const late = await startQuickScan(db, { url: "shop-three.com", visitorHash: v(), now: at(225 * HOUR) });
+    expect(late.ok && late.cached).toBe(false);
+  });
+
   it("does not reuse a result older than a day", async () => {
     const later = at(26 * HOUR);
     const r = await startQuickScan(db, { url: "shop-one.com", visitorHash: v(), now: later });

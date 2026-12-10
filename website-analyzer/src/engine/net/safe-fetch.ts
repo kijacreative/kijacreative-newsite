@@ -441,6 +441,10 @@ async function readBody(body: Readable, contentEncoding: string | undefined, max
 }
 
 function decodeText(buffer: Buffer, contentType: string): string {
+  // A body that is still gzip after HTTP decoding (a .gz file, served with or without
+  // Content-Encoding) is binary. Hand it over one latin1 character per byte so the caller can
+  // rebuild the exact bytes; UTF-8 decoding would replace invalid bytes and corrupt it.
+  if (buffer.length >= 2 && buffer[0] === 0x1f && buffer[1] === 0x8b) return buffer.toString("latin1");
   const declared = /charset\s*=\s*["']?([A-Za-z0-9_.:-]+)/i.exec(contentType)?.[1];
   const sniffed = declared === undefined && /html|xml/i.test(contentType) ? /<meta[^>]+charset\s*=\s*["']?([A-Za-z0-9_.:-]+)/i.exec(buffer.subarray(0, 2048).toString("latin1"))?.[1] : undefined;
   try {

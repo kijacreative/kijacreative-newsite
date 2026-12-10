@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import { hashToken, newId, newToken } from "../core/ids";
 import { auditJobs, jobSteps, websites } from "../db/schema";
@@ -71,12 +71,14 @@ export async function startQuickScan(db: Db, args: { url: unknown; visitorHash: 
   const token = newToken();
   const publicTokenHash = hashToken(token);
 
-  // A recent finished result for the same site is reused rather than crawling again.
+  // A recent finished result for the same site is reused rather than crawling again. Only an
+  // original crawl counts: a reused row is stamped with the time it was handed out, so counting
+  // it would restart the clock and keep an old report alive for as long as the site is asked for.
   const since = new Date(args.now.getTime() - CACHE_HOURS * 3_600_000);
   const [recent] = await e
     .select({ id: auditJobs.id, resultReportId: auditJobs.resultReportId })
     .from(auditJobs)
-    .where(and(eq(auditJobs.websiteId, site.id), eq(auditJobs.origin, "public"), eq(auditJobs.status, "succeeded"), isNotNull(auditJobs.resultReportId), gt(auditJobs.finishedAt, since)))
+    .where(and(eq(auditJobs.websiteId, site.id), eq(auditJobs.origin, "public"), eq(auditJobs.status, "succeeded"), isNotNull(auditJobs.resultReportId), isNull(auditJobs.cachedFromJobId), gt(auditJobs.finishedAt, since)))
     .orderBy(desc(auditJobs.finishedAt))
     .limit(1);
   if (recent?.resultReportId) {

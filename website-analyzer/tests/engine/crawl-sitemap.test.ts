@@ -359,6 +359,14 @@ describe("readSitemaps", () => {
     expect(evidence.totalUrls).toBe(3);
   });
 
+  it("reads a .gz sitemap the server sent with Content-Encoding: gzip, which arrives already decompressed", async () => {
+    const xml = urlset([`${ORIGIN}/products/a`, `${ORIGIN}/products/b`]);
+    const { fetcher } = fakeFetcher({ [`${ORIGIN}/sitemap.xml.gz`]: { body: xml, headers: { "content-type": "application/x-gzip", "content-encoding": "gzip" } } });
+    const { evidence } = await readSitemaps({ fetcher, origin: ORIGIN, robotsSitemapUrls: [`${ORIGIN}/sitemap.xml.gz`], now: NOW });
+    expect(evidence.fetched[0]).toMatchObject({ valid: true, urlCount: 2, isIndex: false });
+    expect(evidence.totalUrls).toBe(2);
+  });
+
   it("refuses a gzip bomb that expands past 20 MB, quickly, and keeps the error as evidence", async () => {
     const bomb = `<urlset><url><loc>${ORIGIN}/a</loc></url>${" ".repeat(25 * 1024 * 1024)}</urlset>`;
     const body = gz(bomb);
