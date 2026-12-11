@@ -1,8 +1,11 @@
 /* Site-wide constants. Everything a page needs about "the site" lives here. */
 
-/* Where the website analyzer (Kija Signal Test) is deployed. The home page frames its one-field form directly below
-   the hero (src/pages/home-b.js, the "analyzer" section). The analyzer lives in website-analyzer/ and is a separate
-   deployment: this site only points at it.
+/* Where the website analyzer (Kija Signal Test) is deployed. Three pages frame its one-field form: the home page,
+   directly below the hero (src/pages/home-b.js); the Signal Test page, /the-kija-method and its A/B variants, where the
+   website check is the top row and the brand test the row just below it, with the signal screen beside both
+   (src/pages/capture.js); and its own landing page for campaigns, /website-check (src/pages/website-check.js, built
+   only when the section is on). The frame itself is shared: src/templates/analyzer.js. The analyzer lives in
+   website-analyzer/ and is a separate deployment: this site only points at it.
 
    analyze.kijacreative.com is a PROPOSED host name. Nothing is deployed there yet, so confirm it (or change it)
    before this section goes live, and add this site's origins to EMBED_ALLOWED_ORIGINS on the analyzer.
@@ -84,7 +87,7 @@ export const site = {
   // are pasted into GHL, since the site is then on a different origin.
   leadEndpoint: '/api/lead',
 
-  // The website analyzer's deployed origin and whether the home page shows it; see analyzerConfig() above. A getter, so
+  // The website analyzer's deployed origin and whether the site shows it (home page, Signal Test page, /website-check); see analyzerConfig() above. A getter, so
   // code that only needs other site constants (the lead function) never evaluates it.
   get analyzer() { return analyzerConfig(); },
 

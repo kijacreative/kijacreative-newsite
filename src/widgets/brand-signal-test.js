@@ -230,6 +230,15 @@
       if (f) bindForm(f, function (lead2) { send(lead2, r); results(lead2); });
 
       K && K.track('signal_test_completed', { score: r.score, band: b.label, gated: gated });
+      // Tells the page's signal screen the result (src/widgets/signal-screen.js, on pages that have one), so the screen and
+      // this card never disagree: the band, and each of the four areas' percentage in the order the card lists them. Nothing
+      // else listens, so on other pages this does nothing.
+      try {
+        window.dispatchEvent(new CustomEvent('kija:signal-result', { detail: {
+          score: r.score, band: b.label,
+          pillars: r.pillars.map(function (p) { return { key: p.key, pct: p.pct }; })
+        } }));
+      } catch (e) { /* no CustomEvent: the screen keeps its scroll-driven state */ }
     }
 
     /* ---- shared form handling ---- */

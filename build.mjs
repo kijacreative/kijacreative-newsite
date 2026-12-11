@@ -23,6 +23,7 @@ import { brandSystemPage, nowPage, ocpStoryPage } from './src/pages/proof.js';
 import { aboutPage, privacyPage, termsPage, notFoundPage } from './src/pages/misc.js';
 import { insightsIndex, articlePages } from './src/pages/insights.js';
 import { signaturePage } from './src/pages/signature.js';
+import { webCheckPage } from './src/pages/website-check.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const dist = join(root, 'dist');
@@ -56,6 +57,8 @@ const pages = [
   servicesIndex(), ...servicePages(),
   packagesIndex(), ...offerPages(),
   ...capturePages(),
+  // The website analyzer's own landing page exists only in a build that includes the analyzer (src/data/site.js).
+  ...(site.analyzer.enabled ? [webCheckPage()] : []),
   brandSystemPage(), nowPage(), ocpStoryPage(),
   aboutPage(), insightsIndex(),
   ...articlePages(),
@@ -216,5 +219,5 @@ console.log(`  ${manifest.filter((m) => m.variant).length} A/B variant pages`);
 console.log(`  Standalone site → dist/`);
 console.log(`  GHL fragments   → dist/ghl/  (manifest.json maps URL → file)`);
 console.log(site.analyzer.enabled
-  ? `  Analyzer frame  → ${site.analyzer.origin}  (home page and dist/ghl/home.html, below the hero; ${site.analyzer.explicit ? 'set by KIJA_ANALYZER_ORIGIN' : 'Vercel preview build, using the proposed host name, which is not deployed: confirm it before launch'})\n`
+  ? `  Analyzer frame  → ${site.analyzer.origin}  (home page below the hero, the Signal Test page above the brand test, and /website-check; each also in dist/ghl; ${site.analyzer.explicit ? 'set by KIJA_ANALYZER_ORIGIN' : 'Vercel preview build, using the proposed host name, which is not deployed: confirm it before launch'})\n`
   : `  Analyzer frame  → left out of this build, including dist/ghl (set KIJA_ANALYZER_ORIGIN to the deployed analyzer to include it)\n`);

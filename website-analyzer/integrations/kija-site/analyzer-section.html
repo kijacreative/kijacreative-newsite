@@ -1,6 +1,7 @@
 <!--
-  The host-neutral version of the analyzer section, for any page or site. (The Kija home page has its own copy of this,
-  built from src/pages/home-b.js and src/global.css, with the site's design tokens.)
+  The host-neutral version of the analyzer section, for any page or site. (The Kija site has its own copies of this, built
+  from src/templates/analyzer.js and its pages and src/global.css, with the site's design tokens; they load the script
+  async, this snippet defers it.)
 
   The headline and the lead-in are real text in the page, so they are indexed and read by assistive technology like the
   rest of the site. Only the form lives in the frame. The container reserves the frame's height up front, so at the
@@ -32,7 +33,7 @@
 </style>
 <section id="analyzer" class="analyzer" aria-labelledby="analyzer-heading">
   <h2 id="analyzer-heading">Is your website working as hard as you are?</h2>
-  <p>Enter your address and get a plain-language report on how your site performs in search and for customers, with the evidence behind every finding. Free, with no account.</p>
+  <p>Enter your address and get a plain-language report on how your site is built, how search engines read it and how clearly it leads a customer to act, with the evidence behind every finding. Free, with no account.</p>
   <div class="analyzer__slot">
     <div id="kija-analyzer" class="analyzer__frame">
       <a class="analyzer__fallback" href="https://analyze.kijacreative.com/" rel="noopener">Analyze my website</a>

@@ -68,7 +68,7 @@ npx tsx scripts/rebuild-pilot.ts <snapshot.analyses.json.gz> --candidates docs/p
 | [docs/cost-controls.md](docs/cost-controls.md) | Budgets, levels, kill switches, public limits |
 | [docs/security-model.md](docs/security-model.md) | SSRF defence, crawling rules, untrusted content, links, framing |
 | [docs/testing.md](docs/testing.md) | What is tested, how, and what is not |
-| [docs/kija-embedding.md](docs/kija-embedding.md) | Putting the analyzer below the Kija hero |
+| [docs/kija-embedding.md](docs/kija-embedding.md) | Putting the analyzer on the Kija site (home, Test Your Signal, landing page) |
 | [docs/GOHIGHLEVEL.md](docs/GOHIGHLEVEL.md) | The CRM hand-off, its safety rules, and what is unverified |
 | [docs/known-limitations.md](docs/known-limitations.md) | What the product cannot do yet |
 | [docs/roadmap.md](docs/roadmap.md) | What comes next, in order |

@@ -40,12 +40,15 @@ only), `src/proxy.ts` (public and studio route classes only), `src/lib/env.ts` (
 The docs were edited to describe a separate deployment (own Vercel project with root directory `website-analyzer`) and to drop
 the legacy restaurant sections.
 
-## Placement on the Kija home page
+## Placement on the Kija site
 
-The requirement that the analyzer sit on the home page directly below the hero is met outside this directory, in the site's own
-source, because the home page is built from there: `src/pages/home-b.js` (the section), `src/global.css` (its styles),
-`src/data/site.js` (whether the section is included, and the analyzer's address), `scripts/check.mjs` (a placement check), `build.mjs`
-(one log line), `CLAUDE.md` (a short note), `.gitignore` (private report outputs). The section frames the analyzer's one-field form through the existing embed loader. See
+The requirement that the analyzer sit on the home page directly below the hero, on the Test Your Signal page above the brand test,
+and on its own landing page, `/website-check`, is met outside this directory, in the site's own source, because those pages are
+built from there: `src/templates/analyzer.js` (the frame all three share), `src/pages/home-b.js`, `src/pages/capture.js` and
+`src/pages/website-check.js` (the placements), `src/templates/signal-screen.js` and `src/widgets/signal-screen.js` (the signal screen
+beside the tests), `src/global.css` (styles), `src/data/site.js` (whether the section is included, and the analyzer's address),
+`scripts/check.mjs` (the placement check), `build.mjs` (the landing page and a log line), `src/widgets/brand-signal-test.js` (one
+event for the screen), `CLAUDE.md` (a note), `.gitignore` (private report outputs). The section frames the analyzer's one-field form through the existing embed loader. See
 `integrations/kija-site/README.md`. Nothing is deployed, and the analyzer's address is the proposed
 `https://analyze.kijacreative.com`; nothing from this branch is deployed there, and whether the name resolves is unchecked.
 
