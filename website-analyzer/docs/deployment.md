@@ -1,8 +1,15 @@
 # Deployment
 
-**Nothing here has been deployed.** Nothing has been merged to the production branch, no DNS record has been changed and no paid service has been switched on. Do those only when you decide to.
+**Nothing in this repository deploys the app, changes a DNS record or switches on a paid service by itself.** Each of those is a step you take on purpose, and the steps below say which.
 
 This document covers the Signal Test app in `website-analyzer/`. It is deployed on its own, separately from the static kijacreative.com build at the repository root: create a second project whose root directory is `website-analyzer`, so the root project's build and `vercel.json` are untouched.
+
+### Project settings that matter
+
+- **Framework Preset must be Next.js.** A project made with `vercel project create` starts as "Other". Vercel then runs the build but serves only the `public/` folder, so every route, `/api/health` included, answers `NOT_FOUND` even though the deployment shows Ready. `website-analyzer/vercel.json` pins `"framework": "nextjs"` so a deploy from this folder works whatever the saved setting says. It is still worth setting the preset itself (Project, Settings, Build and Deployment).
+- **Root Directory** is `.` when you deploy with the CLI from inside `website-analyzer/`. It is `website-analyzer` when you deploy from the repository root or import the repository from Git. Use one or the other, not both.
+- **Node.js** was tested on 22. A new Vercel project defaults to a newer version, so set the project to 22.x until a newer one has been tested.
+- **Deployment Protection.** A temporary `*.vercel.app` address sits behind Vercel Authentication, so a plain request gets a sign-in page. `vercel curl` gets past it by adding a standing Protection Bypass secret to the project. Remove that secret when testing is finished (Project, Settings, Deployment Protection). The production host the Kija site frames must be public: check it with a plain request, not `vercel curl`.
 
 ## What you need
 
