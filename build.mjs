@@ -214,4 +214,7 @@ console.log(`  ${pages.length + proofmail.length} pages  ·  ${indexable.length}
 console.log(`  ProofMail      → ${proofmail.map((p) => p.path).join('  ')}`);
 console.log(`  ${manifest.filter((m) => m.variant).length} A/B variant pages`);
 console.log(`  Standalone site → dist/`);
-console.log(`  GHL fragments   → dist/ghl/  (manifest.json maps URL → file)\n`);
+console.log(`  GHL fragments   → dist/ghl/  (manifest.json maps URL → file)`);
+console.log(site.analyzer.enabled
+  ? `  Analyzer frame  → ${site.analyzer.origin}  (home page and dist/ghl/home.html, below the hero; ${site.analyzer.explicit ? 'set by KIJA_ANALYZER_ORIGIN' : 'Vercel preview build, using the proposed host name, which is not deployed: confirm it before launch'})\n`
+  : `  Analyzer frame  → left out of this build, including dist/ghl (set KIJA_ANALYZER_ORIGIN to the deployed analyzer to include it)\n`);

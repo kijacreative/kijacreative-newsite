@@ -999,6 +999,22 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 .kb-h2--md{font-size:clamp(2.4rem,1.6rem + 3.4vw,4.6rem)}
 .kb-sub--sm{font-size:var(--k-t-base)}
 
+/* analyzer: the website check, framed directly under the hero.
+   The slot is the size container, so the reserved height follows the width embed.js measures (it reads the mount's
+   own width), not the viewport. At the default text size the form is 161 to 184px tall in one row and 253 to 277px
+   when its field and button stack, at about 500px or less. The reserve is a little taller than those (190px, and 285px
+   below 520px), so a form that wraps slightly early or late does not push the page. Larger text sizes make the form
+   taller than the reserve; the page then moves down once. */
+.kb-analyzer{padding:clamp(48px,6vw,88px) 0;border-top:2px solid var(--k-ink-line)}
+.kb-analyzer__in>.kb-h2,.kb-analyzer__slot{max-width:760px}
+.kb-analyzer__slot{container-type:inline-size;margin-top:clamp(20px,3vw,32px)}
+.kb-analyzer__frame{position:relative;display:grid;align-content:center;justify-items:start;min-height:190px}
+@container (max-width:519px){.kb-analyzer__frame{min-height:285px}}
+/* The link stays until the loader marks the mount ready. A frame that exists but is refused, down or still loading is
+   kept out of sight and out of the flow, so it can neither hide the link nor shift the page. */
+.kb-analyzer__frame:not([data-kgi-ready]) iframe{position:absolute;top:0;left:0;right:0;visibility:hidden}
+.kb-analyzer__frame[data-kgi-ready] .kb-analyzer__fallback{display:none}
+
 /* signal */
 .kb-signal{padding:var(--k-section) 0;border-top:2px solid var(--k-ink-line)}
 .kb-signal__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}

@@ -1,0 +1,42 @@
+<!--
+  The host-neutral version of the analyzer section, for any page or site. (The Kija home page has its own copy of this,
+  built from src/pages/home-b.js and src/global.css, with the site's design tokens.)
+
+  The headline and the lead-in are real text in the page, so they are indexed and read by assistive technology like the
+  rest of the site. Only the form lives in the frame. The container reserves the frame's height up front, so at the
+  default text size the page below does not move when the frame appears (larger text sizes make the form taller, and the
+  page then moves down once). The frame loads lazily, so it costs nothing until the section is near the screen.
+
+  The link inside the box is what a visitor sees until the form is really there. embed.js marks the mount
+  data-kgi-ready after the first valid height message from its frame; the styles below then hide the link and show the
+  frame. If the script is blocked, JavaScript is off, or the frame is refused (this site's origin is missing from
+  EMBED_ALLOWED_ORIGINS on the analyzer) or down, the link stays and the frame stays out of sight. Deploy the analyzer's
+  embed.js before, or together with, a page that has these styles: an older embed.js never sets the marker, so the
+  form would stay hidden and only the link would show.
+
+  The reserve follows the width of the box (a container query), as embed.js measures it. In a browser without container
+  queries the 190 px reserve applies at every width.
+
+  Change the host name to wherever the analyzer is deployed. Use the staging host until it is approved.
+-->
+<style>
+  .analyzer__slot { container-type: inline-size; max-width: 760px; }
+  /* At the default text size the form is 161 to 184 px tall in one row and 253 to 277 px when its field and button stack
+     (a box about 500 px wide or less). Between about 500 and 520 px the reserve is taller than a one-row form, which
+     leaves blank space under it and never moves the page. */
+  .analyzer__frame { position: relative; display: grid; align-content: center; justify-items: start; min-height: 190px; }
+  @container (max-width: 519px) { .analyzer__frame { min-height: 285px; } }
+  /* Keep a frame that is refused, down or still loading out of sight and out of the flow. */
+  .analyzer__frame:not([data-kgi-ready]) iframe { position: absolute; top: 0; left: 0; right: 0; visibility: hidden; }
+  .analyzer__frame[data-kgi-ready] .analyzer__fallback { display: none; }
+</style>
+<section id="analyzer" class="analyzer" aria-labelledby="analyzer-heading">
+  <h2 id="analyzer-heading">Is your website working as hard as you are?</h2>
+  <p>Enter your address and get a plain-language report on how your site performs in search and for customers, with the evidence behind every finding. Free, with no account.</p>
+  <div class="analyzer__slot">
+    <div id="kija-analyzer" class="analyzer__frame">
+      <a class="analyzer__fallback" href="https://analyze.kijacreative.com/" rel="noopener">Analyze my website</a>
+    </div>
+  </div>
+</section>
+<script src="https://analyze.kijacreative.com/embed.js" defer data-target="kija-analyzer"></script>

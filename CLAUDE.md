@@ -84,6 +84,7 @@ src/
 server/
   ghl-proxy.mjs         The only code that may hold the GHL token.
 scripts/                check.mjs, vitals.mjs
+website-analyzer/       Separate project: the website analyzer. Not built here; see "The website analyzer" below.
 build.mjs               Assembles everything. Fails the build on broken internal links.
 ```
 
@@ -137,6 +138,23 @@ These are load-bearing. Changing one is a decision, not a tweak.
     in the data.
 13. **The footer vitals are a promise.** Update them from a real Lighthouse run
    (`npm run vitals`), never by hand.
+
+## The website analyzer
+
+`website-analyzer/` is a separate Next.js project (Kija Signal Test: crawl, score, compare, report). It has its own
+`package.json` and deployment and is **not** part of this build: `build.mjs` never reads it, and `vercel.json` here does not
+deploy it. The one place this site touches it is the home page, where a section directly below the hero frames the analyzer's
+one-field form (`analyzerSection()` in `src/pages/home-b.js`, styles `.kb-analyzer` in `global.css`). The analyzer's address is
+`site.analyzer.origin` in `src/data/site.js`; its default `analyze.kijacreative.com` is a proposed name, not a live host, so
+confirm it before launch. The section is **opt-in**: a build includes it only when `KIJA_ANALYZER_ORIGIN` is set (any build) or
+Vercel reports a preview build (`VERCEL_ENV=preview`, which uses the proposed default so the section can be reviewed). A
+production build, a local `npm run build` and the `dist/ghl/` fragments built from it all leave it out otherwise, so a GHL paste
+never carries a link to a host nobody operates; set `KIJA_ANALYZER_ORIGIN` when building fragments that should include it. A
+production build refuses an IP literal, `localhost` or a local or reserved host name (`.local`, `.internal`, `.test`, `.example`,
+`example.com` and similar). `npm run check` (run it with the same environment as the build) fails if the section moves away
+from the hero, loses its fallback link or loader, or appears where it should not, in `dist/index.html` and `dist/ghl/home.html`
+alike. When the section goes live, re-run `npm run vitals` (non-negotiable 13): the frame and loader change the published LCP,
+CLS and weight.
 
 ## ProofMail
 

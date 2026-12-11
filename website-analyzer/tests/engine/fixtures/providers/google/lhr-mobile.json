@@ -1,0 +1,1470 @@
+{
+ "lighthouseVersion": "13.7.0",
+ "requestedUrl": "http://127.0.0.1:4000/",
+ "mainDocumentUrl": "http://127.0.0.1:4000/",
+ "finalDisplayedUrl": "http://127.0.0.1:4000/",
+ "finalUrl": "http://127.0.0.1:4000/",
+ "fetchTime": "2026-12-07T22:28:26.202Z",
+ "runWarnings": [],
+ "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+ "environment": {
+  "networkUserAgent": "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36 KijaSignalTestBot/1.0",
+  "hostUserAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "benchmarkIndex": 1822
+ },
+ "configSettings": {
+  "formFactor": "mobile",
+  "throttling": {
+   "rttMs": 150,
+   "throughputKbps": 1638.4,
+   "requestLatencyMs": 562.5,
+   "downloadThroughputKbps": 1474.5600000000002,
+   "uploadThroughputKbps": 675,
+   "cpuSlowdownMultiplier": 4
+  },
+  "throttlingMethod": "simulate",
+  "screenEmulation": {
+   "mobile": true,
+   "width": 412,
+   "height": 823,
+   "deviceScaleFactor": 1.75,
+   "disabled": false
+  },
+  "emulatedUserAgent": "Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36 KijaSignalTestBot/1.0",
+  "locale": "en-US",
+  "maxWaitForLoad": 45000,
+  "onlyCategories": [
+   "performance",
+   "accessibility",
+   "best-practices",
+   "seo"
+  ]
+ },
+ "categories": {
+  "performance": {
+   "id": "performance",
+   "title": "Performance",
+   "score": 0.91
+  },
+  "accessibility": {
+   "id": "accessibility",
+   "title": "Accessibility",
+   "score": 1
+  },
+  "best-practices": {
+   "id": "best-practices",
+   "title": "Best Practices",
+   "score": 0.77
+  },
+  "seo": {
+   "id": "seo",
+   "title": "SEO",
+   "score": 1
+  }
+ },
+ "entities": [
+  {
+   "name": "127.0.0.1",
+   "origins": [
+    "http://127.0.0.1:4000"
+   ],
+   "isFirstParty": true,
+   "isUnrecognized": true
+  },
+  {
+   "name": "example.test",
+   "origins": [
+    "http://cdn.example.test:4000"
+   ],
+   "isUnrecognized": true
+  }
+ ],
+ "audits": {
+  "first-contentful-paint": {
+   "id": "first-contentful-paint",
+   "title": "First Contentful Paint",
+   "score": 0.57,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 2778.2898999999998,
+   "numericUnit": "millisecond",
+   "displayValue": "2.8 s",
+   "scoringOptions": {
+    "p10": 1800,
+    "median": 3000
+   }
+  },
+  "largest-contentful-paint": {
+   "id": "largest-contentful-paint",
+   "title": "Largest Contentful Paint",
+   "score": 0.83,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 2778.2898999999998,
+   "numericUnit": "millisecond",
+   "displayValue": "2.8 s",
+   "scoringOptions": {
+    "p10": 2500,
+    "median": 4000
+   }
+  },
+  "speed-index": {
+   "id": "speed-index",
+   "title": "Speed Index",
+   "score": 0.96,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 2778.2898999999998,
+   "numericUnit": "millisecond",
+   "displayValue": "2.8 s",
+   "scoringOptions": {
+    "p10": 3387,
+    "median": 5800
+   }
+  },
+  "total-blocking-time": {
+   "id": "total-blocking-time",
+   "title": "Total Blocking Time",
+   "score": 1,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 0,
+   "numericUnit": "millisecond",
+   "displayValue": "0 ms",
+   "scoringOptions": {
+    "p10": 200,
+    "median": 600
+   }
+  },
+  "cumulative-layout-shift": {
+   "id": "cumulative-layout-shift",
+   "title": "Cumulative Layout Shift",
+   "score": 1,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 0,
+   "numericUnit": "unitless",
+   "displayValue": "0",
+   "scoringOptions": {
+    "p10": 0.1,
+    "median": 0.25
+   },
+   "details": {
+    "type": "debugdata",
+    "items": [
+     {
+      "cumulativeLayoutShiftMainFrame": 0,
+      "newEngineResult": {
+       "cumulativeLayoutShift": 0,
+       "cumulativeLayoutShiftMainFrame": 0
+      },
+      "newEngineResultDiffered": false
+     }
+    ]
+   }
+  },
+  "interactive": {
+   "id": "interactive",
+   "title": "Time to Interactive",
+   "score": 0.97,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 2778.2898999999998,
+   "numericUnit": "millisecond",
+   "displayValue": "2.8 s"
+  },
+  "max-potential-fid": {
+   "id": "max-potential-fid",
+   "title": "Max Potential First Input Delay",
+   "score": 1,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 16,
+   "numericUnit": "millisecond",
+   "displayValue": "20 ms"
+  },
+  "server-response-time": {
+   "id": "server-response-time",
+   "title": "Initial server response time was short",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 89,
+   "numericUnit": "millisecond",
+   "displayValue": "Root document took 90 ms",
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "opportunity",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL"
+     },
+     {
+      "key": "responseTime",
+      "valueType": "timespanMs",
+      "label": "Time Spent"
+     }
+    ],
+    "items": [
+     {
+      "url": "http://127.0.0.1:4000/",
+      "responseTime": 89
+     }
+    ],
+    "overallSavingsMs": 0
+   },
+   "guidanceLevel": 1
+  },
+  "metrics": {
+   "id": "metrics",
+   "title": "Metrics",
+   "score": 1,
+   "scoreDisplayMode": "informative",
+   "numericValue": 2778,
+   "numericUnit": "millisecond",
+   "details": {
+    "type": "debugdata",
+    "items": [
+     {
+      "firstContentfulPaint": 2778,
+      "largestContentfulPaint": 2778,
+      "interactive": 2778,
+      "speedIndex": 2778,
+      "totalBlockingTime": 0,
+      "maxPotentialFID": 16,
+      "cumulativeLayoutShift": 0,
+      "cumulativeLayoutShiftMainFrame": 0,
+      "timeToFirstByte": 539,
+      "observedTimeOrigin": 0,
+      "observedTimeOriginTs": 3792533240,
+      "observedNavigationStart": 0,
+      "observedNavigationStartTs": 3792533240,
+      "observedFirstPaint": 321,
+      "observedFirstPaintTs": 3792854728,
+      "observedFirstContentfulPaint": 321,
+      "observedFirstContentfulPaintTs": 3792854728,
+      "observedFirstContentfulPaintAllFrames": 321,
+      "observedFirstContentfulPaintAllFramesTs": 3792854728,
+      "observedLargestContentfulPaint": 321,
+      "observedLargestContentfulPaintTs": 3792854728,
+      "observedLargestContentfulPaintAllFrames": 321,
+      "observedLargestContentfulPaintAllFramesTs": 3792854728,
+      "observedTraceEnd": 2657,
+      "observedTraceEndTs": 3795190327,
+      "observedLoad": 289,
+      "observedLoadTs": 3792822017,
+      "observedDomContentLoaded": 1,
+      "observedDomContentLoadedTs": 3792534395,
+      "observedCumulativeLayoutShift": 0,
+      "observedCumulativeLayoutShiftMainFrame": 0,
+      "observedFirstVisualChange": 322,
+      "observedFirstVisualChangeTs": 3792855240,
+      "observedLastVisualChange": 603,
+      "observedLastVisualChangeTs": 3793136240,
+      "observedSpeedIndex": 392,
+      "observedSpeedIndexTs": 3792925578
+     },
+     {
+      "lcpInvalidated": false
+     }
+    ]
+   }
+  },
+  "resource-summary": {
+   "id": "resource-summary",
+   "title": "Resources Summary",
+   "score": 1,
+   "scoreDisplayMode": "informative",
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "label",
+      "valueType": "text",
+      "label": "Resource Type"
+     },
+     {
+      "key": "requestCount",
+      "valueType": "numeric",
+      "label": "Requests"
+     },
+     {
+      "key": "transferSize",
+      "valueType": "bytes",
+      "label": "Transfer Size"
+     }
+    ],
+    "items": [
+     {
+      "resourceType": "total",
+      "label": "Total",
+      "requestCount": 6,
+      "transferSize": 378523
+     },
+     {
+      "resourceType": "script",
+      "label": "Script",
+      "requestCount": 2,
+      "transferSize": 130870
+     },
+     {
+      "resourceType": "stylesheet",
+      "label": "Stylesheet",
+      "requestCount": 1,
+      "transferSize": 96570
+     },
+     {
+      "resourceType": "document",
+      "label": "Document",
+      "requestCount": 1,
+      "transferSize": 94269
+     },
+     {
+      "resourceType": "image",
+      "label": "Image",
+      "requestCount": 2,
+      "transferSize": 56814
+     },
+     {
+      "resourceType": "media",
+      "label": "Media",
+      "requestCount": 0,
+      "transferSize": 0
+     },
+     {
+      "resourceType": "font",
+      "label": "Font",
+      "requestCount": 0,
+      "transferSize": 0
+     },
+     {
+      "resourceType": "other",
+      "label": "Other",
+      "requestCount": 0,
+      "transferSize": 0
+     },
+     {
+      "resourceType": "third-party",
+      "label": "Third-party",
+      "requestCount": 2,
+      "transferSize": 48536
+     }
+    ]
+   }
+  },
+  "network-requests": {
+   "id": "network-requests",
+   "title": "Network Requests",
+   "score": 1,
+   "scoreDisplayMode": "informative",
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL"
+     },
+     {
+      "key": "protocol",
+      "valueType": "text",
+      "label": "Protocol"
+     },
+     {
+      "key": "networkRequestTime",
+      "valueType": "ms",
+      "granularity": 1,
+      "label": "Network Request Time"
+     },
+     {
+      "key": "networkEndTime",
+      "valueType": "ms",
+      "granularity": 1,
+      "label": "Network End Time"
+     },
+     {
+      "key": "transferSize",
+      "valueType": "bytes",
+      "displayUnit": "kb",
+      "granularity": 1,
+      "label": "Transfer Size"
+     },
+     {
+      "key": "resourceSize",
+      "valueType": "bytes",
+      "displayUnit": "kb",
+      "granularity": 1,
+      "label": "Resource Size"
+     },
+     {
+      "key": "statusCode",
+      "valueType": "text",
+      "label": "Status Code"
+     },
+     {
+      "key": "mimeType",
+      "valueType": "text",
+      "label": "MIME Type"
+     },
+     {
+      "key": "resourceType",
+      "valueType": "text",
+      "label": "Resource Type"
+     }
+    ],
+    "items": [
+     {
+      "url": "http://127.0.0.1:4000/",
+      "protocol": "http/1.1",
+      "transferSize": 94269,
+      "resourceSize": 94146,
+      "statusCode": 200,
+      "mimeType": "text/html",
+      "resourceType": "Document",
+      "entity": "127.0.0.1"
+     },
+     {
+      "url": "http://127.0.0.1:4000/big.css",
+      "protocol": "http/1.1",
+      "transferSize": 96570,
+      "resourceSize": 96448,
+      "statusCode": 200,
+      "mimeType": "text/css",
+      "resourceType": "Stylesheet",
+      "entity": "127.0.0.1"
+     },
+     {
+      "url": "http://127.0.0.1:4000/big.js",
+      "protocol": "http/1.1",
+      "transferSize": 110741,
+      "resourceSize": 110611,
+      "statusCode": 200,
+      "mimeType": "text/javascript",
+      "resourceType": "Script",
+      "entity": "127.0.0.1"
+     },
+     {
+      "url": "http://cdn.example.test:4000/lib.js",
+      "protocol": "http/1.1",
+      "transferSize": 20129,
+      "resourceSize": 20000,
+      "statusCode": 200,
+      "mimeType": "text/javascript",
+      "resourceType": "Script",
+      "entity": "example.test"
+     },
+     {
+      "url": "http://127.0.0.1:4000/hero.png",
+      "protocol": "http/1.1",
+      "transferSize": 28407,
+      "resourceSize": 28284,
+      "statusCode": 200,
+      "mimeType": "image/png",
+      "resourceType": "Image",
+      "entity": "127.0.0.1"
+     },
+     {
+      "url": "http://cdn.example.test:4000/partner.png",
+      "protocol": "http/1.1",
+      "transferSize": 28407,
+      "resourceSize": 28284,
+      "statusCode": 200,
+      "mimeType": "image/png",
+      "resourceType": "Image",
+      "entity": "example.test"
+     },
+     {
+      "url": "http://127.0.0.1:4000/favicon.ico",
+      "protocol": "http/1.1",
+      "transferSize": 103,
+      "resourceSize": 2,
+      "statusCode": 404,
+      "mimeType": "text/plain",
+      "resourceType": "Other",
+      "entity": "127.0.0.1"
+     }
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "networkStartTimeTs": 3792534682.9999995,
+     "initiators": [
+      {
+       "type": "parser",
+       "url": "http://127.0.0.1:4000/",
+       "lineNumber": 1,
+       "columnNumber": 39
+      },
+      {
+       "type": "parser",
+       "url": "http://127.0.0.1:4000/",
+       "lineNumber": 1,
+       "columnNumber": 61
+      },
+      {
+       "type": "parser",
+       "url": "http://127.0.0.1:4000/",
+       "lineNumber": 1,
+       "columnNumber": 121
+      },
+      {
+       "type": "parser",
+       "url": "http://127.0.0.1:4000/",
+       "lineNumber": 3,
+       "columnNumber": 67
+      },
+      {
+       "type": "parser",
+       "url": "http://127.0.0.1:4000/",
+       "lineNumber": 5,
+       "columnNumber": 87
+      }
+     ]
+    }
+   }
+  },
+  "total-byte-weight": {
+   "id": "total-byte-weight",
+   "title": "Avoids enormous network payloads",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 378626,
+   "numericUnit": "byte",
+   "displayValue": "Total size was 370 KiB",
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL"
+     },
+     {
+      "key": "totalBytes",
+      "valueType": "bytes",
+      "label": "Transfer Size"
+     }
+    ],
+    "items": [
+     {
+      "url": "http://127.0.0.1:4000/big.js",
+      "totalBytes": 110741
+     },
+     {
+      "url": "http://127.0.0.1:4000/big.css",
+      "totalBytes": 96570
+     },
+     {
+      "url": "http://127.0.0.1:4000/",
+      "totalBytes": 94269
+     },
+     {
+      "url": "http://127.0.0.1:4000/hero.png",
+      "totalBytes": 28407
+     },
+     {
+      "url": "http://cdn.example.test:4000/partner.png",
+      "totalBytes": 28407
+     },
+     {
+      "url": "http://cdn.example.test:4000/lib.js",
+      "totalBytes": 20129
+     }
+    ],
+    "sortedBy": [
+     "totalBytes"
+    ]
+   },
+   "guidanceLevel": 1
+  },
+  "mainthread-work-breakdown": {
+   "id": "mainthread-work-breakdown",
+   "title": "Minimizes main-thread work",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 328.21200000000016,
+   "numericUnit": "millisecond",
+   "displayValue": "0.3 s",
+   "metricSavings": {
+    "TBT": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "groupLabel",
+      "valueType": "text",
+      "label": "Category"
+     },
+     {
+      "key": "duration",
+      "valueType": "ms",
+      "granularity": 1,
+      "label": "Time Spent"
+     }
+    ],
+    "items": [
+     {
+      "group": "other",
+      "groupLabel": "Other",
+      "duration": 151.82000000000014
+     },
+     {
+      "group": "styleLayout",
+      "groupLabel": "Style & Layout",
+      "duration": 86.384
+     },
+     {
+      "group": "scriptEvaluation",
+      "groupLabel": "Script Evaluation",
+      "duration": 30.167999999999992
+     },
+     {
+      "group": "paintCompositeRender",
+      "groupLabel": "Rendering",
+      "duration": 28.18
+     },
+     {
+      "group": "parseHTML",
+      "groupLabel": "Parse HTML & CSS",
+      "duration": 20.3
+     },
+     {
+      "group": "scriptParseCompile",
+      "groupLabel": "Script Parsing & Compilation",
+      "duration": 11.359999999999998
+     }
+    ],
+    "sortedBy": [
+     "duration"
+    ]
+   },
+   "guidanceLevel": 1
+  },
+  "unused-javascript": {
+   "id": "unused-javascript",
+   "title": "Reduce unused JavaScript",
+   "score": 0,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 500,
+   "numericUnit": "millisecond",
+   "displayValue": "Est savings of 107 KiB",
+   "metricSavings": {
+    "FCP": 500,
+    "LCP": 500
+   },
+   "details": {
+    "type": "opportunity",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "subItemsHeading": {
+       "key": "source",
+       "valueType": "code"
+      },
+      "label": "URL"
+     },
+     {
+      "key": "totalBytes",
+      "valueType": "bytes",
+      "subItemsHeading": {
+       "key": "sourceBytes"
+      },
+      "label": "Transfer Size"
+     },
+     {
+      "key": "wastedBytes",
+      "valueType": "bytes",
+      "subItemsHeading": {
+       "key": "sourceWastedBytes"
+      },
+      "label": "Est Savings"
+     }
+    ],
+    "items": [
+     {
+      "url": "http://127.0.0.1:4000/big.js",
+      "totalBytes": 110611,
+      "wastedBytes": 109380,
+      "wastedPercent": 98.88709079567131
+     }
+    ],
+    "overallSavingsMs": 500,
+    "overallSavingsBytes": 109380,
+    "sortedBy": [
+     "wastedBytes"
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "metricSavings": {
+      "FCP": 500,
+      "LCP": 500
+     }
+    }
+   },
+   "guidanceLevel": 1
+  },
+  "unused-css-rules": {
+   "id": "unused-css-rules",
+   "title": "Reduce unused CSS",
+   "score": 0,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 300,
+   "numericUnit": "millisecond",
+   "displayValue": "Est savings of 94 KiB",
+   "metricSavings": {
+    "FCP": 300,
+    "LCP": 300
+   },
+   "details": {
+    "type": "opportunity",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL"
+     },
+     {
+      "key": "totalBytes",
+      "valueType": "bytes",
+      "label": "Transfer Size"
+     },
+     {
+      "key": "wastedBytes",
+      "valueType": "bytes",
+      "label": "Est Savings"
+     }
+    ],
+    "items": [
+     {
+      "url": "http://127.0.0.1:4000/big.css",
+      "wastedBytes": 96411,
+      "wastedPercent": 99.96163735899137,
+      "totalBytes": 96448
+     }
+    ],
+    "overallSavingsMs": 300,
+    "overallSavingsBytes": 96411,
+    "sortedBy": [
+     "wastedBytes"
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "metricSavings": {
+      "FCP": 300,
+      "LCP": 300
+     }
+    }
+   },
+   "guidanceLevel": 1
+  },
+  "unminified-css": {
+   "id": "unminified-css",
+   "title": "Minify CSS",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 0,
+   "numericUnit": "millisecond",
+   "displayValue": "",
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "opportunity",
+    "headings": [],
+    "items": [],
+    "overallSavingsMs": 0,
+    "overallSavingsBytes": 0,
+    "sortedBy": [
+     "wastedBytes"
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "metricSavings": {
+      "FCP": 0,
+      "LCP": 0
+     }
+    }
+   },
+   "guidanceLevel": 3
+  },
+  "unminified-javascript": {
+   "id": "unminified-javascript",
+   "title": "Minify JavaScript",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 0,
+   "numericUnit": "millisecond",
+   "displayValue": "",
+   "warnings": [],
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "opportunity",
+    "headings": [],
+    "items": [],
+    "overallSavingsMs": 0,
+    "overallSavingsBytes": 0,
+    "sortedBy": [
+     "wastedBytes"
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "metricSavings": {
+      "FCP": 0,
+      "LCP": 0
+     }
+    }
+   },
+   "guidanceLevel": 3
+  },
+  "layout-shifts": {
+   "id": "layout-shifts",
+   "title": "Avoid large layout shifts",
+   "score": null,
+   "scoreDisplayMode": "notApplicable",
+   "metricSavings": {
+    "CLS": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "node",
+      "valueType": "node",
+      "subItemsHeading": {
+       "key": "extra"
+      },
+      "label": "Element"
+     },
+     {
+      "key": "score",
+      "valueType": "numeric",
+      "subItemsHeading": {
+       "key": "cause",
+       "valueType": "text"
+      },
+      "granularity": 0.001,
+      "label": "Layout shift score"
+     }
+    ],
+    "items": []
+   },
+   "guidanceLevel": 2
+  },
+  "render-blocking-insight": {
+   "id": "render-blocking-insight",
+   "title": "Render-blocking requests",
+   "score": 0,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 1584,
+   "numericUnit": "millisecond",
+   "displayValue": "Est savings of 1,580 ms",
+   "metricSavings": {
+    "FCP": 1600,
+    "LCP": 1600
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL"
+     },
+     {
+      "key": "totalBytes",
+      "valueType": "bytes",
+      "label": "Transfer Size"
+     },
+     {
+      "key": "wastedMs",
+      "valueType": "timespanMs",
+      "label": "Duration"
+     }
+    ],
+    "items": [
+     {
+      "url": "http://127.0.0.1:4000/big.js",
+      "totalBytes": 110741,
+      "wastedMs": 1589
+     },
+     {
+      "url": "http://cdn.example.test:4000/lib.js",
+      "totalBytes": 20129,
+      "wastedMs": 849
+     },
+     {
+      "url": "http://127.0.0.1:4000/big.css",
+      "totalBytes": 96570,
+      "wastedMs": 1289
+     }
+    ]
+   },
+   "guidanceLevel": 3
+  },
+  "image-delivery-insight": {
+   "id": "image-delivery-insight",
+   "title": "Improve image delivery",
+   "score": 0.5,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 33587,
+   "numericUnit": "byte",
+   "displayValue": "Est savings of 33 KiB",
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "node",
+      "valueType": "node",
+      "label": ""
+     },
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL",
+      "subItemsHeading": {
+       "key": "reason",
+       "valueType": "text"
+      }
+     },
+     {
+      "key": "totalBytes",
+      "valueType": "bytes",
+      "label": "Resource Size"
+     },
+     {
+      "key": "wastedBytes",
+      "valueType": "bytes",
+      "label": "Est Savings",
+      "subItemsHeading": {
+       "key": "wastedBytes",
+       "valueType": "bytes"
+      }
+     }
+    ],
+    "items": [
+     {
+      "node": {
+       "type": "node",
+       "selector": "body > main > img",
+       "snippet": "<img src=\"http://cdn.example.test:4000/partner.png\" alt=\"Partner\" style=\"width:200px\">",
+       "nodeLabel": "Partner"
+      },
+      "url": "http://cdn.example.test:4000/partner.png",
+      "totalBytes": 28284,
+      "wastedBytes": 21213,
+      "subItems": {
+       "type": "subitems",
+       "items": [
+        {
+         "reason": "This image file is larger than it needs to be (700x700) for its displayed dimensions (350x350). Use responsive images to reduce the image download size.",
+         "wastedBytes": 21213
+        }
+       ]
+      }
+     },
+     {
+      "node": {
+       "type": "node",
+       "selector": "body > main > img#hero",
+       "snippet": "<img id=\"hero\" src=\"/hero.png\" width=\"300\" height=\"300\" alt=\"Hero\">",
+       "nodeLabel": "Hero"
+      },
+      "url": "http://127.0.0.1:4000/hero.png",
+      "totalBytes": 28284,
+      "wastedBytes": 12374,
+      "subItems": {
+       "type": "subitems",
+       "items": [
+        {
+         "reason": "This image file is larger than it needs to be (700x700) for its displayed dimensions (525x525). Use responsive images to reduce the image download size.",
+         "wastedBytes": 12374
+        }
+       ]
+      }
+     }
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "wastedBytes": 33587
+    }
+   },
+   "guidanceLevel": 3
+  },
+  "cache-insight": {
+   "id": "cache-insight",
+   "title": "Use efficient cache lifetimes",
+   "score": 0,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 284254,
+   "numericUnit": "byte",
+   "displayValue": "Est savings of 278 KiB",
+   "metricSavings": {
+    "FCP": 900,
+    "LCP": 900
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "Request"
+     },
+     {
+      "key": "cacheLifetimeMs",
+      "valueType": "ms",
+      "label": "Cache TTL",
+      "displayUnit": "duration"
+     },
+     {
+      "key": "totalBytes",
+      "valueType": "bytes",
+      "label": "Transfer Size",
+      "displayUnit": "kb",
+      "granularity": 1
+     }
+    ],
+    "items": [
+     {
+      "url": "http://127.0.0.1:4000/big.js",
+      "cacheLifetimeMs": 0,
+      "totalBytes": 110741,
+      "wastedBytes": 110741
+     },
+     {
+      "url": "http://127.0.0.1:4000/big.css",
+      "cacheLifetimeMs": 0,
+      "totalBytes": 96570,
+      "wastedBytes": 96570
+     },
+     {
+      "url": "http://127.0.0.1:4000/hero.png",
+      "cacheLifetimeMs": 0,
+      "totalBytes": 28407,
+      "wastedBytes": 28407
+     },
+     {
+      "url": "http://cdn.example.test:4000/partner.png",
+      "cacheLifetimeMs": 0,
+      "totalBytes": 28407,
+      "wastedBytes": 28407
+     },
+     {
+      "url": "http://cdn.example.test:4000/lib.js",
+      "cacheLifetimeMs": 0,
+      "totalBytes": 20129,
+      "wastedBytes": 20129
+     }
+    ],
+    "sortedBy": [
+     "wastedBytes"
+    ],
+    "skipSumming": [
+     "cacheLifetimeMs"
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "wastedBytes": 284254
+    }
+   },
+   "guidanceLevel": 3
+  },
+  "document-latency-insight": {
+   "id": "document-latency-insight",
+   "title": "Document request latency",
+   "score": 0.5,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 0,
+   "numericUnit": "millisecond",
+   "displayValue": "Est savings of 62 KiB",
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "checklist",
+    "items": {
+     "noRedirects": {
+      "label": "Avoids redirects",
+      "value": true
+     },
+     "serverResponseIsFast": {
+      "label": "Server responds quickly (observed 89 ms)",
+      "value": true
+     },
+     "usesCompression": {
+      "label": "No compression applied",
+      "value": false
+     }
+    },
+    "debugData": {
+     "type": "debugdata",
+     "redirectDuration": 0,
+     "serverResponseTime": 89,
+     "uncompressedResponseBytes": 63078,
+     "wastedBytes": 63078
+    }
+   },
+   "guidanceLevel": 3
+  },
+  "dom-size-insight": {
+   "id": "dom-size-insight",
+   "title": "Optimize DOM size",
+   "score": 1,
+   "scoreDisplayMode": "numeric",
+   "numericValue": 3630,
+   "numericUnit": "element",
+   "metricSavings": {
+    "INP": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "statistic",
+      "valueType": "text",
+      "label": "Statistic"
+     },
+     {
+      "key": "node",
+      "valueType": "node",
+      "label": "Element"
+     },
+     {
+      "key": "value",
+      "valueType": "numeric",
+      "label": "Value"
+     }
+    ],
+    "items": [
+     {
+      "statistic": "Total elements",
+      "value": {
+       "type": "numeric",
+       "granularity": 1,
+       "value": 3630
+      }
+     },
+     {
+      "statistic": "DOM depth",
+      "node": {
+       "type": "node",
+       "selector": "main > div.grid > div.c > span",
+       "snippet": "<span>",
+       "nodeLabel": "Item 0"
+      },
+      "value": {
+       "type": "numeric",
+       "granularity": 1,
+       "value": 5
+      }
+     },
+     {
+      "statistic": "Most children",
+      "node": {
+       "type": "node",
+       "selector": "body > main > div.grid",
+       "snippet": "<div class=\"grid\">",
+       "nodeLabel": "Item 0\nItem 1\nItem 2\nItem 3\nItem 4\nItem 5\nItem 6\nItem 7\nItem"
+      },
+      "value": {
+       "type": "numeric",
+       "granularity": 1,
+       "value": 1800
+      }
+     }
+    ],
+    "debugData": {
+     "type": "debugdata",
+     "totalElements": 3630,
+     "maxChildren": 1800,
+     "maxDepth": 5
+    }
+   },
+   "guidanceLevel": 3
+  },
+  "modern-http-insight": {
+   "id": "modern-http-insight",
+   "title": "Modern HTTP",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 0,
+   "numericUnit": "millisecond",
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL"
+     },
+     {
+      "key": "protocol",
+      "valueType": "text",
+      "label": "Protocol"
+     }
+    ],
+    "items": []
+   },
+   "guidanceLevel": 3
+  },
+  "third-parties-insight": {
+   "id": "third-parties-insight",
+   "title": "3rd parties",
+   "score": 1,
+   "scoreDisplayMode": "informative",
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "entity",
+      "valueType": "text",
+      "label": "3rd party",
+      "subItemsHeading": {
+       "key": "url",
+       "valueType": "url"
+      }
+     },
+     {
+      "key": "transferSize",
+      "granularity": 1,
+      "valueType": "bytes",
+      "label": "Transfer size",
+      "subItemsHeading": {
+       "key": "transferSize"
+      }
+     },
+     {
+      "key": "mainThreadTime",
+      "granularity": 1,
+      "valueType": "ms",
+      "label": "Main thread time",
+      "subItemsHeading": {
+       "key": "mainThreadTime"
+      }
+     }
+    ],
+    "items": [
+     {
+      "entity": "example.test",
+      "mainThreadTime": 0.444,
+      "transferSize": 48536,
+      "subItems": {
+       "type": "subitems",
+       "items": [
+        {
+         "url": "http://cdn.example.test:4000/lib.js",
+         "mainThreadTime": 0.444,
+         "transferSize": 20129
+        },
+        {
+         "url": "http://cdn.example.test:4000/partner.png",
+         "mainThreadTime": 0,
+         "transferSize": 28407
+        }
+       ]
+      }
+     }
+    ],
+    "isEntityGrouped": true
+   },
+   "guidanceLevel": 3
+  },
+  "cls-culprits-insight": {
+   "id": "cls-culprits-insight",
+   "title": "Layout shift culprits",
+   "score": 1,
+   "scoreDisplayMode": "numeric",
+   "metricSavings": {
+    "CLS": 0
+   },
+   "details": {
+    "type": "list",
+    "items": []
+   },
+   "guidanceLevel": 3
+  },
+  "lcp-breakdown-insight": {
+   "id": "lcp-breakdown-insight",
+   "title": "LCP breakdown",
+   "score": 1,
+   "scoreDisplayMode": "informative",
+   "metricSavings": {
+    "LCP": 0
+   },
+   "details": {
+    "type": "list",
+    "items": [
+     {
+      "type": "table",
+      "headings": [
+       {
+        "key": "label",
+        "valueType": "text",
+        "label": "Subpart"
+       },
+       {
+        "key": "duration",
+        "valueType": "ms",
+        "label": "Duration"
+       }
+      ],
+      "items": [
+       {
+        "subpart": "timeToFirstByte",
+        "label": "Time to first byte",
+        "duration": 94.616
+       },
+       {
+        "subpart": "elementRenderDelay",
+        "label": "Element render delay",
+        "duration": 226.872
+       }
+      ]
+     },
+     {
+      "type": "node",
+      "selector": "body > main > p",
+      "snippet": "<p>",
+      "nodeLabel": "Quality handmade goods shipped worldwide with free returns. "
+     }
+    ]
+   },
+   "guidanceLevel": 3
+  },
+  "lcp-discovery-insight": {
+   "id": "lcp-discovery-insight",
+   "title": "LCP request discovery",
+   "score": null,
+   "scoreDisplayMode": "notApplicable",
+   "guidanceLevel": 3
+  },
+  "legacy-javascript-insight": {
+   "id": "legacy-javascript-insight",
+   "title": "Legacy JavaScript",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 0,
+   "numericUnit": "byte",
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "subItemsHeading": {
+       "key": "location",
+       "valueType": "source-location"
+      },
+      "label": "URL"
+     },
+     {
+      "key": null,
+      "valueType": "code",
+      "subItemsHeading": {
+       "key": "signal"
+      },
+      "label": ""
+     },
+     {
+      "key": "wastedBytes",
+      "valueType": "bytes",
+      "label": "Wasted bytes"
+     }
+    ],
+    "items": [],
+    "debugData": {
+     "type": "debugdata",
+     "wastedBytes": 0
+    }
+   },
+   "guidanceLevel": 2
+  },
+  "duplicated-javascript-insight": {
+   "id": "duplicated-javascript-insight",
+   "title": "Duplicated JavaScript",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 0,
+   "numericUnit": "byte",
+   "metricSavings": {
+    "FCP": 0,
+    "LCP": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "source",
+      "valueType": "code",
+      "subItemsHeading": {
+       "key": "url",
+       "valueType": "url"
+      },
+      "label": "Source"
+     },
+     {
+      "key": "wastedBytes",
+      "valueType": "bytes",
+      "subItemsHeading": {
+       "key": "sourceTransferBytes"
+      },
+      "granularity": 10,
+      "label": "Duplicated bytes"
+     }
+    ],
+    "items": [],
+    "debugData": {
+     "type": "debugdata",
+     "wastedBytes": 0
+    }
+   },
+   "guidanceLevel": 2
+  },
+  "font-display-insight": {
+   "id": "font-display-insight",
+   "title": "Font display",
+   "score": 1,
+   "scoreDisplayMode": "metricSavings",
+   "numericValue": 0,
+   "numericUnit": "millisecond",
+   "metricSavings": {
+    "INP": 0
+   },
+   "details": {
+    "type": "table",
+    "headings": [
+     {
+      "key": "url",
+      "valueType": "url",
+      "label": "URL"
+     },
+     {
+      "key": "wastedMs",
+      "valueType": "ms",
+      "label": "Est Savings"
+     }
+    ],
+    "items": [],
+    "skipSumming": [
+     "wastedMs"
+    ]
+   },
+   "guidanceLevel": 3
+  }
+ }
+}

@@ -1,0 +1,41 @@
+{
+  "version": "0.1.20260101",
+  "status_code": 20000,
+  "status_message": "Ok.",
+  "time": "7.8 sec.",
+  "cost": 0.004,
+  "tasks_count": 1,
+  "tasks_error": 0,
+  "tasks": [
+    {
+      "id": "12071200-1234-0004-0000-dddddddddddd",
+      "status_code": 20000,
+      "status_message": "Ok.",
+      "time": "7.7 sec.",
+      "cost": 0.004,
+      "result_count": 1,
+      "path": ["v3", "serp", "google", "ai_mode", "live", "advanced"],
+      "data": { "keyword": "where can I get running shoes fitted in Austin" },
+      "result": [
+        {
+          "keyword": "where can I get running shoes fitted in Austin",
+          "type": "ai_mode",
+          "item_types": ["ai_overview"],
+          "items_count": 1,
+          "items": [
+            {
+              "type": "ai_overview",
+              "rank_group": 1,
+              "rank_absolute": 1,
+              "markdown": "Several Austin stores offer gait analysis. Acme Running is a well reviewed local option.",
+              "items": [],
+              "references": [
+                { "type": "ai_overview_reference", "source": "Acme Running", "domain": "www.acmerunning.com", "url": "https://www.acmerunning.com/fit/", "title": "Free gait analysis", "text": "..." }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

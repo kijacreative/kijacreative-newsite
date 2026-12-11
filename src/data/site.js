@@ -1,5 +1,48 @@
 /* Site-wide constants. Everything a page needs about "the site" lives here. */
 
+/* Where the website analyzer (Kija Signal Test) is deployed. The home page frames its one-field form directly below
+   the hero (src/pages/home-b.js, the "analyzer" section). The analyzer lives in website-analyzer/ and is a separate
+   deployment: this site only points at it.
+
+   analyze.kijacreative.com is a PROPOSED host name. Nothing is deployed there yet, so confirm it (or change it)
+   before this section goes live, and add this site's origins to EMBED_ALLOWED_ORIGINS on the analyzer.
+
+   The section is OPT-IN, so a build that nobody configured for it leaves it out. It is included when
+     - KIJA_ANALYZER_ORIGIN names the deployed analyzer (any build: production, GHL fragments, staging, local), or
+     - Vercel says this is a preview build (VERCEL_ENV=preview), which uses the proposed host name so the section can
+       be reviewed before anything is deployed.
+   A production build, a local `npm run build` and the dist/ghl fragments built from it all leave it out unless
+   KIJA_ANALYZER_ORIGIN is set, so merging this does not by itself publish a link to a name nobody operates. If the
+   host does not expose Vercel's system variables, the answer is "left out", never "included".
+   The origin must be https. http is accepted for a loopback address so a local build can be looked at; the analyzer only
+   lets https origins frame it (EMBED_ALLOWED_ORIGINS), so from a local http page the frame stays hidden and the plain link
+   shows. A production build (VERCEL_ENV=production) requires a public DNS name. */
+export const ANALYZER_DEFAULT_ORIGIN = 'https://analyze.kijacreative.com';
+const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
+export function analyzerOrigin(raw = process.env.KIJA_ANALYZER_ORIGIN || ANALYZER_DEFAULT_ORIGIN) {
+  let u;
+  try { u = new URL(raw); } catch { throw new Error(`KIJA_ANALYZER_ORIGIN is not a URL: ${JSON.stringify(raw)}`); }
+  const loopback = LOOPBACK.includes(u.hostname);
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) throw new Error(`analyzer origin must be https (or http on a loopback address): ${raw}`);
+  if (u.username || u.password) throw new Error('analyzer origin must not carry credentials');
+  if ((u.pathname !== '/' && u.pathname !== '') || u.search || u.hash) throw new Error(`analyzer origin must be a bare origin, without a path: ${raw}`);
+  return u.origin;
+}
+/* A host a visitor's browser can reach on the public internet: a DNS name with a dot, not an IP literal and not a
+   reserved or local suffix. Anything else on a production build is a mistake (a staging or loopback address). */
+export function isPublicDnsName(host) {
+  const h = String(host).toLowerCase().replace(/\.$/, '');
+  if (!h.includes('.') || h.startsWith('[') || /^[0-9.]+$/.test(h) || /^0x[0-9a-f]+$/i.test(h)) return false;
+  return !/(^|\.)(localhost|local|localdomain|internal|intranet|lan|home|corp|test|example|invalid|onion|arpa)$/.test(h) && !/(^|\.)example\.(com|net|org)$/.test(h);
+}
+export function analyzerConfig(env = process.env) {
+  const explicit = env.KIJA_ANALYZER_ORIGIN || '';
+  const origin = analyzerOrigin(explicit || ANALYZER_DEFAULT_ORIGIN);
+  const host = new URL(origin).hostname;
+  if (env.VERCEL_ENV === 'production' && !isPublicDnsName(host)) throw new Error(`a production build needs a public host name for the analyzer, not ${host}`);
+  return { origin, explicit: Boolean(explicit), enabled: Boolean(explicit) || env.VERCEL_ENV === 'preview' };
+}
+
 export const site = {
   name: 'Kija Creative',
   domain: 'kijacreative.com',
@@ -40,6 +83,10 @@ export const site = {
   // function ships with the site. Change to the absolute URL when the pages
   // are pasted into GHL, since the site is then on a different origin.
   leadEndpoint: '/api/lead',
+
+  // The website analyzer's deployed origin and whether the home page shows it; see analyzerConfig() above. A getter, so
+  // code that only needs other site constants (the lead function) never evaluates it.
+  get analyzer() { return analyzerConfig(); },
 
   // GHL — see CLAUDE.md before changing any of these.
   ghl: {

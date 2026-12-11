@@ -1,0 +1,111 @@
+{
+  "kind": "pagespeedonline#result",
+  "captchaResult": "CAPTCHA_NOT_NEEDED",
+  "id": "https://example.test/",
+  "loadingExperience": {
+    "id": "https://example.test/",
+    "metrics": {
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": {
+        "percentile": 5,
+        "distributions": [
+          { "min": 0, "max": 10, "proportion": 0.9017 },
+          { "min": 10, "max": 25, "proportion": 0.0612 },
+          { "min": 25, "proportion": 0.0371 }
+        ],
+        "category": "FAST"
+      },
+      "EXPERIMENTAL_TIME_TO_FIRST_BYTE": {
+        "percentile": 620,
+        "distributions": [
+          { "min": 0, "max": 800, "proportion": 0.7421 },
+          { "min": 800, "max": 1800, "proportion": 0.2012 },
+          { "min": 1800, "proportion": 0.0567 }
+        ],
+        "category": "FAST"
+      },
+      "FIRST_CONTENTFUL_PAINT_MS": {
+        "percentile": 1650,
+        "distributions": [
+          { "min": 0, "max": 1800, "proportion": 0.6733 },
+          { "min": 1800, "max": 3000, "proportion": 0.2102 },
+          { "min": 3000, "proportion": 0.1165 }
+        ],
+        "category": "FAST"
+      },
+      "INTERACTION_TO_NEXT_PAINT": {
+        "percentile": 180,
+        "distributions": [
+          { "min": 0, "max": 200, "proportion": 0.7612 },
+          { "min": 200, "max": 500, "proportion": 0.1921 },
+          { "min": 500, "proportion": 0.0467 }
+        ],
+        "category": "FAST"
+      },
+      "LARGEST_CONTENTFUL_PAINT_MS": {
+        "percentile": 2100,
+        "distributions": [
+          { "min": 0, "max": 2500, "proportion": 0.7123 },
+          { "min": 2500, "max": 4000, "proportion": 0.1812 },
+          { "min": 4000, "proportion": 0.1065 }
+        ],
+        "category": "FAST"
+      }
+    },
+    "overall_category": "FAST",
+    "initial_url": "https://example.test/"
+  },
+  "originLoadingExperience": {
+    "id": "https://example.test",
+    "metrics": {
+      "CUMULATIVE_LAYOUT_SHIFT_SCORE": {
+        "percentile": 14,
+        "distributions": [
+          { "min": 0, "max": 10, "proportion": 0.71 },
+          { "min": 10, "max": 25, "proportion": 0.19 },
+          { "min": 25, "proportion": 0.1 }
+        ],
+        "category": "AVERAGE"
+      },
+      "EXPERIMENTAL_TIME_TO_FIRST_BYTE": {
+        "percentile": 950,
+        "distributions": [
+          { "min": 0, "max": 800, "proportion": 0.6 },
+          { "min": 800, "max": 1800, "proportion": 0.3 },
+          { "min": 1800, "proportion": 0.1 }
+        ],
+        "category": "AVERAGE"
+      },
+      "FIRST_CONTENTFUL_PAINT_MS": {
+        "percentile": 2400,
+        "distributions": [
+          { "min": 0, "max": 1800, "proportion": 0.5 },
+          { "min": 1800, "max": 3000, "proportion": 0.3 },
+          { "min": 3000, "proportion": 0.2 }
+        ],
+        "category": "AVERAGE"
+      },
+      "INTERACTION_TO_NEXT_PAINT": {
+        "percentile": 320,
+        "distributions": [
+          { "min": 0, "max": 200, "proportion": 0.55 },
+          { "min": 200, "max": 500, "proportion": 0.3 },
+          { "min": 500, "proportion": 0.15 }
+        ],
+        "category": "AVERAGE"
+      },
+      "LARGEST_CONTENTFUL_PAINT_MS": {
+        "percentile": 3400,
+        "distributions": [
+          { "min": 0, "max": 2500, "proportion": 0.52 },
+          { "min": 2500, "max": 4000, "proportion": 0.28 },
+          { "min": 4000, "proportion": 0.2 }
+        ],
+        "category": "AVERAGE"
+      }
+    },
+    "overall_category": "AVERAGE",
+    "initial_url": "https://example.test/"
+  },
+  "analysisUTCTimestamp": "2026-12-07T11:59:41.123Z",
+  "version": { "major": 1, "minor": 0 }
+}
