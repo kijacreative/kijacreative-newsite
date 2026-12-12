@@ -44,7 +44,7 @@ Recurring monitoring and re-measurement with a budget cap per monitor, progress 
 
 - Independent security review of the network layer, the browser proxy and the link model; a penetration test before public launch.
 - A full Content-Security-Policy.
-- Fix the database connection's certificate verification (`src/lib/db/index.ts` turns it off for non-local Postgres).
+- Turn on the database connection's certificate verification (`sslmode=verify-full` in `DATABASE_URL`) once the provider's certificate is confirmed to verify; the default does not verify it, as the providers' own guides do.
 - Run the browser end-to-end suite (`npm run e2e`) in CI after every build.
 - Decide the product name before the crawler's name goes into any third party's logs in production.
 - Keep Next.js current: 16.5.1 is pinned exactly; re-run `npm audit --omit=dev` on every dependency change.

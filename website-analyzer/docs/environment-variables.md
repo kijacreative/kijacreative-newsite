@@ -8,7 +8,7 @@ Everything is optional except where marked. A missing key switches off the one d
 
 | Variable | Needed | Default | What it does |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | **Production** | none | Postgres connection string. Without it the embedded PGlite database in `PGLITE_DATA_DIR` is used, and production start refuses unless `PGLITE_DATA_DIR` is set. Do not use PGlite on a host with a read-only or temporary disk. |
+| `DATABASE_URL` | **Production** | none | Postgres connection string, as the provider gives it (`?sslmode=require` is fine: the app reads the SSL setting itself, and `sslmode=verify-full` turns certificate verification on). Without it the embedded PGlite database in `PGLITE_DATA_DIR` is used, and production start refuses unless `PGLITE_DATA_DIR` is set. Do not use PGlite on a host with a read-only or temporary disk. |
 | `PGLITE_DATA_DIR` | no | `.data/pglite` | Where the embedded development database lives. |
 | `PUBLIC_BASE_URL` | production, **at build time** | `http://localhost:3000` | Public address with no trailing slash. Used for canonical links, `robots.txt` and `sitemap.xml`. These are generated when the app is **built**, so set it in the build environment. A build without it prints a warning and publishes `localhost` addresses. |
 | `IP_HASH_SALT` | recommended | random per process | Salt for the one-way hash kept of each visitor's network address. Without it, limits reset on restart and differ between instances. Generate with `openssl rand -hex 32`. |

@@ -78,9 +78,10 @@ src/
     cases.js            9 case studies. PROOF RULE enforced in comments.
     services.js         5 capability lines against the 8-block skeleton.
     offers.js           5 packages. Pricing posture lives here.
-  templates/            layout.js (page shell, A/B redirect), blocks.js (reusable blocks).
-  pages/                One module per page family.
-  widgets/              brand-signal-test.js, fit-finder.js, lead-form.js
+  templates/            layout.js (page shell, A/B redirect), blocks.js (reusable blocks),
+                        analyzer.js (analyzer slot + loader), signal-screen.js (the wave figure).
+  pages/                One module per page family. website-check.js is the analyzer's campaign landing page.
+  widgets/              brand-signal-test.js, fit-finder.js, lead-form.js, signal-screen.js
 server/
   ghl-proxy.mjs         The only code that may hold the GHL token.
 scripts/                check.mjs, vitals.mjs
@@ -143,18 +144,34 @@ These are load-bearing. Changing one is a decision, not a tweak.
 
 `website-analyzer/` is a separate Next.js project (Kija Signal Test: crawl, score, compare, report). It has its own
 `package.json` and deployment and is **not** part of this build: `build.mjs` never reads it, and `vercel.json` here does not
-deploy it. The one place this site touches it is the home page, where a section directly below the hero frames the analyzer's
-one-field form (`analyzerSection()` in `src/pages/home-b.js`, styles `.kb-analyzer` in `global.css`). The analyzer's address is
-`site.analyzer.origin` in `src/data/site.js`; its default `analyze.kijacreative.com` is a proposed name, not a live host, so
-confirm it before launch. The section is **opt-in**: a build includes it only when `KIJA_ANALYZER_ORIGIN` is set (any build) or
-Vercel reports a preview build (`VERCEL_ENV=preview`, which uses the proposed default so the section can be reviewed). A
+deploy it. This site touches it in three places, each framing the analyzer's one-field form (the shared frame is
+`src/templates/analyzer.js`, the styles `.kb-analyzer` and `.ks-*` in `global.css`): a section directly below the hero on the
+home page (`analyzerSection()` in `src/pages/home-b.js`); the Signal Test page, `/the-kija-method` and its A/B variants, split
+horizontally with the website check on top, the brand test just below it and the animated signal screen beside both
+(`testsSplit()` in `src/pages/capture.js`, `src/widgets/signal-screen.js`); and `/website-check`, its own noindex landing page
+for campaign links (`src/pages/website-check.js`, built only when the section is on). The analyzer's address is
+`site.analyzer.origin` in `src/data/site.js`; its default is the analyzer's own Vercel address,
+`https://kijacreative-analyzer.vercel.app` (no custom host name exists; read the note in `src/data/site.js` before adding one).
+The section is **opt-in**: a build includes it only when `KIJA_ANALYZER_ORIGIN` is set (any build) or
+Vercel reports a preview build (`VERCEL_ENV=preview`, which uses the default so the section can be reviewed). A
 production build, a local `npm run build` and the `dist/ghl/` fragments built from it all leave it out otherwise, so a GHL paste
 never carries a link to a host nobody operates; set `KIJA_ANALYZER_ORIGIN` when building fragments that should include it. A
 production build refuses an IP literal, `localhost` or a local or reserved host name (`.local`, `.internal`, `.test`, `.example`,
-`example.com` and similar). `npm run check` (run it with the same environment as the build) fails if the section moves away
-from the hero, loses its fallback link or loader, or appears where it should not, in `dist/index.html` and `dist/ghl/home.html`
-alike. When the section goes live, re-run `npm run vitals` (non-negotiable 13): the frame and loader change the published LCP,
-CLS and weight.
+`example.com` and similar). With the section off, the Signal Test page is the single-column brand test it was and
+`/website-check` is not built. `npm run check` (run it with the same environment as the build) fails if the frame moves out of
+its place on any of the three pages (below the hero; above the brand test, with the screen beside both; first on the landing
+page), loses its fallback link or loader, if the landing page stops being noindex or reaches the sitemap, or if the frame appears
+on any other page, in the pages and in the matching `dist/ghl/` fragments alike. The Kija site emits the loader `async`, not
+`defer`: deferred scripts run in document order, so a slow analyzer host would hold back `global.js` and the brand test; the
+check fails a loader that is not async. The brand test dispatches a `kija:signal-result` window event (`{score, band, pillars}`, the four areas' percentages) when
+it shows a result, so the signal screen can settle on the visitor's own band and light each chip from its area (message,
+look, conversion, consistency = Positioning, Identity, Digital presence, System clarity); nothing else depends on it.
+Before the section goes live, `/privacy` and `/terms` (`src/pages/misc.js`) have to cover it: they say forms on this site
+send names, emails and quiz answers to the CRM and analytics, and the address typed into the frame goes to the analyzer's own
+service instead (`website-analyzer/src/app/(kija)/privacy/page.tsx` says what that keeps and for how long). Campaign visits
+to `/website-check` are measured by the site's own `page_view` and UTM capture; a scan started inside the frame is not an
+event on the Kija side. When the section goes live, re-run `npm run vitals` (non-negotiable 13): the frame and
+loader change the published LCP, CLS and weight.
 
 ## ProofMail
 
@@ -237,7 +254,8 @@ In GHL → Funnel → Settings → Custom CSS/JS, paste:
   `window.KIJA_ASSET_BASE = 'https://<vercel host>'` set before it so it can
   fetch `/assets/vendor/gsap.min.js` from the standalone deploy
 
-Widget scripts (`brand-signal-test.js`, `fit-finder.js`, `lead-form.js`) go on
+Widget scripts (`brand-signal-test.js`, `fit-finder.js`, `lead-form.js`, and, when the analyzer is on, `signal-screen.js`
+on `/the-kija-method` and its variants and on `/website-check`) go on
 the pages that need them — `manifest.json` says which. Host them somewhere with
 a stable URL, or inline them into the page's code block.
 
@@ -411,7 +429,7 @@ you nothing. **Minimum 200 sessions per variant before calling anything.**
 | Test | Variants | Dimension |
 | --- | --- | --- |
 | `book` | a1 calendar first / a2 three questions first | Qualification placement |
-| `signal_test` | b1 score free / b2 email gate / b3 short ungated | Gate position and length |
+| `signal_test` | b1 score free / b2 email gate / b3 short ungated | Gate position and length. With the analyzer on, the page also carries the website check above the quiz, so `signal_test` numbers from before and after are not comparable |
 | `brand_review` | c1 "free" / c2 "apply, limited slots" | Value framing |
 | `fit_finder` | d1 conversational / d2 structured | Interaction model |
 | `launch_kit` | a price shown / b price hidden | Pricing posture (Decision 5) |

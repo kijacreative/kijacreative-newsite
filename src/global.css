@@ -1015,6 +1015,45 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 .kb-analyzer__frame:not([data-kgi-ready]) iframe{position:absolute;top:0;left:0;right:0;visibility:hidden}
 .kb-analyzer__frame[data-kgi-ready] .kb-analyzer__fallback{display:none}
 
+/* The website check beyond the home page. The slot and frame rules above are shared by every placement.
+   Signal Test page (testsSplit in src/pages/capture.js): the tests are split horizontally, the website check on top
+   and the brand test just below, and the signal screen rides beside both: sticky on wide viewports, above the tests
+   on narrow ones. Website-check page (src/pages/website-check.js): the frame under the hero, then the screen beside
+   the invitation to take the brand test. */
+.ks-split__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:clamp(32px,5vw,72px);align-items:start}
+.ks-split__tests,.ks-test{min-width:0}
+.ks-test+.ks-test{margin-top:clamp(32px,4vw,56px);padding-top:clamp(32px,4vw,56px);border-top:2px solid var(--k-ink-line);
+  /* a link to #signal-test lands with the kicker, not the divider above it, under the nav */
+  scroll-margin-top:calc(-1 * clamp(32px,4vw,56px) - 2px)}
+.ks-test .kb-h2{font-size:clamp(2rem,1.4rem + 2.4vw,3.4rem)}
+.ks-test__widget{margin-top:clamp(20px,3vw,32px)}
+.ks-split__screen{position:sticky;top:calc(var(--k-nav-h) + 24px)}
+@media(max-width:1100px){
+  .ks-split__grid{grid-template-columns:minmax(0,1fr)}
+  .ks-split__screen{position:static;order:-1}
+  .ks-split__screen .kb-wave svg{height:clamp(110px,24vw,160px)}
+}
+/* The word beside the chips changes length as the signal tunes, so on these pages it gets its own row: the caption is the same
+   height whatever the word, and a single-column page does not shift while the screen is on screen. */
+.kb-wave.ks-wave figcaption{flex-direction:column;align-items:flex-start;gap:10px}
+/* Forced colours: the lit state is the fill, which the system palette flattens, so lit chips also get a heavier, solid border and
+   a rule under the text, unlit ones a dashed border; the wave takes the text colour. */
+@media(forced-colors:active){
+  .ks-wave .kb-gap{border:1px dashed CanvasText}
+  .ks-wave .kb-gap.is-on{border:2px solid CanvasText;text-decoration:underline;font-weight:900}
+  .ks-wave .kb-wave__line{stroke:CanvasText}
+  .ks-wave .kb-wave__ghost{stroke:GrayText}
+}
+.ks-landing__top{padding-block:clamp(24px,5vw,64px) 0}
+.ks-landing__label{text-transform:none;text-wrap:wrap}
+.ks-landing__title{margin-top:14px;font-size:clamp(2.5rem,1.6rem + 5.2vw,6.25rem)}
+.ks-landing__lede{margin-top:20px;max-width:58ch}
+.ks-landing__h{margin-top:12px;max-width:20ch}
+.ks-areas{list-style:none;padding:0;margin:24px 0 0;display:flex;flex-wrap:wrap;gap:10px}
+.ks-areas li{padding:8px 16px;border:2px solid var(--k-ink);border-radius:var(--k-r-pill);font-weight:700;font-size:var(--k-t-sm)}
+.ks-landing__bridge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+@media(max-width:820px){.ks-landing__bridge{grid-template-columns:minmax(0,1fr)}}
+
 /* signal */
 .kb-signal{padding:var(--k-section) 0;border-top:2px solid var(--k-ink-line)}
 .kb-signal__grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}

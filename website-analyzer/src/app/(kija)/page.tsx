@@ -6,7 +6,7 @@ import { ScanForm } from "./_components/ScanForm";
 
 export const metadata: Metadata = {
   title: { absolute: `Is your website working as hard as you are? | ${COMPANY_NAME}` },
-  description: "Enter your website address and get a plain-language analysis of how it performs in search and for customers, with the evidence behind every finding. Free, no account.",
+  description: "Enter your website address and get a plain-language report on how your site is built, how search engines read it and how clearly it leads a customer to act, with the evidence behind every finding. Free, no account.",
   alternates: { canonical: "/" },
 };
 
@@ -30,7 +30,7 @@ export default function Home() {
           Is your website working as hard as you are?
         </h1>
         <p className="gi-lede">
-          Enter your address. In a few minutes you get a plain-language report on how your site performs in search and for customers, with the evidence behind every finding.
+          Enter your address. You get a plain-language report on how your site is built, how search engines read it and how clearly it leads a customer to act, with the evidence behind every finding.
         </p>
         <ScanForm id="home" />
       </section>

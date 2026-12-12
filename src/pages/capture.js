@@ -1,5 +1,7 @@
 import { esc, abRedirect } from '../templates/layout.js';
 import { head, hero, cards, ctaBand, caseCard } from '../templates/blocks.js';
+import { analyzerOn, analyzerSlot, analyzerLoader, analyzerReport } from '../templates/analyzer.js';
+import { signalScreen } from '../templates/signal-screen.js';
 import { site } from '../data/site.js';
 import { bySlug } from '../data/cases.js';
 
@@ -45,20 +47,61 @@ const B_COPY = {
   b3: { n: 'six', time: 'About 90 seconds', title: 'What is your brand<br>really saying?', sub: 'Answer 6 quick questions and find out where your brand is getting lost, losing trust, or missing the mark.' }
 };
 
+/* The brand test's mount. The widget (src/widgets/brand-signal-test.js) finds it by data-kija-widget. */
+const brandWidget = `<div class="k-widget" data-kija-widget="signal-test">
+      <div class="k-widget__skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <noscript><p class="k-dim">The Signal Test needs JavaScript. <a class="k-link" href="/book">Book a call</a> and we will run it with you instead.</p></noscript>
+    </div>`;
+
+/* The tests, once the website analyzer is part of the build (site.analyzer, src/data/site.js). One section, split
+   horizontally: the website check on top, the brand test just below it, and the signal screen beside both. The screen is
+   sticky on wide viewports, so it rides down the page with whichever test the visitor is on; its signal tunes in as they
+   move through the section (src/widgets/signal-screen.js). On narrow viewports it sits above the tests, not sticky.
+   The brand test keeps the #signal-test anchor, so links to it still land on it. A build without the analyzer leaves this
+   out and the page is the single-column brand test it was. */
+const testsSplit = () => `<section class="k-section ks-split" style="padding-top:0" id="tests" data-ks-track>
+  <div class="k-wrap ks-split__grid">
+    <div class="ks-split__tests">
+      <div class="ks-test" id="web-test" role="group" aria-labelledby="ks-web-h">
+        <p class="kb-kicker">Test 01 · Your website</p>
+        <h2 class="kb-h2" id="ks-web-h">Is your website working as hard as you are?</h2>
+        <p class="kb-sub kb-sub--sm">Enter your address and get ${analyzerReport}.</p>
+        ${analyzerSlot('cta_signal_web_fallback')}
+      </div>
+      <div class="ks-test" id="signal-test" role="group" aria-labelledby="ks-brand-h">
+        <p class="kb-kicker">Test 02 · Your brand</p>
+        <h2 class="kb-h2" id="ks-brand-h">Time to get honest</h2>
+        <p class="kb-sub kb-sub--sm">Be honest in your answers. The read is only as sharp as you are.</p>
+        <div class="ks-test__widget">
+          ${brandWidget}
+        </div>
+      </div>
+    </div>
+    <div class="ks-split__screen">
+      ${signalScreen('ks')}
+    </div>
+  </div>
+</section>
+${analyzerLoader()}`;
+
 export function signalTestPage(variant) {
   const v = variant || 'b1';
   const copy = B_COPY[v];
+  const web = analyzerOn();
   const body = `
 ${hero({
     eyebrow: 'The Kija Method · The Signal Test',
     title: copy.title,
     lede: `<b>${esc(copy.sub)}</b> Every click, scroll, email, ad, package, and first impression is either building trust or quietly losing it.`,
-    ctas: [{ label: 'Test your signal', href: '#signal-test', track: 'cta_signal_hero_start' }]
+    ctas: [
+      { label: 'Test your signal', href: '#signal-test', track: 'cta_signal_hero_start' },
+      ...(web ? [{ label: 'Check your website', href: '#web-test', style: 'k-btn--ghost', track: 'cta_signal_hero_web' }] : [])
+    ]
   })}
 
 <section class="k-section" style="padding-top:0">
   <div class="k-wrap">
-    <p class="k-label k-label--dim">How it works</p>
+    <p class="k-label k-label--dim">${web ? 'How the brand test works' : 'How it works'}</p>
     <div class="k-steps-row">
       ${[
         [`Answer ${copy.n} questions`, `Quick, honest, no fluff. ${copy.time}${copy.n === 'six' ? ', no email required to see your result' : ''}.`],
@@ -69,17 +112,14 @@ ${hero({
   </div>
 </section>
 
-<section class="k-section" style="padding-top:0" id="signal-test">
+${web ? testsSplit() : `<section class="k-section" style="padding-top:0" id="signal-test">
   <div class="k-wrap" style="max-width:820px">
     <h2 class="k-sr">The Signal Test</h2>
     <p class="k-label" style="margin-bottom:6px">Time to get honest</p>
     <p class="k-dim k-sm" style="margin-bottom:22px">Be honest in your answers. The read is only as sharp as you are.</p>
-    <div class="k-widget" data-kija-widget="signal-test">
-      <div class="k-widget__skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <noscript><p class="k-dim">The Signal Test needs JavaScript. <a class="k-link" href="/book">Book a call</a> and we will run it with you instead.</p></noscript>
-    </div>
+    ${brandWidget}
   </div>
-</section>
+</section>`}
 
 <section class="k-section k-section--line">
   <div class="k-wrap">
@@ -93,11 +133,11 @@ ${hero({
 
 <section class="k-section k-section--line">
   <div class="k-wrap">
-    ${head({ num: '02', title: 'Why this is free', sub: 'Because it is the demonstration. Creative Strategy is the hardest capability to prove on a services page, so we gave the diagnosis away instead of describing our ability to produce one.' })}
+    ${head({ num: '02', title: web ? 'Why the brand test is free' : 'Why this is free', sub: 'Because it is the demonstration. Creative Strategy is the hardest capability to prove on a services page, so we gave the diagnosis away instead of describing our ability to produce one.' })}
     ${cards([
-      { label: 'What you get', title: 'A real diagnosis', accent: 'accent', body: 'A score, a pillar breakdown and the three weakest areas named specifically — not a lead magnet with your name pasted in.' },
+      { label: web ? 'What you get from the brand test' : 'What you get', title: 'A real diagnosis', accent: 'accent', body: 'A score, a pillar breakdown and the three weakest areas named specifically — not a lead magnet with your name pasted in.' },
       { label: 'What we get', title: 'A better first call', accent: 'accent', body: 'When you do book, we already know where the problem is. The call starts at the useful part instead of the introductions.' },
-      { label: 'What happens next', title: 'Nothing you did not ask for', accent: 'mag', body: 'No countdown timer, no daily sequence, no sales call you did not book. One email, and you can leave the list from it.' }
+      { label: web ? 'What happens after the brand test' : 'What happens next', title: 'Nothing you did not ask for', accent: 'mag', body: 'No countdown timer, no daily sequence, no sales call you did not book. One email, and you can leave the list from it.' }
     ])}
   </div>
 </section>
@@ -117,7 +157,7 @@ ${ctaBand({
     body,
     variant: v,
     noindex: v !== 'b1',
-    scripts: ['/assets/widgets/brand-signal-test.js'],
+    scripts: ['/assets/widgets/brand-signal-test.js', ...(web ? ['/assets/widgets/signal-screen.js'] : [])],
     stickySecondary: { label: 'Book a call', href: '/book' },
     headInline: v === 'b1'
       ? abRedirect('signal_test', '/the-kija-method',

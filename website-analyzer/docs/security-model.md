@@ -23,7 +23,7 @@ A page that does not render fully (blocked sub-resources, a bot interstitial) is
 
 ### Good manners and no evasion
 
-- The crawler identifies itself: `KijaSignalTestBot/1.0 (+https://analyze.kijacreative.com/bot)`. The `/bot` page says what it reads, how often, and how to block it.
+- The crawler identifies itself: `KijaSignalTestBot/1.0 (+https://kijacreative-analyzer.vercel.app/bot)`. The `/bot` page says what it reads, how often, and how to block it.
 - `robots.txt` is honoured per RFC 9309 (longest match wins, Allow wins ties, a bounded matcher so a hostile file cannot stall the server). Crawl-delay is honoured up to 10 seconds. If the file cannot be parsed in budget, the answer is "disallowed".
 - Limits: 12 pages, 1.5 MB a page, 750 ms between requests to a host, 15 second timeout.
 - **No bypass.** A bot challenge, a login wall or a block is recorded as `blocked_by_site` and the page is left unread. There is no retry loop, no rotating user agent, no attempt to solve a challenge, and no attempt to log in. A peer that cannot be read is reported as not comparable.
@@ -92,7 +92,7 @@ Not built, and said plainly: two-factor sign-in, single sign-on, a screen to man
 - Rate limits trust `X-Forwarded-For`. Deploy behind a proxy that overwrites it.
 - The public scan API has no CORS headers, so other sites cannot read its answers, but any site can still cause a visitor's browser to post to it. Rate limits and the kill switch bound the harm.
 - A link preview robot that opens a shared report link counts as a view and can use up a view limit. Use a view limit only where that is acceptable.
-- The database connection (`src/lib/db/index.ts`, inherited from the connection code this app began with) connects to non-local Postgres with certificate verification off (`rejectUnauthorized: false`). Fix before storing anything sensitive.
+- The database connection (`src/lib/db/index.ts`, with the SSL decision in `src/lib/db/connection.ts`) is always encrypted to a non-local host, but the certificate is not verified unless `DATABASE_URL` says `sslmode=verify-full`. This is what hosted providers' own guides mean by `sslmode=require`. Switch the URL to `sslmode=verify-full` (it needs a certificate the system trusts) before storing anything sensitive. The SSL settings in the URL are removed before the driver sees it, so the URL cannot silently change this.
 - Only framing is restricted by policy header. There is no full Content-Security-Policy yet.
 - Four moderate `npm audit` findings remain in development tools only (`drizzle-kit` through `esbuild`'s development-server issue). The production dependency tree audits clean.
 - No third-party penetration test has been done. An internal source-reading review is on the roadmap.

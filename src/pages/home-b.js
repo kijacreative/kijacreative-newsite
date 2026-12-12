@@ -1,5 +1,7 @@
 import { esc } from '../templates/layout.js';
 import { cta } from '../templates/blocks.js';
+import { analyzerOn, analyzerSlot, analyzerLoader, analyzerReport } from '../templates/analyzer.js';
+import { signalScreen } from '../templates/signal-screen.js';
 import { site } from '../data/site.js';
 import { services } from '../data/services.js';
 import { cases, featured, listed } from '../data/cases.js';
@@ -100,27 +102,20 @@ const studioStrip = () => {
 
 /* The website analyzer, framed, directly under the hero. See site.analyzer in src/data/site.js (the section is opt-in:
    a build that was not given KIJA_ANALYZER_ORIGIN, and is not a Vercel preview, leaves it out and emits nothing here)
-   and website-analyzer/integrations/kija-site/.
-   The headline and lead-in are page text (indexed, read by assistive tech). Only the one-field form is in the frame.
-   The slot reserves the frame's height at the default text size, so nothing moves when the frame appears. The plain
-   link stays until the loader reports the form is ready (it sets data-kgi-ready on the mount), so a loader that never
-   runs, or a frame that is refused or down, still leaves a way in instead of a hole or a browser error box. */
+   and website-analyzer/integrations/kija-site/. The frame itself (slot, fallback link, loader) is shared with the Signal
+   Test page and the website-check page: src/templates/analyzer.js.
+   The headline and lead-in are page text (indexed, read by assistive tech). Only the one-field form is in the frame. */
 const analyzerSection = () => {
-  const { origin, enabled } = site.analyzer;
-  if (!enabled) return '';
+  if (!analyzerOn()) return '';
   return `<section class="kb-analyzer" id="analyzer" aria-labelledby="kb-analyzer-h" data-kb-analyzer>
   <div class="k-wrap kb-analyzer__in">
     <p class="kb-kicker">Website check</p>
     <h2 class="kb-h2 kb-h2--md" id="kb-analyzer-h">Is your website working as hard as you are?</h2>
-    <p class="kb-sub">Enter your address and get a plain-language report on how your site performs in search and for customers, with the evidence behind every finding.</p>
-    <div class="kb-analyzer__slot">
-      <div class="kb-analyzer__frame" id="kija-analyzer">
-        <a class="k-btn k-btn--primary k-btn--lg kb-analyzer__fallback" href="${esc(origin)}/" rel="noopener" data-track="cta_home_analyzer_fallback">Analyze my website</a>
-      </div>
-    </div>
+    <p class="kb-sub">Enter your address and get ${analyzerReport}.</p>
+    ${analyzerSlot('cta_home_analyzer_fallback')}
   </div>
 </section>
-<script src="${esc(origin)}/embed.js" defer data-target="kija-analyzer"></script>`;
+${analyzerLoader()}`;
 };
 
 export default function homeB() {
@@ -166,13 +161,7 @@ ${analyzerSection()}
       <p class="kb-sub kb-sub--sm">The Signal Test helps you see what people may already be feeling but not saying: where your message gets fuzzy, where your brand feels less legit than it is, and where potential customers drop off before they ever reach out.</p>
       <div class="k-btns" style="margin-top:28px">${cta({ label: 'Test your signal', href: '/the-kija-method', track: 'cta_home_b_signal' })}</div>
     </div>
-    <figure class="kb-wave" aria-label="A noisy signal resolving into a clean one">
-      <svg viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true"><path class="kb-wave__ghost" d="M0 110 Q 75 40 150 110 T 300 110 T 450 110 T 600 110"/><path class="kb-wave__line" data-kb-wave d="M0 110 Q 75 40 150 110 T 300 110 T 450 110 T 600 110"/></svg>
-      <figcaption>
-        <span class="kb-wave__read">Signal: <b data-kb-wave-read>clear</b></span>
-        <span class="kb-gaps">${['message', 'look', 'conversion', 'consistency'].map((g) => `<span class="kb-gap is-on" data-kb-gap>${g}</span>`).join('')}</span>
-      </figcaption>
-    </figure>
+    ${signalScreen('kb')}
   </div>
 </section>
 

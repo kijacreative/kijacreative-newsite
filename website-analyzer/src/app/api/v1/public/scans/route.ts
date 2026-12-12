@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { getEngineDb } from "@/engine/db/runtime";
 import { startQuickScan } from "@/engine/scan/service";
-import { kickWorker, NO_STORE, visitorHash } from "@/app/(kija)/_server/runtime";
+import { engineDbOrNull, kickWorker, NO_STORE, unavailableResponse, visitorHash } from "@/app/(kija)/_server/runtime";
 
 /** The background run may take a while on a large site. Hosts that honour this give it room. */
 export const maxDuration = 120;
@@ -22,7 +21,8 @@ export async function POST(request: Request) {
   const body = Body.safeParse(json);
   if (!body.success) return Response.json({ error: "invalid_url", message: "Enter your website address." }, { status: 400, headers: NO_STORE });
 
-  const db = await getEngineDb();
+  const db = await engineDbOrNull();
+  if (!db) return unavailableResponse();
   const result = await startQuickScan(db, { url: body.data.url, visitorHash: visitorHash(request.headers), now: new Date() });
   if (!result.ok) {
     const headers: Record<string, string> = { ...NO_STORE };

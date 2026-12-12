@@ -1,8 +1,15 @@
 # Deployment
 
-**Nothing here has been deployed.** Nothing has been merged to the production branch, no DNS record has been changed and no paid service has been switched on. Do those only when you decide to.
+**Nothing in this repository deploys the app, changes a DNS record or switches on a paid service by itself.** Each of those is a step you take on purpose, and the steps below say which.
 
 This document covers the Signal Test app in `website-analyzer/`. It is deployed on its own, separately from the static kijacreative.com build at the repository root: create a second project whose root directory is `website-analyzer`, so the root project's build and `vercel.json` are untouched.
+
+### Project settings that matter
+
+- **Framework Preset must be Next.js.** A project made with `vercel project create` starts as "Other". Vercel then runs the build but serves only the `public/` folder, so every route, `/api/health` included, answers `NOT_FOUND` even though the deployment shows Ready. `website-analyzer/vercel.json` pins `"framework": "nextjs"` so a deploy from this folder works whatever the saved setting says. It is still worth setting the preset itself (Project, Settings, Build and Deployment).
+- **Root Directory** is `.` when you deploy with the CLI from inside `website-analyzer/`. It is `website-analyzer` when you deploy from the repository root or import the repository from Git. Use one or the other, not both.
+- **Node.js** was tested on 22. A new Vercel project defaults to a newer version, so set the project to 22.x until a newer one has been tested.
+- **Deployment Protection.** A temporary `*.vercel.app` address sits behind Vercel Authentication, so a plain request gets a sign-in page. `vercel curl` gets past it by adding a standing Protection Bypass secret to the project. Remove that secret when testing is finished (Project, Settings, Deployment Protection). The production host the Kija site frames must be public: check it with a plain request, not `vercel curl`.
 
 ## What you need
 
@@ -13,7 +20,7 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 
 ## Staging first
 
-1. **Database.** Create an empty Postgres database and put its URL in `DATABASE_URL`.
+1. **Database.** Create an empty Postgres database and put its URL in `DATABASE_URL`, exactly as the provider gives it (it usually ends in `?sslmode=require`; the app reads that setting itself, see [security-model.md](security-model.md)).
 2. **Environment.** Set at least `DATABASE_URL`, `PUBLIC_BASE_URL` (the staging address; **it must be present when the app is built**, because the sitemap, `robots.txt` and canonical links are generated then), and `IP_HASH_SALT` (`openssl rand -hex 32`). Add `EMBED_ALLOWED_ORIGINS` when you test the embed. Provider keys can wait; the product works without them and says what it could not measure.
 3. **Deploy** the branch to a staging project or preview. Do not point production traffic at it.
 4. **Migrations.** There is nothing to run. The first request that touches the database applies any pending engine migrations, each once, in a transaction. If two instances start together and one loses the race, its attempt fails cleanly and the next request retries.
@@ -21,6 +28,7 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 
    ```bash
    curl -s https://STAGING/api/health
+   curl -s https://STAGING/api/health/db                                                 # {"ok":true,"db":"ok"}, or a short error code
    curl -sI https://STAGING/ | grep -i -E "x-frame-options|content-security-policy"      # DENY and frame-ancestors 'none'
    curl -sI https://STAGING/embed | grep -i content-security-policy                      # your allow-list
    curl -s https://STAGING/robots.txt
@@ -33,10 +41,10 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 
 All of these are decisions for Kija, in this order.
 
-1. Create the host name (proposed: `analyze.kijacreative.com`). **The crawler's user agent links to `/bot` on this host**, so it must be live before the crawler reads any third-party site from production.
+1. Settle the host name. The analyzer currently runs on its Vercel address, `https://kijacreative-analyzer.vercel.app`. A custom name (for example `analyze.kijacreative.com`) needs a DNS record at whoever hosts your DNS, then `PUBLIC_BASE_URL`, `KIJA_ANALYZER_ORIGIN` and `BOT_INFO_URL` changed to match. **The crawler's user agent links to `/bot` on this host**, so it must be live before the crawler reads any third-party site from production.
 2. Set the production environment. Keep every provider budget closed until you have read [cost-controls.md](cost-controls.md).
 3. Deploy from a reviewed pull request. Do not deploy from this branch directly to production.
-4. On the analyzer, set `EMBED_ALLOWED_ORIGINS` to the origins of every page that frames it (the Kija site's production origins, plus a GHL funnel's origin if the fragments are pasted there). Without it the section shows only its plain link. Then set `KIJA_ANALYZER_ORIGIN` for the Kija site's production build (and for any build of the `dist/ghl/` fragments; the home page section is already in the source and is opt-in, so every build without that variable leaves it out), and compare Lighthouse before and after.
+4. On the analyzer, set `EMBED_ALLOWED_ORIGINS` to the origins of every page that frames it (the Kija site's production origins, plus a GHL funnel's origin if the fragments are pasted there). Without it the section shows only its plain link. Then set `KIJA_ANALYZER_ORIGIN` for the Kija site's production build (and for any build of the `dist/ghl/` fragments; the three placements (home page, Test Your Signal page, `/website-check`) are already in the source and are opt-in, so every build without that variable leaves them out), and compare Lighthouse before and after.
 5. Switch on providers one at a time: add the key, make **one** test call, confirm it against the provider's documentation, then open a small budget.
 
 ## Creating the first owner
@@ -74,7 +82,7 @@ npx tsx scripts/run-pilot.ts --subject https://subject.example/ --label "Subject
 
 ## Operations
 
-- **Health:** `/api/health`.
+- **Health:** `/api/health` (the app is up; touches no database) and `/api/health/db` (connects, applies pending migrations, runs one query; on failure it answers 503 with a short error code such as `28P01` password rejected, `ECONNREFUSED`, `ENOTFOUND`, `ETIMEDOUT` or a certificate code, and nothing else). The full error is in the server log under `[db]`.
 - **Pause public scans immediately:** set the `public_scans` kill switch ([cost-controls.md](cost-controls.md)).
 - **Spend:** the `gi_usage_logs` table.
 - **Deleting old scans:** automatic after 30 days, run from the web process at most every six hours after a scan is submitted.
@@ -83,7 +91,7 @@ npx tsx scripts/run-pilot.ts --subject https://subject.example/ --label "Subject
 
 ## Before you trust a deployment
 
-- [ ] `DATABASE_URL` points at Postgres, not PGlite.
+- [ ] `DATABASE_URL` points at Postgres, not PGlite, and `curl -s https://HOST/api/health/db` answers `{"ok":true,"db":"ok"}`.
 - [ ] `IP_HASH_SALT` is set, and the host overwrites `X-Forwarded-For`.
 - [ ] `PUBLIC_BASE_URL` was set **during the build**: `curl -s https://HOST/sitemap.xml` names the real host, not `localhost`.
 - [ ] `/bot` is reachable on the host named in the crawler's user agent.
