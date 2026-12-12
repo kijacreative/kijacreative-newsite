@@ -7,20 +7,23 @@
    only when the section is on). The frame itself is shared: src/templates/analyzer.js. The analyzer lives in
    website-analyzer/ and is a separate deployment: this site only points at it.
 
-   analyze.kijacreative.com is a PROPOSED host name. Nothing is deployed there yet, so confirm it (or change it)
-   before this section goes live, and add this site's origins to EMBED_ALLOWED_ORIGINS on the analyzer.
+   The analyzer runs on its own Vercel address, https://kijacreative-analyzer.vercel.app, and the default below points
+   there. No custom host name exists for it. If one is added later, change ANALYZER_DEFAULT_ORIGIN, KIJA_ANALYZER_ORIGIN,
+   the analyzer's PUBLIC_BASE_URL and BOT_INFO_URL (website-analyzer/src/engine/brand.ts) together. This site's origins must
+   be in EMBED_ALLOWED_ORIGINS on the analyzer.
 
    The section is OPT-IN, so a build that nobody configured for it leaves it out. It is included when
      - KIJA_ANALYZER_ORIGIN names the deployed analyzer (any build: production, GHL fragments, staging, local), or
-     - Vercel says this is a preview build (VERCEL_ENV=preview), which uses the proposed host name so the section can
-       be reviewed before anything is deployed.
+     - Vercel says this is a preview build (VERCEL_ENV=preview), which uses the default origin so the section can
+       be reviewed before it is switched on in production. The analyzer only lets the origins in EMBED_ALLOWED_ORIGINS
+       frame it, so on a preview the frame stays hidden and the plain link shows.
    A production build, a local `npm run build` and the dist/ghl fragments built from it all leave it out unless
-   KIJA_ANALYZER_ORIGIN is set, so merging this does not by itself publish a link to a name nobody operates. If the
+   KIJA_ANALYZER_ORIGIN is set, so merging this does not by itself switch the section on in production. If the
    host does not expose Vercel's system variables, the answer is "left out", never "included".
    The origin must be https. http is accepted for a loopback address so a local build can be looked at; the analyzer only
    lets https origins frame it (EMBED_ALLOWED_ORIGINS), so from a local http page the frame stays hidden and the plain link
    shows. A production build (VERCEL_ENV=production) requires a public DNS name. */
-export const ANALYZER_DEFAULT_ORIGIN = 'https://analyze.kijacreative.com';
+export const ANALYZER_DEFAULT_ORIGIN = 'https://kijacreative-analyzer.vercel.app';
 const LOOPBACK = ['localhost', '127.0.0.1', '[::1]'];
 export function analyzerOrigin(raw = process.env.KIJA_ANALYZER_ORIGIN || ANALYZER_DEFAULT_ORIGIN) {
   let u;

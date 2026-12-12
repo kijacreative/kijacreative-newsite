@@ -40,7 +40,7 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 
 All of these are decisions for Kija, in this order.
 
-1. Create the host name (proposed: `analyze.kijacreative.com`). **The crawler's user agent links to `/bot` on this host**, so it must be live before the crawler reads any third-party site from production.
+1. Settle the host name. The analyzer currently runs on its Vercel address, `https://kijacreative-analyzer.vercel.app`. A custom name (for example `analyze.kijacreative.com`) needs a DNS record at whoever hosts your DNS, then `PUBLIC_BASE_URL`, `KIJA_ANALYZER_ORIGIN` and `BOT_INFO_URL` changed to match. **The crawler's user agent links to `/bot` on this host**, so it must be live before the crawler reads any third-party site from production.
 2. Set the production environment. Keep every provider budget closed until you have read [cost-controls.md](cost-controls.md).
 3. Deploy from a reviewed pull request. Do not deploy from this branch directly to production.
 4. On the analyzer, set `EMBED_ALLOWED_ORIGINS` to the origins of every page that frames it (the Kija site's production origins, plus a GHL funnel's origin if the fragments are pasted there). Without it the section shows only its plain link. Then set `KIJA_ANALYZER_ORIGIN` for the Kija site's production build (and for any build of the `dist/ghl/` fragments; the three placements (home page, Test Your Signal page, `/website-check`) are already in the source and are opt-in, so every build without that variable leaves them out), and compare Lighthouse before and after.

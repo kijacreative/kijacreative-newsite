@@ -22,13 +22,12 @@ as this folder:
 | Signal Test page markup (`testsSplit()`), the signal screen's markup (`src/templates/signal-screen.js`) and its script (`src/widgets/signal-screen.js`) | `src/pages/capture.js` |
 | Landing page, built only when the section is on | `src/pages/website-check.js` |
 | Styles (`.kb-analyzer*` for the frame, `.ks-*` for the split and the landing page, design tokens only) | `src/global.css` |
-| Whether the section is included, and the analyzer's address: `site.analyzer`. The section is **opt-in**: it is included when the `KIJA_ANALYZER_ORIGIN` build variable names the deployed analyzer (any build), or on a Vercel preview build (`VERCEL_ENV=preview`), which uses the proposed default `https://analyze.kijacreative.com` so the section can be reviewed. A production build, a local `npm run build` and the `dist/ghl/` fragments built from it leave it out otherwise, so merging does not publish a link to a host nobody operates yet. With it off, the Signal Test page is the single-column brand test it was and `/website-check` is not built at all. If the build host does not expose Vercel's system variables, the answer is "left out". | `src/data/site.js` |
+| Whether the section is included, and the analyzer's address: `site.analyzer`. The section is **opt-in**: it is included when the `KIJA_ANALYZER_ORIGIN` build variable names the deployed analyzer (any build), or on a Vercel preview build (`VERCEL_ENV=preview`), which uses the default `https://kijacreative-analyzer.vercel.app` so the section can be reviewed. A production build, a local `npm run build` and the `dist/ghl/` fragments built from it leave it out otherwise, so merging does not switch the section on in production. With it off, the Signal Test page is the single-column brand test it was and `/website-check` is not built at all. If the build host does not expose Vercel's system variables, the answer is "left out". | `src/data/site.js` |
 | Placement and loader check (runs in `npm run check`, over the three pages and their `dist/ghl/` fragments, and over every other page to be sure the frame is not there; run it with the same environment as the build) | `scripts/check.mjs` |
 
 `analyzer-section.html` in this folder is the host-neutral version of the same section, for any other page or site. It has the
 same link, hidden-until-ready frame and width-based reserve, with plain class names instead of the Kija design tokens.
-Nothing here deploys anything: the analyzer is a separate deployment, and `analyze.kijacreative.com` is a proposed
-host name that nothing from this branch is deployed on, and whether it resolves is unchecked.
+Nothing here deploys anything: the analyzer is a separate deployment, at `https://kijacreative-analyzer.vercel.app`.
 
 ## What to set up
 
@@ -37,7 +36,7 @@ host name that nothing from this branch is deployed on, and whether it resolves 
    `ANALYZER_DEFAULT_ORIGIN` only changes what a preview build uses. For another page, paste `analyzer-section.html`
    below its hero and point both URLs at the analyzer's host.
 2. If the site sends a Content-Security-Policy, allow the analyzer in `frame-src` and `script-src`:
-   `frame-src https://analyze.kijacreative.com; script-src ... https://analyze.kijacreative.com`.
+   `frame-src https://kijacreative-analyzer.vercel.app; script-src ... https://kijacreative-analyzer.vercel.app`.
 3. On the analyzer, set `EMBED_ALLOWED_ORIGINS` to the origins of every page that frames it (the Kija site, plus a
    GHL funnel's origin if the fragments are pasted there), for example `https://kijacreative.com https://www.kijacreative.com`.
    Only `https://` origins are accepted, so a page served over plain http, including a local copy, cannot frame the

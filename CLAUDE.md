@@ -150,9 +150,10 @@ home page (`analyzerSection()` in `src/pages/home-b.js`); the Signal Test page, 
 horizontally with the website check on top, the brand test just below it and the animated signal screen beside both
 (`testsSplit()` in `src/pages/capture.js`, `src/widgets/signal-screen.js`); and `/website-check`, its own noindex landing page
 for campaign links (`src/pages/website-check.js`, built only when the section is on). The analyzer's address is
-`site.analyzer.origin` in `src/data/site.js`; its default `analyze.kijacreative.com` is a proposed name, not a live host, so
-confirm it before launch. The section is **opt-in**: a build includes it only when `KIJA_ANALYZER_ORIGIN` is set (any build) or
-Vercel reports a preview build (`VERCEL_ENV=preview`, which uses the proposed default so the section can be reviewed). A
+`site.analyzer.origin` in `src/data/site.js`; its default is the analyzer's own Vercel address,
+`https://kijacreative-analyzer.vercel.app` (no custom host name exists; read the note in `src/data/site.js` before adding one).
+The section is **opt-in**: a build includes it only when `KIJA_ANALYZER_ORIGIN` is set (any build) or
+Vercel reports a preview build (`VERCEL_ENV=preview`, which uses the default so the section can be reviewed). A
 production build, a local `npm run build` and the `dist/ghl/` fragments built from it all leave it out otherwise, so a GHL paste
 never carries a link to a host nobody operates; set `KIJA_ANALYZER_ORIGIN` when building fragments that should include it. A
 production build refuses an IP literal, `localhost` or a local or reserved host name (`.local`, `.internal`, `.test`, `.example`,

@@ -49,8 +49,8 @@ built from there: `src/templates/analyzer.js` (the frame all three share), `src/
 beside the tests), `src/global.css` (styles), `src/data/site.js` (whether the section is included, and the analyzer's address),
 `scripts/check.mjs` (the placement check), `build.mjs` (the landing page and a log line), `src/widgets/brand-signal-test.js` (one
 event for the screen), `CLAUDE.md` (a note), `.gitignore` (private report outputs). The section frames the analyzer's one-field form through the existing embed loader. See
-`integrations/kija-site/README.md`. Nothing is deployed, and the analyzer's address is the proposed
-`https://analyze.kijacreative.com`; nothing from this branch is deployed there, and whether the name resolves is unchecked.
+`integrations/kija-site/README.md`. The analyzer runs as its own Vercel project at
+`https://kijacreative-analyzer.vercel.app`; this site's sections stay off until `KIJA_ANALYZER_ORIGIN` names it.
 
 ## Deliberately left out
 

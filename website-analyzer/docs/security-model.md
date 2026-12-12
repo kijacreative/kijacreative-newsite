@@ -23,7 +23,7 @@ A page that does not render fully (blocked sub-resources, a bot interstitial) is
 
 ### Good manners and no evasion
 
-- The crawler identifies itself: `KijaSignalTestBot/1.0 (+https://analyze.kijacreative.com/bot)`. The `/bot` page says what it reads, how often, and how to block it.
+- The crawler identifies itself: `KijaSignalTestBot/1.0 (+https://kijacreative-analyzer.vercel.app/bot)`. The `/bot` page says what it reads, how often, and how to block it.
 - `robots.txt` is honoured per RFC 9309 (longest match wins, Allow wins ties, a bounded matcher so a hostile file cannot stall the server). Crawl-delay is honoured up to 10 seconds. If the file cannot be parsed in budget, the answer is "disallowed".
 - Limits: 12 pages, 1.5 MB a page, 750 ms between requests to a host, 15 second timeout.
 - **No bypass.** A bot challenge, a login wall or a block is recorded as `blocked_by_site` and the page is left unread. There is no retry loop, no rotating user agent, no attempt to solve a challenge, and no attempt to log in. A peer that cannot be read is reported as not comparable.

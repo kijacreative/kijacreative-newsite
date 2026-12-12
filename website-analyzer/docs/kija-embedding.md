@@ -32,4 +32,6 @@ Add each partner's origin to `EMBED_ALLOWED_ORIGINS` (https only). Campaign and 
 
 ## Production
 
-Production DNS is not touched by any of this. `analyze.kijacreative.com` is a proposed host name. The crawler's identification page (`/bot`) must be live on whichever host is used before the crawler reads third-party sites from production, because the crawler's user agent links to it.
+Production DNS is not touched by any of this. The analyzer is served from its own Vercel address, `https://kijacreative-analyzer.vercel.app`, and no custom host name is set up. The crawler's identification page (`/bot`) must be live on whichever host is used before the crawler reads third-party sites from production, because the crawler's user agent links to it (`BOT_INFO_URL` in `src/engine/brand.ts`).
+
+That address is a different site from kijacreative.com, so the frame is a third-party frame. It works because the public pages (the form, the scan and the report) use no cookies and no browser storage; the only cookie is the staff studio login. If that ever changes, or a browser starts blocking the frame, a host name under kijacreative.com avoids the third-party restrictions: set it up, then change `PUBLIC_BASE_URL`, `KIJA_ANALYZER_ORIGIN`, `ANALYZER_DEFAULT_ORIGIN` and `BOT_INFO_URL` together.
