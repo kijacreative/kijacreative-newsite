@@ -34,7 +34,7 @@ Everything under the origin paths on the left now lives under `website-analyzer/
 These did not exist in the origin as separate files, or were cut down from restaurant-app versions:
 `package.json` and its lockfile, `tsconfig.json`, `eslint.config.mjs`, `vitest.config.mts`, `next.config.ts` (website headers
 only), `src/proxy.ts` (public and studio route classes only), `src/lib/env.ts` (`NODE_ENV` and `DATABASE_URL` only),
-`src/lib/db/index.ts` (connection only, no restaurant schema), `src/app/api/health/route.ts`, `tests/server-only-stub.ts`,
+`src/lib/db/index.ts`, `src/lib/db/connection.ts` and `src/lib/db/errors.ts` (connection only, no restaurant schema), `src/app/api/health/route.ts` and `src/app/api/health/db/route.ts`, `tests/server-only-stub.ts`,
 `.gitignore`, `AGENTS.md`, `README.md` (the Signal Test half only) and this file.
 
 The docs were edited to describe a separate deployment (own Vercel project with root directory `website-analyzer`) and to drop

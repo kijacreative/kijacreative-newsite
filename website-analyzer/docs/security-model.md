@@ -92,7 +92,7 @@ Not built, and said plainly: two-factor sign-in, single sign-on, a screen to man
 - Rate limits trust `X-Forwarded-For`. Deploy behind a proxy that overwrites it.
 - The public scan API has no CORS headers, so other sites cannot read its answers, but any site can still cause a visitor's browser to post to it. Rate limits and the kill switch bound the harm.
 - A link preview robot that opens a shared report link counts as a view and can use up a view limit. Use a view limit only where that is acceptable.
-- The database connection (`src/lib/db/index.ts`, inherited from the connection code this app began with) connects to non-local Postgres with certificate verification off (`rejectUnauthorized: false`). Fix before storing anything sensitive.
+- The database connection (`src/lib/db/index.ts`, with the SSL decision in `src/lib/db/connection.ts`) is always encrypted to a non-local host, but the certificate is not verified unless `DATABASE_URL` says `sslmode=verify-full`. This is what hosted providers' own guides mean by `sslmode=require`. Switch the URL to `sslmode=verify-full` (it needs a certificate the system trusts) before storing anything sensitive. The SSL settings in the URL are removed before the driver sees it, so the URL cannot silently change this.
 - Only framing is restricted by policy header. There is no full Content-Security-Policy yet.
 - Four moderate `npm audit` findings remain in development tools only (`drizzle-kit` through `esbuild`'s development-server issue). The production dependency tree audits clean.
 - No third-party penetration test has been done. An internal source-reading review is on the roadmap.

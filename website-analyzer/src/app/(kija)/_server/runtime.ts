@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { getEngineDb } from "@/engine/db/runtime";
+import { DatabaseUnavailableError } from "@/lib/db/errors";
 import { createProviders } from "@/engine/providers/registry";
 import { purgeExpiredScans } from "@/engine/scan/retention";
 import { createScanWorker, drainQueue } from "@/engine/scan/runner";
@@ -47,3 +48,21 @@ async function purgeOccasionally(db: Awaited<ReturnType<typeof getEngineDb>>): P
 }
 
 export const NO_STORE = { "Cache-Control": "no-store" } as const;
+
+/** What a visitor gets when the database cannot be used: plain words and a retry hint, never the cause. */
+export function unavailableResponse(): Response {
+  return Response.json(
+    { error: "unavailable", message: "The analyzer is temporarily unavailable. Please try again in a few minutes." },
+    { status: 503, headers: { ...NO_STORE, "Retry-After": "60" } },
+  );
+}
+
+/** The database, or null when it cannot be used (already logged by getEngineDb). Any other failure still throws. */
+export async function engineDbOrNull() {
+  try {
+    return await getEngineDb();
+  } catch (err) {
+    if (err instanceof DatabaseUnavailableError) return null;
+    throw err;
+  }
+}

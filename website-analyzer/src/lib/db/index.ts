@@ -2,6 +2,8 @@ import "server-only";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { PgliteDatabase } from "drizzle-orm/pglite";
 import { env } from "@/lib/env";
+import { resolvePgConnection } from "./connection";
+import { safeDbErrorCode } from "./errors";
 
 export type Db = NodePgDatabase | PgliteDatabase;
 
@@ -20,7 +22,13 @@ export type Db = NodePgDatabase | PgliteDatabase;
 const globalForDb = globalThis as unknown as { __kijaDb?: Promise<Db> };
 
 export function getDb(): Promise<Db> {
-  if (!globalForDb.__kijaDb) globalForDb.__kijaDb = connect();
+  if (!globalForDb.__kijaDb) {
+    // A failed setup is not kept: the next call tries again. (A pool that is merely unreachable is kept and reconnects.)
+    globalForDb.__kijaDb = connect().catch((err) => {
+      globalForDb.__kijaDb = undefined;
+      throw err;
+    });
+  }
   return globalForDb.__kijaDb;
 }
 
@@ -28,18 +36,28 @@ async function connect(): Promise<Db> {
   if (env.DATABASE_URL) {
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { Pool } = await import("pg");
+    // The SSL decision is made in resolvePgConnection, not left to the URL: node-postgres lets `?sslmode=require` in the
+    // URL override the `ssl` option, which made every hosted provider's own URL fail certificate checks.
+    // Certificate verification is off unless the URL asks for verify-full: see docs/security-model.md.
+    const { connectionString, ssl } = resolvePgConnection(env.DATABASE_URL);
     const pool = new Pool({
-      connectionString: env.DATABASE_URL,
+      connectionString,
+      ssl,
       max: 5,
-      // Supabase's pooler and Vercel Postgres both need SSL off-platform.
-      // Certificate verification is off here: see docs/security-model.md and fix it before storing anything sensitive.
-      ssl: env.DATABASE_URL.includes("localhost") ? undefined : { rejectUnauthorized: false },
+      // A database that cannot be reached must fail within seconds, not hold a visitor until the function times out.
+      connectionTimeoutMillis: 10_000,
+      // Serverless instances freeze between requests and hosted databases close idle connections on their side.
+      idleTimeoutMillis: 10_000,
     });
+    // Without a listener, one connection the database closed while it sat idle is an uncaught error that ends the process.
+    pool.on("error", (err) => console.error("[db] an idle connection failed:", safeDbErrorCode(err)));
     return drizzle(pool);
   }
   if (env.NODE_ENV === "production" && !process.env.PGLITE_DATA_DIR) {
     // The embedded database lives on local disk; serverless filesystems are read-only and ephemeral.
-    throw new Error("DATABASE_URL is required in production. Add a Postgres connection string (Neon, Supabase or Vercel Postgres) to the environment.");
+    throw Object.assign(new Error("DATABASE_URL is required in production. Add a Postgres connection string (Neon, Supabase or Vercel Postgres) to the environment."), {
+      code: "DATABASE_URL_MISSING",
+    });
   }
   const { drizzle } = await import("drizzle-orm/pglite");
   const { PGlite } = await import("@electric-sql/pglite");

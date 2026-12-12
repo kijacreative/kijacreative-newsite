@@ -20,7 +20,7 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 
 ## Staging first
 
-1. **Database.** Create an empty Postgres database and put its URL in `DATABASE_URL`.
+1. **Database.** Create an empty Postgres database and put its URL in `DATABASE_URL`, exactly as the provider gives it (it usually ends in `?sslmode=require`; the app reads that setting itself, see [security-model.md](security-model.md)).
 2. **Environment.** Set at least `DATABASE_URL`, `PUBLIC_BASE_URL` (the staging address; **it must be present when the app is built**, because the sitemap, `robots.txt` and canonical links are generated then), and `IP_HASH_SALT` (`openssl rand -hex 32`). Add `EMBED_ALLOWED_ORIGINS` when you test the embed. Provider keys can wait; the product works without them and says what it could not measure.
 3. **Deploy** the branch to a staging project or preview. Do not point production traffic at it.
 4. **Migrations.** There is nothing to run. The first request that touches the database applies any pending engine migrations, each once, in a transaction. If two instances start together and one loses the race, its attempt fails cleanly and the next request retries.
@@ -28,6 +28,7 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 
    ```bash
    curl -s https://STAGING/api/health
+   curl -s https://STAGING/api/health/db                                                 # {"ok":true,"db":"ok"}, or a short error code
    curl -sI https://STAGING/ | grep -i -E "x-frame-options|content-security-policy"      # DENY and frame-ancestors 'none'
    curl -sI https://STAGING/embed | grep -i content-security-policy                      # your allow-list
    curl -s https://STAGING/robots.txt
@@ -81,7 +82,7 @@ npx tsx scripts/run-pilot.ts --subject https://subject.example/ --label "Subject
 
 ## Operations
 
-- **Health:** `/api/health`.
+- **Health:** `/api/health` (the app is up; touches no database) and `/api/health/db` (connects, applies pending migrations, runs one query; on failure it answers 503 with a short error code such as `28P01` password rejected, `ECONNREFUSED`, `ENOTFOUND`, `ETIMEDOUT` or a certificate code, and nothing else). The full error is in the server log under `[db]`.
 - **Pause public scans immediately:** set the `public_scans` kill switch ([cost-controls.md](cost-controls.md)).
 - **Spend:** the `gi_usage_logs` table.
 - **Deleting old scans:** automatic after 30 days, run from the web process at most every six hours after a scan is submitted.
@@ -90,7 +91,7 @@ npx tsx scripts/run-pilot.ts --subject https://subject.example/ --label "Subject
 
 ## Before you trust a deployment
 
-- [ ] `DATABASE_URL` points at Postgres, not PGlite.
+- [ ] `DATABASE_URL` points at Postgres, not PGlite, and `curl -s https://HOST/api/health/db` answers `{"ok":true,"db":"ok"}`.
 - [ ] `IP_HASH_SALT` is set, and the host overwrites `X-Forwarded-For`.
 - [ ] `PUBLIC_BASE_URL` was set **during the build**: `curl -s https://HOST/sitemap.xml` names the real host, not `localhost`.
 - [ ] `/bot` is reachable on the host named in the crawler's user agent.

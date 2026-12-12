@@ -1,6 +1,5 @@
-import { getEngineDb } from "@/engine/db/runtime";
 import { getScanStatus } from "@/engine/scan/service";
-import { kickWorker, NO_STORE } from "@/app/(kija)/_server/runtime";
+import { engineDbOrNull, kickWorker, NO_STORE, unavailableResponse } from "@/app/(kija)/_server/runtime";
 
 export const maxDuration = 120;
 
@@ -11,7 +10,8 @@ const STALE_QUEUE_MS = 20_000;
 export async function GET(_request: Request, ctx: { params: Promise<{ token: string }> }) {
   const { token } = await ctx.params;
   const now = new Date();
-  const db = await getEngineDb();
+  const db = await engineDbOrNull();
+  if (!db) return unavailableResponse();
   const status = await getScanStatus(db, token, now);
   if (!status || status.state === "expired") return Response.json({ error: "not_found" }, { status: 404, headers: NO_STORE });
   if ((status.state === "queued" || status.state === "running") && now.getTime() - new Date(status.createdAt).getTime() > STALE_QUEUE_MS) kickWorker();
