@@ -4,6 +4,21 @@ import { site, nav, footerNav } from '../data/site.js';
 export const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/* ---------- Google tag ----------------------------------------------------
+   gtag('config', ...) is the line that actually starts measurement. Without
+   it the library loads, sets a timestamp and reports nothing, which is the
+   failure mode that looks like it is working.
+   `guard` is for the GHL fragment: those pages may also carry a funnel-level
+   tag, and configuring the same id twice double-counts the page view.
+   -------------------------------------------------------------------------- */
+function googleTag({ guard = false } = {}) {
+  const id = site.googleTag;
+  if (!id) return '';
+  const init = `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(id)});`;
+  return `<script async src="https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}"></script>
+<script>${guard ? `if(!window.__kijaGtag){window.__kijaGtag=1;${init}}` : init}</script>`;
+}
+
 /* ---------- head ---------------------------------------------------------- */
 function head(p) {
   const title = p.title ? `${p.title} — ${site.name}` : `${site.name} — ${site.tagline}`;
@@ -28,6 +43,7 @@ ${hasMedia(site.logo.iconSmall) ? `<link rel="icon" type="image/png" href="${med
 <link rel="apple-touch-icon" href="${mediaUrl(site.logo.icon)}">` : ''}
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/global.css">
+${googleTag()}
 <script>window.KIJA_ENDPOINT=${JSON.stringify(site.leadEndpoint)};window.KIJA_LINKS=${JSON.stringify(site.calendly)}</script>
 ${p.schema ? `<script type="application/ld+json">${JSON.stringify(p.schema)}</script>` : ''}
 ${p.headInline ? `<script>${p.headInline}</script>` : ''}`;
@@ -159,6 +175,7 @@ export function fragment(p) {
   return `<!-- ${site.name} — ${p.path} ${p.variant ? `(variant ${p.variant})` : ''}
      Paste into the GHL page's custom code block.
      Requires funnel-level global.css + global.js. -->
+${googleTag({ guard: true })}
 <script>window.KIJA_ENDPOINT=window.KIJA_ENDPOINT||${JSON.stringify(site.leadEndpoint)};window.KIJA_LINKS=window.KIJA_LINKS||${JSON.stringify(site.calendly)};${p.variant ? `document.documentElement.setAttribute('data-variant','${p.variant}');` : ''}</script>
 ${p.body}
 ${(p.scripts || []).map((s) => `<script src="${s}" defer></script>`).join('\n')}

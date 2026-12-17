@@ -47,7 +47,13 @@ const proofmailSubs = {
   __SITE_URL__: site.url,
   __KIJA_ENDPOINT__: site.leadEndpoint,
   __KIJA_LINKS__: JSON.stringify(site.calendly),
-  __CALENDLY_CONSULT__: site.calendly.consultation
+  __CALENDLY_CONSULT__: site.calendly.consultation,
+  // ProofMail is a complete document, so it cannot call layout.js's googleTag().
+  __GOOGLE_TAG__: site.googleTag
+    ? `<script async src="https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(site.googleTag)}"></script>`
+      + `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}`
+      + `gtag('js',new Date());gtag('config',${JSON.stringify(site.googleTag)});</script>`
+    : ''
 };
 
 /* ---------- page manifest ------------------------------------------------- */

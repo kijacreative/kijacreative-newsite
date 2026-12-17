@@ -85,6 +85,11 @@ export const site = {
   // public address published in the footer.
   notifyEmail: 'kiel@kijacreative.com',
 
+  // Google tag (GA4). null switches it off everywhere, including ProofMail.
+  // global.js already routes every KIJA.track() event through window.gtag,
+  // so loading this is what turns the existing event names into GA4 events.
+  googleTag: 'G-9EFL8T8V5F',
+
   // Where every capture path posts. Relative works on Vercel, where the
   // function ships with the site. Change to the absolute URL when the pages
   // are pasted into GHL, since the site is then on a different origin.

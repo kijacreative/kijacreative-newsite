@@ -447,6 +447,28 @@ Key events: `page_view`, `variant_assigned`, `lead_submitted`,
 `signal_test_started|answer|completed`, `fit_finder_started|answer|completed`,
 `objection_opened`, `work_filtered`, `scroll_depth`, plus one per CTA.
 
+**The Google tag** is `site.googleTag` (GA4, `G-9EFL8T8V5F`), emitted by
+`googleTag()` in `layout.js` into every page's head and every `dist/ghl/`
+fragment. Set it to `null` and it disappears everywhere. Until it was added
+on 2026-12-16, `KIJA.track()`'s `window.gtag` branch had nothing to talk to
+and every event went only to `dataLayer`.
+
+Three things worth keeping straight:
+
+- `gtag('config', ...)` is what starts measurement. The snippet Google hands
+  you is useless without it: the library loads, sets a timestamp, and reports
+  nothing. If GA4 ever goes quiet, check that line first.
+- The GHL fragments guard on `window.__kijaGtag`, because those pages may also
+  carry a funnel-level tag and configuring the same id twice double-counts the
+  page view.
+- ProofMail cannot call `googleTag()`, so `build.mjs` substitutes
+  `__GOOGLE_TAG__` into `src/proofmail/index.html`. `/proofmail/toolkit` is
+  deliberately left out: it is the internal tool, and its traffic is not
+  site traffic.
+
+`/privacy` names Google Analytics and says whose the `_ga` cookies are. It has
+to keep matching what the site actually loads.
+
 ## Known open decisions
 
 Tracked in full in the strategy doc. The three that block content:
