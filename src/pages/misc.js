@@ -87,7 +87,7 @@ ${ctaBand({
 /* ---------- legal + 404 --------------------------------------------------- */
 const legalShell = (path, title, intro, sections) => ({
   path, title,
-  description: `${title} for ${site.domain}.`,
+  description: `${title} for ${site.domain}. ${intro}`,
   noindex: false,
   noSticky: true,
   body: `

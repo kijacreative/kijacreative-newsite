@@ -1,6 +1,18 @@
 import { esc, abRedirect } from '../templates/layout.js';
 import { head, hero, steps, matchedProof, ctaBand, cards } from '../templates/blocks.js';
-import { offers, offerBySlug } from '../data/offers.js';
+import { offers, offerBySlug, productized } from '../data/offers.js';
+import { graph, breadcrumb } from '../templates/schema.js';
+
+/* What the money card says, from the actual price fields. A null price never becomes a number or "$0": until a starting
+   figure is approved in src/data/offers.js, the copy says the work is quoted after a call. Exported for the check. */
+export function pricingCopy(list = productized()) {
+  const priced = list.filter((o) => typeof o.price === 'string' && o.price.trim());
+  const names = (xs) => xs.map((o) => o.name).join(xs.length > 2 ? ', ' : ' and ').replace(/, ([^,]+)$/, ' and $1');
+  if (!priced.length) {
+    return { title: 'Quoted after a short call', body: `${names(list)} are quoted after a call. The biggest factors are scope, page count and how much runs at once. Tell us what you need and we will quote it before any work starts.` };
+  }
+  return { title: 'A starting number, published', body: `${names(priced)} ${priced.length === 1 ? 'carries' : 'carry'} a starting-at figure, because a number that filters saves both of us a meeting.${priced.length < list.length ? ` ${names(list.filter((o) => !priced.includes(o)))} ${list.length - priced.length === 1 ? 'is' : 'are'} quoted after a call.` : ''}` };
+}
 import { serviceBySlug } from '../data/services.js';
 
 /* ---------- /packages ---------------------------------------------------- */
@@ -42,8 +54,7 @@ ${hero({
   <div class="k-wrap">
     ${head({ num: '02', title: 'How we talk<br>about money', sub: 'Stated up front so nobody wastes a call finding it out.' })}
     ${cards([
-      { label: 'Productized tiers', title: 'A starting number, published', accent: 'accent',
-        body: 'Launch Kit, Growth Engine and Content Machine carry a starting-at figure, because a number that filters saves both of us a meeting.' },
+      { label: 'Productized tiers', title: pricingCopy().title, accent: 'accent', body: pricingCopy().body },
       { label: 'Custom work', title: 'No number, on purpose', accent: 'accent',
         body: 'Capability engagements and Strategic Partner are quoted after scope. Publishing a figure before scope anchors the conversation in the wrong place.' },
       { label: 'What we never do', title: 'No timers, no expiry', accent: 'mag',
@@ -64,7 +75,8 @@ ${ctaBand({
     path: '/packages',
     title: 'Packages',
     description: 'Launch Kit, Growth Engine, Content Machine, Personal Brand Launch Kit and Strategic Partner — five ways into the same system.',
-    body
+    body,
+    schema: graph(breadcrumb([['Home', '/'], ['Packages', '/packages']]))
   };
 }
 
@@ -152,6 +164,7 @@ ${ctaBand({
     body,
     variant: variant ? `${slug}-${variant}` : (o.variants.length ? `${slug}-a` : null),
     noindex: !!variant,
+    schema: variant ? null : graph(breadcrumb([['Home', '/'], ['Packages', '/packages'], [o.name, `/${o.slug}`]])),
     headInline: !variant && o.variants.length
       ? abRedirect(slug.replace(/-/g, '_'), `/${slug}`,
           Object.assign({ a: `/${slug}` }, ...o.variants.map((v) => ({ [v]: `/${slug}/${v}` }))))

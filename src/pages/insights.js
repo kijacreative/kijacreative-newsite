@@ -1,9 +1,9 @@
 import { esc } from '../templates/layout.js';
-import { head, hero, caseCard, ctaBand } from '../templates/blocks.js';
+import { head, hero, caseCard, ctaBand, linked } from '../templates/blocks.js';
+import { graph, breadcrumb, orgRef, pageUrl } from '../templates/schema.js';
 import { articles, articleBySlug } from '../data/insights.js';
 import { bySlug } from '../data/cases.js';
 import { serviceBySlug } from '../data/services.js';
-import { site } from '../data/site.js';
 
 /* ---------- /insights — index ------------------------------------------- */
 export function insightsIndex() {
@@ -44,11 +44,22 @@ ${ctaBand({
     title: 'Insights',
     description: 'Direct answers to the questions that come up before a brand, website or campaign project — structured to be quoted, not just indexed.',
     body,
-    schema: {
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: articles.map((a) => ({ '@type': 'Question', name: a.q, url: `${site.url}/insights/${a.slug}`, acceptedAnswer: { '@type': 'Answer', text: a.answer } }))
-    }
+    // A list of the articles, not an FAQ: the index shows each question with its short summary, and the full answers live
+    // on the article pages. Claiming FAQPage answers here would describe text that is not on this page.
+    schema: graph(
+      {
+        '@type': 'CollectionPage',
+        '@id': `${pageUrl('/insights')}#page`,
+        url: pageUrl('/insights'),
+        name: 'Insights',
+        publisher: orgRef(),
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: articles.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.q, url: pageUrl(`/insights/${a.slug}`) }))
+        }
+      },
+      breadcrumb([['Home', '/'], ['Insights', '/insights']])
+    )
   };
 }
 
@@ -72,7 +83,7 @@ ${hero({
     <div class="k-article__body k-body-copy">
       ${a.sections.map((s) => `
       <h2 class="k-article__h">${esc(s.h)}</h2>
-      ${s.p.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('')}
+      ${s.p.map((p) => `<p>${linked(p)}</p>`).join('')}`).join('')}
       ${quoted && quoted.quote ? `
       <blockquote class="k-article__quote">
         <p>“${esc(quoted.quote.text)}”</p>
@@ -125,11 +136,23 @@ ${ctaBand({
     title: a.q,
     description: a.answer,
     body,
-    schema: [
-      { '@context': 'https://schema.org', '@type': 'Article', headline: a.q, description: a.answer, articleSection: a.tag,
-        author: { '@type': 'Organization', name: site.name, url: site.url }, publisher: { '@type': 'Organization', name: site.name } },
-      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: a.q, acceptedAnswer: { '@type': 'Answer', text: a.answer } }] }
-    ]
+    // Written by the studio, so the author is the organization. No dates: none are recorded for these articles, and an
+    // invented one is worse than none. Add datePublished/dateModified here once real dates exist.
+    schema: graph(
+      {
+        '@type': 'Article',
+        '@id': `${pageUrl(`/insights/${a.slug}`)}#article`,
+        headline: a.q,
+        description: a.answer,
+        articleSection: a.tag,
+        url: pageUrl(`/insights/${a.slug}`),
+        mainEntityOfPage: pageUrl(`/insights/${a.slug}`),
+        author: orgRef(),
+        publisher: orgRef(),
+        about: { '@id': `${pageUrl(`/services/${svc.slug}`)}#service`, name: svc.name }
+      },
+      breadcrumb([['Home', '/'], ['Insights', '/insights'], [a.q, `/insights/${a.slug}`]])
+    )
   };
 }
 

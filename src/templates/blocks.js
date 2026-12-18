@@ -2,6 +2,12 @@ import { esc } from './layout.js';
 import { bySlug, listed } from '../data/cases.js';
 import { serviceBySlug } from '../data/services.js';
 
+/* Copy in src/data may carry inline links as [label](/path). Escape first, then turn only site-relative links into
+   anchors, so build.mjs still checks every target. plain() strips the markup for meta and JSON-LD text. */
+const LINK = /\[([^\]]+)\]\((\/[^)\s]*)\)/g;
+export const linked = (text) => esc(text).replace(LINK, (m, label, href) => `<a class="k-link" href="${href}">${label}</a>`);
+export const plain = (text) => String(text).replace(LINK, '$1');
+
 /* ---------- section head --------------------------------------------------
    Heading left, lede right on wide screens. `num` is accepted for backwards
    compatibility but no longer rendered — the sections are not a sequence. */

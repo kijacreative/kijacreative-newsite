@@ -42,6 +42,28 @@ export const services = [
 
   {
     slug: 'brand-development',
+    // Search metadata and the opening answer (src/pages/services.js). The hero h1 stays the editorial line.
+    search: {
+      title: 'Dallas Branding Agency for Small Businesses | Kija Creative',
+      description: 'Branding for small and growing businesses in Dallas: a logo, colors, type, templates and guidelines your team can actually use. See the Oak Cliff Pilates system.'
+    },
+    eyebrow: 'Brand Development · Branding for small businesses in Dallas',
+    answer: {
+      lead: 'Kija Creative is a Dallas branding agency for small and growing businesses. We build identity systems, not just logos: the logo, colors, type, voice, templates and guidelines your team needs to make on-brand work without us in the room.',
+      cards: [
+        { t: 'Who it helps', d: 'Owners whose business has outgrown the logo they started with, or who are adding a location, a product line or a team and see things starting to look different everywhere.' },
+        { t: 'What you get', d: 'A core identity (logo, colors, type), rules for using it, the templates you use most, such as social posts, signage and presentations, and guidelines written for the person who has to use them.' },
+        { t: 'When it makes sense', d: 'After you know who you are for and what you want to be known for. If that is not written down yet, we start with [Creative Strategy](/services/creative-strategy).' }
+      ],
+      details: [
+        { h: 'Logo refresh or identity system?', p: 'A logo refresh updates one mark. An identity system gives you the rules around it: which color does which job, how headlines are set, and what goes on a sign, a social post or a slide. If your current rules still work, a refresh is the smaller job and we will tell you so before we quote.' },
+        { h: 'How the pieces connect', p: 'For [Oak Cliff Pilates](/work/oak-cliff-pilates), one master system covers three Dallas studios. Signage, social templates and each studio’s own line come from the same rules, so every location feels local and the brand still reads as one family. The same approach works for any business that has to stay consistent across locations, partners or a growing team.' },
+        { h: 'What affects the price', p: 'How many pieces we design, how many locations or sub-brands need their own version, and whether positioning work is needed first. We quote after a short call, once we know which of those apply.' },
+        { h: 'What happens next', p: '[Book a call](/book) and tell us what you have today and where it is breaking down. If you would like an outside read first, request a [free brand review](/brand-review).' }
+      ],
+      question: { href: '/insights/what-a-brand-system-includes', label: 'What is actually in a brand system?' },
+      proof: 'oak-cliff-pilates'
+    },
     name: 'Brand Development',
     sequence: 'second',
     sequenceNote: 'Runs after positioning and before the website. Building a site on an unfinished identity means building it twice.',
@@ -64,7 +86,7 @@ export const services = [
       d: 'Every token, type step, motion rule and voice principle behind this site is public at /brand-system. Not a case study of a system — the actual system this page is rendered from. If we could not do it for ourselves, you should not let us do it for you.',
       cta: { label: 'Open our brand system', href: '/brand-system' }
     },
-    proof: ['blue-plate-network', 'latino-arts'],
+    proof: ['oak-cliff-pilates', 'blue-plate-network'],
     objections: [
       { q: 'We just need a refresh, not a rebuild', a: 'Often true. The difference is whether the current system has rules worth keeping. We will tell you which one you are looking at before we quote it, and a refresh is a smaller number.' },
       { q: 'Our industry is conservative', a: 'Restraint is a design decision, not an absence of one. Altacrest Capital is in the room precisely because the work is disciplined. Conservative does not mean generic.' },
@@ -75,6 +97,27 @@ export const services = [
 
   {
     slug: 'website-design',
+    search: {
+      title: 'Dallas Web Design for Small Businesses | Kija Creative',
+      description: 'Website design and development for small businesses in Dallas: fast, mobile-friendly sites built to bring in bookings and inquiries. See what affects the cost.'
+    },
+    eyebrow: 'Website Design · Web design for small businesses in Dallas',
+    answer: {
+      lead: 'Kija Creative designs and builds websites for small and growing businesses in Dallas and across Texas. You get a fast, mobile-friendly site with clear copy, a structure built around how your customers decide, and tracking on every booking and inquiry.',
+      cards: [
+        { t: 'Who it helps', d: 'Businesses whose site looks fine but does not bring in work, and businesses launching something new that need the site to do some of the selling.' },
+        { t: 'What you get', d: 'Strategy, copywriting, design, development, launch and analytics setup, handed over with the logins and documentation so you own it.' },
+        { t: 'When it makes sense', d: 'Once your brand is settled, and before you spend serious money on ads. Traffic sent to a site that does not convert is money spent finding that out.' }
+      ],
+      details: [
+        { h: 'What affects the cost', p: 'We quote website projects after a call. The biggest factors are page count and interactive features. Tell us which pages you need and what customers should be able to do, such as book a class or request a quote. If you are rebuilding brand and site together, see the [Launch Kit](/launch-kit).' },
+        { h: 'What we handle, and what you supply', p: 'We handle the plan, the words, the design, the build and the tracking. You supply the decisions and the access: who the site is for, what you sell, photos or time for a shoot, logins for your domain and booking tools, and one person who can approve copy.' },
+        { h: 'How you will know it works', p: 'We track the actions that matter separately: a click on a booking button, a completed booking, a form that was sent successfully and a tap on your phone number. That shows which pages and sources bring in real inquiries, not just visits.' },
+        { h: 'A real booking path', p: 'For [Van Country](/work/van-country), the site leads with the trip rather than the fleet, so a group can work out which van suits them and book directly. On this site, every Book a call button goes to [one short page](/book) and each step is tracked.' }
+      ],
+      question: { href: '/insights/website-conversion-rate-benchmarks', label: 'What is a good conversion rate for a services website?' },
+      proof: 'van-country'
+    },
     name: 'Website Design',
     sequence: 'third',
     sequenceNote: 'Runs after the brand system exists and before you spend a dollar on paid. Sending traffic to a site that does not convert is a way of paying to learn that.',
@@ -100,7 +143,7 @@ export const services = [
     proof: ['van-country', 'event-weis'],
     objections: [
       { q: 'We just rebuilt two years ago', a: 'Then the question is not the design, it is the conversion rate. If you know it and it is fine, you do not need us. If you do not know it, that is the actual finding.' },
-      { q: 'What does a site cost?', a: 'It depends on page count and how much of it is interactive. We show a starting number on the productized packages and quote custom builds after a call, because quoting before scope is how projects go wrong.' },
+      { q: 'What does a site cost?', a: 'We quote website projects after a call. The biggest factors are page count and interactive features. Tell us which pages you need and what customers should be able to do, such as book a class or request a quote, and we will scope it from there.' },
       { q: 'Our last agency took nine months', a: 'Usually because content was not ready when design started. We write the copy deck before design begins, which removes the thing that causes almost every overrun.' }
     ],
     secondaryCta: { label: 'Request a brand review', href: '/brand-review' }
@@ -141,6 +184,27 @@ export const services = [
 
   {
     slug: 'ongoing-marketing',
+    search: {
+      title: 'Dallas Digital Marketing Agency | Kija Creative',
+      description: 'Monthly digital marketing for small and growing businesses in Dallas: ads, content and email with clear goals and a monthly review of what worked and what to stop.'
+    },
+    eyebrow: 'Ongoing Marketing · Digital marketing for small businesses in Dallas',
+    answer: {
+      lead: 'Kija Creative runs digital marketing for small and growing businesses in Dallas. Each month we plan, run and review your campaigns across search, social, content and email, then move effort and budget toward what brings in customers.',
+      cards: [
+        { t: 'Who it helps', d: 'Businesses with a settled brand and a website that converts, who want steady, measurable growth instead of one-off campaigns.' },
+        { t: 'What you get', d: 'A monthly plan, campaign setup and management, content for the channels you use, email, and a one-page review of what worked and what we are changing.' },
+        { t: 'When it makes sense', d: 'After the brand and site are ready. If the site is leaking visitors, more traffic makes the leak bigger, so we will say to fix that first.' }
+      ],
+      details: [
+        { h: 'What happens each month', p: 'We set or update the plan, run paid search and social, produce the content and emails that feed them, and check that tracking is still accurate. At the end of the month you get a short review and a recommendation for the next one.' },
+        { h: 'What we measure', p: 'Leads and bookings by source, what each lead costs, and which pages turn visitors into inquiries. We agree what counts as a lead with you before we start, so the numbers mean the same thing every month.' },
+        { h: 'How budget decisions are made', p: 'We start from your current baseline. Each month, budget moves toward the channels bringing in qualified leads, and anything that is not working gets stopped rather than defended. Your ad budget and our fee are agreed on the call and written into your proposal.' },
+        { h: 'What happens next', p: '[Book a call](/book) and bring whatever numbers you have today. If you want to see how we work first, [see what we are running now](/now) or the [Mammogram Poster Girls](/work/mammogram-poster-girls) project.' }
+      ],
+      question: { href: '/insights/when-to-start-paid-ads', label: 'When should you start running paid ads?' },
+      proof: 'mammogram-poster-girls'
+    },
     name: 'Ongoing Marketing',
     sequence: 'fourth',
     sequenceNote: 'Runs last, and runs forever. Campaigns pointed at a weak position and a leaking site amplify the problem rather than the business.',
@@ -166,7 +230,7 @@ export const services = [
     proof: ['van-country', 'mammogram-poster-girls'],
     objections: [
       { q: 'We’ve been burned by retainers', a: 'Usually by ones that bill for activity rather than outcomes. Ask any agency what they would kill if it stopped working. The answer tells you which kind you are talking to.' },
-      { q: 'Can we start small?', a: 'Yes. The $300 trial campaign exists for exactly this, and it is a real test rather than a sales device.' },
+      { q: 'Can we start small?', a: 'Yes. We can start with a small, time-boxed test campaign, agree up front what it is meant to show, and decide together whether to keep going. We set the budget on the call.' },
       { q: 'How long before this works?', a: 'Paid gives signal in weeks. Content and organic compound over quarters. Anyone promising you a specific date is guessing, and we would rather say so.' }
     ],
     secondaryCta: { label: 'See what we’re running now', href: '/now' }

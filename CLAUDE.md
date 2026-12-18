@@ -21,7 +21,7 @@ which widget scripts it needs.
 ```bash
 npm run build     # emit dist/
 npm run dev       # build, then serve dist/ on :8080
-npm run check     # build + pre-launch checks (titles, h1s, alt text, template leaks)
+npm run check     # build + pre-launch checks (titles, h1s, alt text, template leaks) + search checks (scripts/check-search.mjs)
 npm run vitals    # refresh the published Core Web Vitals from a Lighthouse run
 ```
 
@@ -88,6 +88,16 @@ scripts/                check.mjs, vitals.mjs
 website-analyzer/       Separate project: the website analyzer. Not built here; see "The website analyzer" below.
 build.mjs               Assembles everything. Fails the build on broken internal links.
 ```
+
+## Search: one origin, one entity
+
+`site.url` is `https://www.kijacreative.com`, the host the apex redirects to. Build every absolute page URL with
+`pageUrl()` (src/data/site.js): canonical, og:url, sitemap, robots and JSON-LD all use it, and it drops query strings
+and hashes. The full business entity is defined once, on the homepage, under `ids.organization`; every other page
+points at it with `orgRef()` (src/templates/schema.js). Pages can set `searchTitle` (the complete `<title>`) separately
+from their editorial headline. `scripts/check-search.mjs` fails the check on an apex URL, a canonical that is not the
+clean production URL, a sitemap gap, a duplicate title, a restated entity or a null price that reads as a number.
+Unlisted cases (`listed: false`) are noindex and out of the sitemap. See docs/search-visibility.md.
 
 ## Non-negotiables
 
@@ -443,7 +453,8 @@ Every CTA carries `data-track="<stable_event_name>"`. `KIJA.track()` fans out to
 PostHog, GA4 and `dataLayer`, and never throws when a sink is absent. Event
 names are stable — rename one and you break the historical series.
 
-Key events: `page_view`, `variant_assigned`, `lead_submitted`,
+Key events: `page_view`, `variant_assigned`, `lead_submitted` (the attempt), `lead_submit_confirmed`
+(the endpoint accepted it), `phone_click`, `email_click`,
 `signal_test_started|answer|completed`, `fit_finder_started|answer|completed`,
 `objection_opened`, `work_filtered`, `scroll_depth`, plus one per CTA.
 

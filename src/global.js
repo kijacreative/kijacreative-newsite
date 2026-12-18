@@ -98,7 +98,13 @@
   function bindCtaTracking() {
     document.addEventListener('click', function (e) {
       var el = e.target.closest('[data-track]');
-      if (!el) return;
+      if (!el) {
+        // Phone and email links carry no data-track, so they get one fixed event each. Only the link type is sent,
+        // never the number or address.
+        var c = e.target.closest('a[href^="tel:"], a[href^="mailto:"]');
+        if (c) track(/^tel:/.test(c.getAttribute('href')) ? 'phone_click' : 'email_click', { cta_text: null, cta_href: null });
+        return;
+      }
       track(el.getAttribute('data-track'), {
         cta_text: (el.textContent || '').trim().slice(0, 60),
         cta_href: el.getAttribute('href') || null
@@ -131,7 +137,12 @@
       body: JSON.stringify(body)
     }).then(function (r) {
       if (!r.ok) throw new Error('submit failed: ' + r.status);
-      return r.json();
+      return r.json().then(function (res) {
+        // lead_submitted (above) is the attempt and keeps its historical meaning. This is the success: the endpoint
+        // says the lead reached mail or the CRM. Only the capture path is sent, never what the visitor typed.
+        if (res && res.ok) track('lead_submit_confirmed', { capture_path: payload.capture_path });
+        return res;
+      });
     }).catch(function (err) {
       // Never lose a lead to a network blip: stash and let the thank-you page retry.
       try { sessionStorage.setItem('kija_pending_lead', JSON.stringify(body)); } catch (e) {}
