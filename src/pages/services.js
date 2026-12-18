@@ -1,6 +1,46 @@
 import { esc } from '../templates/layout.js';
-import { head, hero, cards, steps, objections, matchedProof, ctaBand } from '../templates/blocks.js';
+import { head, hero, cards, steps, objections, matchedProof, ctaBand, linked, plain } from '../templates/blocks.js';
+import { articles } from '../data/insights.js';
 import { services } from '../data/services.js';
+import { bySlug } from '../data/cases.js';
+import { graph, breadcrumb, orgRef, pageUrl } from '../templates/schema.js';
+
+
+/* The opening answer: who it helps, what they receive, when it makes sense, then scope, price drivers and next steps.
+   Static HTML, no reveal attributes, so it reads the same with JavaScript off. */
+const answerSection = (s) => {
+  const a = s.answer;
+  if (!a) return '';
+  const proof = a.proof ? bySlug(a.proof) : null;
+  return `
+<section class="k-section" aria-labelledby="answer-h">
+  <div class="k-wrap">
+    <div class="k-head-block">
+      <h2 id="answer-h">The short answer</h2>
+      <p class="k-lede">${linked(a.lead)}</p>
+    </div>
+    <div class="k-grid k-g3">
+      ${a.cards.map((c) => `
+      <div class="k-card k-card--accent">
+        <h3>${esc(c.t)}</h3>
+        <p class="k-dim" style="margin-top:12px">${linked(c.d)}</p>
+      </div>`).join('')}
+    </div>
+    <div class="k-grid k-g2" style="margin-top:clamp(28px,4vw,44px)">
+      ${a.details.map((d) => `
+      <div>
+        <h3>${esc(d.h)}</h3>
+        <p class="k-dim" style="margin-top:10px">${linked(d.p)}</p>
+      </div>`).join('')}
+    </div>
+    <p class="k-btns" style="margin-top:clamp(28px,4vw,44px)">
+      <a class="k-btn k-btn--primary" href="/book" data-track="cta_${s.slug}_answer_book">Book a call</a>
+      ${proof ? `<a class="k-link" href="/work/${proof.slug}" data-track="cta_${s.slug}_answer_proof">See the ${esc(proof.client)} project</a>` : ''}
+      ${a.question ? `<a class="k-link" href="${a.question.href}" data-track="cta_${s.slug}_answer_question">${esc(a.question.label)}</a>` : ''}
+    </p>
+  </div>
+</section>`;
+};
 
 /* ---------- /services — the system, not a menu --------------------------- */
 export function servicesIndex() {
@@ -70,7 +110,8 @@ ${ctaBand({
     path: '/services',
     title: 'Services',
     description: 'Creative strategy, brand development, website design, marketing automation and ongoing marketing — one system, run in sequence.',
-    body
+    body,
+    schema: graph(breadcrumb([['Home', '/'], ['Services', '/services']]))
   };
 }
 
@@ -81,7 +122,7 @@ export function servicePage(slug) {
   const body = `
 <!-- BLOCK 1 — problem hero (their words, not ours) -->
 ${hero({
-    eyebrow: `${esc(s.name)} · sequence: ${esc(s.sequence)}`,
+    eyebrow: s.eyebrow || `${s.name} · sequence: ${s.sequence}`,
     title: esc(s.problem),
     lede: `<b>${esc(s.lede)}</b>`,
     ctas: [
@@ -89,6 +130,9 @@ ${hero({
       { label: s.secondaryCta.label, href: s.secondaryCta.href, style: 'k-btn--ghost', track: `cta_${slug}_hero_secondary` }
     ]
   })}
+
+<!-- BLOCK 1b — the opening answer (who, what, when, cost, next step) -->
+${answerSection(s)}
 
 <!-- BLOCK 2 — cost of inaction -->
 <section class="k-section">
@@ -154,6 +198,20 @@ ${matchedProof(s.proof)}
 <!-- BLOCK 7 — objections -->
 ${objections(s.objections)}
 
+${(() => {
+    const qs = articles.filter((a) => a.service === s.slug || (s.answer?.question?.href === `/insights/${a.slug}`));
+    return qs.length ? `
+<!-- Questions answered in Insights, linked both ways (each article links back here) -->
+<section class="k-section k-section--line">
+  <div class="k-wrap">
+    ${head({ title: 'Questions we answer in full' })}
+    <ul class="k-list">
+      ${qs.map((a) => `<li><a class="k-link" href="/insights/${a.slug}" data-track="cta_${slug}_insight">${esc(a.q)}</a></li>`).join('')}
+    </ul>
+  </div>
+</section>` : '';
+  })()}
+
 <!-- BLOCK 8 — dual CTA -->
 ${ctaBand({
     num: '08',
@@ -166,17 +224,23 @@ ${ctaBand({
   return {
     path: `/services/${s.slug}`,
     title: s.name,
-    description: `${s.problem} ${s.lede}`,
+    searchTitle: s.search?.title,
+    description: s.search?.description || `${s.problem} ${s.lede}`,
     body,
     scripts: s.demo.embed === 'signal-test' ? ['/assets/widgets/brand-signal-test.js'] : [],
     stickySecondary: { label: s.secondaryCta.label, href: s.secondaryCta.href },
-    schema: {
-      '@context': 'https://schema.org',
-      '@type': 'Service',
-      name: s.name,
-      description: s.lede,
-      provider: { '@type': 'Organization', name: 'Kija Creative' }
-    }
+    schema: graph(
+      {
+        '@type': 'Service',
+        '@id': `${pageUrl(`/services/${s.slug}`)}#service`,
+        name: s.name,
+        serviceType: s.name,
+        url: pageUrl(`/services/${s.slug}`),
+        description: s.answer ? plain(s.answer.lead) : s.lede,
+        provider: orgRef()
+      },
+      breadcrumb([['Home', '/'], ['Services', '/services'], [s.name, `/services/${s.slug}`]])
+    )
   };
 }
 

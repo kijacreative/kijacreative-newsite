@@ -3,6 +3,7 @@ import { cta } from '../templates/blocks.js';
 import { analyzerOn, analyzerSlot, analyzerLoader, analyzerReport } from '../templates/analyzer.js';
 import { signalScreen } from '../templates/signal-screen.js';
 import { site } from '../data/site.js';
+import { organization, website, graph } from '../templates/schema.js';
 import { services } from '../data/services.js';
 import { cases, featured, listed } from '../data/cases.js';
 import { explorerPayload, explorerJSON } from '../data/explorer.js';
@@ -118,6 +119,12 @@ const analyzerSection = () => {
 ${analyzerLoader()}`;
 };
 
+/* What search results and link previews show for the homepage. The free brand review it mentions is /brand-review. */
+export const HOME_SEARCH = {
+  title: 'Dallas Creative Agency for Small Businesses | Kija Creative',
+  description: 'Dallas creative agency for small and growing businesses. Explore Kija’s branding, web design and digital marketing work, or book a free brand review.'
+};
+
 export default function homeB() {
   const work = featured();
   const ocp = cases.find((c) => c.slug === 'oak-cliff-pilates');
@@ -138,7 +145,7 @@ export default function homeB() {
       <span class="kb-h1__l" aria-hidden="true" data-kb-solid>Make your brand</span>
       <span class="kb-h1__l" aria-hidden="true"><span class="kb-tune" data-kb-solid data-text="unmissable.">unmissable.</span></span>
     </h1>
-    <p class="kb-lede" data-kb-solid><b>Creative direction for what’s next.</b> Behind the work of artists, startups, and emerging brands, with the strategy, design, and systems to back it up.</p>
+    <p class="kb-lede" data-kb-solid><b>Creative direction for what’s next.</b> Kija Creative is a Dallas creative agency. We help small and growing businesses build their brand, launch a website and reach customers through digital marketing.</p>
     <div class="k-btns" style="margin-top:32px" data-kb-solid>
       ${cta({ label: 'Book a call', href: '/book', track: 'cta_hero_book' })}
       ${cta({ label: 'Test your signal', href: '/the-kija-method', style: 'k-btn--ghost kb-btn-ink', track: 'cta_hero_signal_test' })}
@@ -332,21 +339,12 @@ ${analyzerSection()}
   return {
     path: '/',
     title: null,
-    description: site.description,
+    // Search metadata is separate from the editorial headline ("Make your brand unmissable." stays the h1).
+    searchTitle: HOME_SEARCH.title,
+    description: HOME_SEARCH.description,
     body,
-    schema: {
-      '@context': 'https://schema.org',
-      '@type': 'ProfessionalService',
-      name: site.name,
-      url: site.url,
-      description: site.description,
-      email: site.email,
-      telephone: site.phone,
-      foundingDate: site.established,
-      sameAs: [site.social.instagram, site.social.linkedin],
-      address: { '@type': 'PostalAddress', streetAddress: site.address.street, addressLocality: site.address.city, addressRegion: site.address.region, postalCode: site.address.postal, addressCountry: 'US' },
-      slogan: 'Make your brand unmissable.'
-    },
+    // The one full business entity on the site. Every other page refers to it by @id (src/templates/schema.js).
+    schema: graph(organization({ description: HOME_SEARCH.description }), website()),
     scripts: ['/assets/vendor/motion-scroll.min.js', '/assets/widgets/home-b.js', '/assets/widgets/work-explorer.js']
   };
 }

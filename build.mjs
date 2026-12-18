@@ -12,7 +12,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { page, fragment } from './src/templates/layout.js';
-import { site } from './src/data/site.js';
+import { site, pageUrl } from './src/data/site.js';
 
 import homeB from './src/pages/home-b.js';
 import { workIndex, casePages } from './src/pages/work.js';
@@ -162,13 +162,13 @@ const indexable = [...pages, ...proofmail].filter((p) => !p.noindex);
 await writeFile(join(dist, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${indexable.map((p) => `  <url><loc>${site.url}${p.path === '/' ? '/' : p.path}</loc><changefreq>${p.path === '/now' ? 'monthly' : 'yearly'}</changefreq></url>`).join('\n')}
+${indexable.map((p) => `  <url><loc>${pageUrl(p.path)}</loc><changefreq>${p.path === '/now' ? 'monthly' : 'yearly'}</changefreq></url>`).join('\n')}
 </urlset>\n`);
 
 // The toolkit is internal. noindex keeps it out of results; this keeps
 // well-behaved crawlers from spending time on it at all.
 await writeFile(join(dist, 'robots.txt'),
-  `User-agent: *\nAllow: /\nDisallow: /thanks/\nDisallow: /proofmail/toolkit\nSitemap: ${site.url}/sitemap.xml\n`);
+  `User-agent: *\nAllow: /\nDisallow: /thanks/\nDisallow: /proofmail/toolkit\nSitemap: ${pageUrl('/sitemap.xml')}\n`);
 
 /* ---------- GHL paste manifest -------------------------------------------- */
 const manifest = pages.map((p) => ({

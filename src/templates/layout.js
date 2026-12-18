@@ -1,14 +1,17 @@
 import { hasMedia, mediaUrl } from '../data/media.js';
-import { site, nav, footerNav } from '../data/site.js';
+import { site, nav, footerNav, pageUrl } from '../data/site.js';
 
 export const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /* ---------- head ---------------------------------------------------------- */
 function head(p) {
-  const title = p.title ? `${p.title} — ${site.name}` : `${site.name} — ${site.tagline}`;
+  // searchTitle is the complete <title> (brand included), for pages whose search title differs from their editorial
+  // name. Everything else keeps the "<title> — Kija Creative" pattern.
+  const title = p.searchTitle || (p.title ? `${p.title} — ${site.name}` : `${site.name} — ${site.tagline}`);
   const desc = p.description || site.description;
-  const url = site.url + (p.path === '/' ? '' : p.path);
+  const url = pageUrl(p.path);
+  const image = hasMedia(site.logo.icon) ? site.url + mediaUrl(site.logo.icon) : null;
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
@@ -19,7 +22,7 @@ ${p.noindex ? '<meta name="robots" content="noindex,follow">\n' : ''}<meta prope
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:site_name" content="${esc(site.name)}">
-<meta name="twitter:card" content="summary_large_image">
+${image ? `<meta property="og:image" content="${esc(image)}">\n<meta property="og:image:alt" content="${esc(site.name)} logo">\n` : ''}<meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#1E0A1E">
 <link rel="preload" href="/assets/fonts/league-gothic-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/lato-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>

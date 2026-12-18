@@ -52,7 +52,10 @@ export function analyzerConfig(env = process.env) {
 export const site = {
   name: 'Kija Creative',
   domain: 'kijacreative.com',
-  url: 'https://kijacreative.com',
+  // The one production origin. The apex (kijacreative.com) 308-redirects here at the host, so every canonical, og:url,
+  // sitemap entry and JSON-LD id must use this exact origin or search engines get two conflicting preferred URLs.
+  // Build absolute page URLs with pageUrl() below, never by string concatenation. `domain` stays the bare display name.
+  url: 'https://www.kijacreative.com',
   tagline: 'Make your brand unmissable. Creative direction for what’s next.',
   description:
     'Kija Creative is a Dallas growth partner. We build brand systems, conversion-focused websites and the automation behind them — then run the campaigns that feed them.',
@@ -105,6 +108,27 @@ export const site = {
   // Update at every deploy from the Lighthouse run — see `npm run vitals`.
   vitals: { lcp: '1.1s', cls: '0.00', inp: '38ms', weight: '184 KB' }
 };
+
+/* Absolute public URL for a page on this site: the production origin plus a clean path. "/" stays "/"; every other
+   path drops its trailing slash (vercel.json trailingSlash:false). Query strings and hashes are dropped, so tracking
+   parameters (utm_*, ?v=, ?offer=) never reach a canonical, og:url or sitemap entry. Incoming requests, campaign links,
+   booking links and forms keep their parameters: this only shapes the URLs we declare as preferred. */
+export function pageUrl(path = '/') {
+  const raw = String(path);
+  if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) throw new Error(`pageUrl() takes a site path, not a URL: ${raw}`);
+  let clean = raw.split('#')[0].split('?')[0] || '/';
+  if (!clean.startsWith('/')) clean = '/' + clean;
+  clean = clean.replace(/\/{2,}/g, '/');
+  if (clean !== '/') clean = clean.replace(/\/+$/, '');
+  return site.url + clean;
+}
+
+/* Stable JSON-LD ids, so every page points at the same business entity instead of declaring a new one. */
+export const ids = {
+  organization: `${site.url}/#organization`,
+  website: `${site.url}/#website`
+};
+export const orgRef = () => ({ '@id': ids.organization });
 
 export const nav = [
   { label: 'Work', href: '/work' },

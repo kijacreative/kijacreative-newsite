@@ -7,6 +7,7 @@ import { caseHeroBand, caseKitSections, pick } from '../templates/casekit.js';
 import { shownStudio, DISCIPLINES } from '../data/studio.js';
 import { hasMedia, mediaUrl } from '../data/media.js';
 import { services, serviceBySlug } from '../data/services.js';
+import { graph, breadcrumb, orgRef, pageUrl } from '../templates/schema.js';
 
 
 /* ---------- More from the studio: work beyond the case studies ---------- */
@@ -234,17 +235,30 @@ ${ctaBand({
   return {
     path: `/work/${c.slug}`,
     title: `${c.client} — ${c.headline}`,
+    // Unlisted cases are repo-only pages kept pending a decision (cases.js): nothing links to them, so they stay out of
+    // search and the sitemap until they are listed.
+    noindex: c.listed === false,
     description: c.summary,
     body,
     scripts: ['/assets/widgets/case-kit.js'],
     stickySecondary: { label: 'Brand review', href: '/brand-review' },
-    schema: {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: c.headline,
-      about: c.client,
-      articleSection: 'Case study'
-    }
+    // No result figures in the markup: the visible page carries them with their source note, and the schema stays
+    // descriptive so an unconfirmed number is never restated as structured fact.
+    schema: graph(
+      {
+        '@type': 'Article',
+        '@id': `${pageUrl(`/work/${c.slug}`)}#article`,
+        headline: c.headline,
+        description: c.summary,
+        articleSection: 'Case study',
+        url: pageUrl(`/work/${c.slug}`),
+        mainEntityOfPage: pageUrl(`/work/${c.slug}`),
+        about: { '@type': 'Organization', name: c.client, ...(c.url ? { url: c.url } : {}) },
+        author: orgRef(),
+        publisher: orgRef()
+      },
+      breadcrumb([['Home', '/'], ['Work', '/work'], [c.client, `/work/${c.slug}`]])
+    )
   };
 }
 

@@ -21,6 +21,10 @@ export const articles = [
         'Not necessarily a new logo. Before a site, you need three things written down: a position (who you are the obvious choice for, and why), a messaging framework (the words your team uses on calls, on the site and in the deck), and an identity with rules rather than just files (colour roles, a type scale, image direction).',
         'Sometimes the existing identity survives intact and only the strategy changes. That is still a rebrand in the sense that matters, because the site is built on decisions instead of preferences.'
       ] },
+      { h: 'When your current brand is strong enough to skip ahead', p: [
+        'Not every business needs brand work before a new site. You can usually go straight to the rebuild when four things are true. You can say in one sentence who you are for and why they pick you, and your team says it the same way. Your logo, colors and type already have rules, even informal ones, and new work comes out looking related. The words on your current site still describe what you sell today. And customers who find you already understand what you do without a phone call to explain it.',
+        'If all four hold, the brand is doing its job and the site is the thing holding you back. Spend the money on the [website](/services/website-design) and keep the brand as it is. If one or two are shaky, a short strategy and messaging pass before design starts is usually enough. If none of them hold, do the [brand work](/services/brand-development) first.'
+      ] },
       { h: 'The exceptions', p: [
         'If your site is technically failing (insecure, unmaintainable, or broken on phones) and the brand underneath it is sound, rebuild on the system you have. And if a launch date is fixed weeks away, build a deliberately minimal site on interim rules and schedule the real one, knowingly, rather than pretending the interim site is the finished thing.'
       ] },
@@ -67,13 +71,18 @@ export const articles = [
   {
     slug: 'website-conversion-rate-benchmarks',
     q: 'What is a good conversion rate for a B2B services website?',
-    a: 'Between 2% and 5% of visitors to enquiry is typical. The more useful number is the one you are at now, which most businesses cannot state.',
-    answer: 'Between 2% and 5% of visitors becoming an enquiry is a commonly cited range. The more useful number is your own current rate, measured by source, which most businesses cannot state.',
+    a: 'There is no single good number. Rates swing with where visitors come from and what you count as a conversion. The useful number is your own rate, by source, and whether it is rising.',
+    answer: 'There is no single good number, because conversion rates swing with where visitors come from and what you count as a conversion. The useful number is your own current rate, measured by source and by conversion type, and whether it improves after a change.',
     tag: 'Website Design', service: 'website-design', read: '5 min', related: 'van-country',
     sections: [
       { h: 'Why benchmarks mislead', p: [
         'A conversion rate is a ratio of two things that vary wildly between businesses: who arrives, and what you count as converting. A site that gets most of its traffic from people searching its own name will convert far higher than one buying cold traffic from social. A form fill is not the same event as a booked call. Comparing your number to an industry average without accounting for either tells you very little.',
         'Compare yourself against yourself instead: the same definition, the same sources, over time.'
+      ] },
+      { h: 'A worked example (hypothetical numbers)', p: [
+        'These figures are made up to show the arithmetic. They are not from a client or a study.',
+        'Say a studio’s site gets 2,000 visits in a month. 1,200 come from people searching the studio’s name, and 36 of them book a class: 3%. 800 come from Instagram, and 8 book: 1%. Taken together the site converts at 2.2%, which sounds fine and hides the real story.',
+        'Now say a redesign makes the class schedule easier to find, and Instagram visitors start booking at 2%. Branded search stays at 3%. The blended rate moves to 2.6%. Without the split by source you would not know which change worked, or that the Instagram traffic was where the opportunity was.'
       ] },
       { h: 'Measure it before you change anything', p: [
         'Decide what counts (form submission, booked call, phone call) and track each separately. Split the numbers by traffic source and by landing page. Give it a few weeks to settle into a baseline. Most redesigns skip this step, which is why most redesigns cannot say whether they worked.'
@@ -87,7 +96,7 @@ export const articles = [
       ] }
     ],
     inShort: [
-      '2–5% is a common range, but your own baseline matters more.',
+      'There is no universal benchmark; your own baseline, by source, matters most.',
       'Track each conversion type and each traffic source separately.',
       'Clarity, proof near the ask, and short forms usually move the number most.'
     ]
