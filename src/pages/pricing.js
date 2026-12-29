@@ -10,6 +10,7 @@ const faq = [
   { q: 'What is a manual SEO audit?', a: 'A person goes through your site, finds what is holding it back in search, and makes the edits.' },
   { q: 'What is a CMS?', a: 'A content management system lets you update your own website, such as the words and photos, without writing code. Each package comes with a different level of CMS, and we go through what you need on a call.' },
   { q: 'Which industries are these packages for?', a: 'Any industry. The package sets the schedule and the pieces, and we fit the site and the SEO work to your business.' },
+  { q: 'Is ad spend included?', a: 'No. The monthly price covers our work on your ads, and you pay for the ad spend separately.' },
   { q: 'What if my needs do not fit a package?', a: 'Then we quote it as a custom project. Most of our work is scoped case by case.' }
 ];
 
@@ -35,6 +36,7 @@ ${hero({
         <ul class="k-list" style="margin-top:14px">${b.includes.slice(1).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
       </div>`).join('')}
     </div>
+    <p style="margin-top:26px"><b>Ad spend is separate.</b> The monthly price covers our work. You pay for the ads themselves on top of it.</p>
   </div>
 </section>
 
