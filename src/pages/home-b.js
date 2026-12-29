@@ -320,6 +320,7 @@ ${analyzerSection()}
       ${cta({ label: 'Free brand review', href: '/brand-review', style: 'k-btn--ghost', track: 'cta_footer_band_review' })}
     </div>
     <address class="kb-end__contact">
+      <span><small>${esc(site.founder.role)}</small><a href="/about#founder" data-track="cta_home_founder">${esc(site.founder.name)}</a></span>
       <span><small>Contact</small><a href="mailto:${esc(site.email)}">${esc(site.email)}</a><a href="${esc(site.phoneHref)}">${esc(site.phone)}</a></span>
       <span><small>Studio</small>${esc(site.address.street)}<br>${esc(site.address.city)}, ${esc(site.address.region)} ${esc(site.address.postal)}</span>
       <span><small>Social</small><a href="${esc(site.social.instagram)}" rel="noopener">Instagram</a><a href="${esc(site.social.linkedin)}" rel="noopener">LinkedIn</a></span>

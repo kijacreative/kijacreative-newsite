@@ -73,6 +73,7 @@ src/
   proofmail/            The Kija x DIMACO direct-mail program: /proofmail (public) and
                         /proofmail/toolkit (internal, noindex). Two complete HTML
                         documents, not page modules — see "ProofMail" below.
+  media/people/         Founder and team photos for /about (site.founder.photo, site.teamPhoto).
   data/                 Content. Edit here, never in a template.
     site.js             Nav, footer, GHL ids, published vitals.
     cases.js            9 case studies. PROOF RULE enforced in comments.
@@ -251,6 +252,11 @@ succeeded. `trailingSlash: false` matches the canonical URLs the build emits.
 Nothing else is needed: `npm run build` is the build command, `dist/404.html`
 is picked up automatically, and `api/lead.js` deploys alongside as a Node
 serverless function (it sends mail over SMTP, which edge cannot do).
+
+`/analyzer` is not part of this build. `vercel.json` forwards it to the
+`kija-analyzer` Vercel project (repo `kijacreative/kija-analyzer`), so a page
+added here at `/analyzer` would clash with it. It is separate from the website
+analyzer in `website-analyzer/`.
 
 ### GoHighLevel
 

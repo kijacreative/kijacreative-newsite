@@ -21,6 +21,8 @@
      data-ticker            a verified figure counts up once (1.2s), when in view
      .k-fault               homepage headline: broken slices drift with the
                             cursor; [data-fault-fix] on a CTA repairs them
+     data-shuffle           two overlapping prints; [data-shuffle-top] goes
+                            under the other and back, once and on click
      a.k-card, a.k-row,
      .k-order__i            cursor spotlight (magenta, never mint)
    ========================================================================== */
@@ -272,11 +274,54 @@
   })();
   }
 
+  /* ---------- Photo shuffle -------------------------------------------------
+     Two overlapping prints on /about. The top one slides clear, tucks under
+     the other, and comes back on top. Plays once when in view and again on a
+     click or tap. It starts and ends on the resting layout in the CSS, so
+     nothing is lost if it never runs.
+     ---------------------------------------------------------------------- */
+  function shuffle(stage) {
+    var top = stage.querySelector('[data-shuffle-top]'), busy = false;
+    if (!top || !top.animate || !('IntersectionObserver' in window)) return;
+    var under = top.previousElementSibling;
+    var play = function () {
+      if (busy) return;
+      busy = true;
+      var ease = 'cubic-bezier(.45,0,.2,1)', opts = { duration: 2400 };
+      var lift = 'translateY(-5%) rotate(-1deg)';
+      under.animate([
+        { transform: 'none', easing: ease },
+        { transform: lift, offset: 0.27, easing: ease },
+        { transform: 'none', offset: 0.5, easing: ease },
+        { transform: lift, offset: 0.73, easing: ease },
+        { transform: 'none' }
+      ], opts);
+      var clear = 'translateY(58%) rotate(5deg)', tucked = 'translate(-55%,-28%) rotate(-5deg)';
+      var a = top.animate([
+        { transform: 'none', zIndex: 2, easing: ease },
+        { transform: clear, zIndex: 2, offset: 0.26, easing: 'steps(1,end)' },
+        { transform: clear, zIndex: 0, offset: 0.27, easing: ease },
+        { transform: tucked, zIndex: 0, offset: 0.5, easing: ease },
+        { transform: clear, zIndex: 0, offset: 0.73, easing: 'steps(1,end)' },
+        { transform: clear, zIndex: 2, offset: 0.74, easing: ease },
+        { transform: 'none', zIndex: 2 }
+      ], opts);
+      a.onfinish = a.oncancel = function () { busy = false; };
+    };
+    var io = new IntersectionObserver(function (en) {
+      if (!en[0].isIntersecting) return;
+      io.disconnect(); setTimeout(play, 500);
+    }, { threshold: 0.6 });
+    io.observe(stage);
+    stage.addEventListener('click', play);
+  }
+
   /* ---------- boot ---------------------------------------------------------- */
   function boot() {
     siteWide();
     $$('.k-fault').forEach(fault);
     $$('[data-ticker]').forEach(ticker);
+    $$('[data-shuffle]').forEach(shuffle);
     if (!finePointer) return;
     $$('[data-magnetic]').forEach(magnetic);
     $$('a.k-card, a.k-row, .k-order__i').forEach(spotlight);
