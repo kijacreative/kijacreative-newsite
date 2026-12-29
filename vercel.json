@@ -35,6 +35,16 @@
       ]
     }
   ],
+  "rewrites": [
+    {
+      "source": "/analyzer",
+      "destination": "https://kija-analyzer.vercel.app/analyzer"
+    },
+    {
+      "source": "/analyzer/:path*",
+      "destination": "https://kija-analyzer.vercel.app/analyzer/:path*"
+    }
+  ],
   "redirects": [
     {
       "source": "/b",
