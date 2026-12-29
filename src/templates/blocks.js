@@ -66,10 +66,10 @@ export const caseCard = (c, { compact = false, feature = false } = {}) => `
 </a>`;
 
 /* ---------- matched proof (2 cards, used on every service/package page) ---- */
-export const matchedProof = (slugs, title = 'Matched proof', sub = 'Two projects where this exact work carried the outcome. Verified figures only — everything else runs on what the client will put in writing.') => `
+export const matchedProof = (slugs, title = 'Matched proof') => `
 <section class="k-section k-section--line">
   <div class="k-wrap">
-    ${head({ num: '06', title: esc(title), sub })}
+    ${head({ num: '06', title: esc(title), sub: 'Two projects where this exact work carried the outcome. Verified figures only — everything else runs on what the client will put in writing.' })}
     <div class="k-grid k-g2">
       ${slugs.map((s) => caseCard(bySlug(s))).join('')}
     </div>

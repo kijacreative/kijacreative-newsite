@@ -26,6 +26,7 @@ const answerSection = (s) => {
         <p class="k-dim" style="margin-top:12px">${linked(c.d)}</p>
       </div>`).join('')}
     </div>
+    ${a.detailsIntro ? `<p class="k-lede" style="margin-top:clamp(28px,4vw,44px);max-width:58ch">${esc(a.detailsIntro)}</p>` : ''}
     <div class="k-grid k-g2" style="margin-top:clamp(28px,4vw,44px)">
       ${a.details.map((d) => `
       <div>
@@ -210,7 +211,7 @@ ${answerSection(s)}
 </section>
 
 <!-- BLOCK 6 — matched proof -->
-${matchedProof(s.proof, s.proofTitle, s.proofSub)}
+${s.proof.length ? matchedProof(s.proof) : ''}
 
 <!-- BLOCK 7 — objections -->
 ${objections(s.objections, s.faqTitle)}
