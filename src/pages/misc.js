@@ -1,6 +1,8 @@
 import { esc } from '../templates/layout.js';
 import { head, hero, cards, ctaBand, steps } from '../templates/blocks.js';
-import { site } from '../data/site.js';
+import { site, ids } from '../data/site.js';
+import { graph, breadcrumb, founder, orgRef, pageUrl } from '../templates/schema.js';
+import { mediaUrl } from '../data/media.js';
 import { listed, featured } from '../data/cases.js';
 
 /* ---------- /about -------------------------------------------------------- */
@@ -16,6 +18,7 @@ ${hero({
       { label: 'Free brand review', href: '/brand-review', style: 'k-btn--ghost', track: 'cta_about_review' }
     ],
     meta: [
+      { k: site.founder.role, v: site.founder.name },
       { k: 'Based in', v: site.location },
       { k: 'Established', v: site.established },
       { k: 'Studio', v: site.address.street + ', ' + site.address.city },
@@ -23,7 +26,26 @@ ${hero({
     ]
   })}
 
-<section class="k-section">
+<section class="k-section" id="founder">
+  <div class="k-wrap k-founder">
+    <div>
+      <h2>Founded by<br>${esc(site.founder.name)}</h2>
+      <p class="k-lede" style="margin-top:22px">${esc(site.founder.name)} is the founder of Kija Creative, a Dallas creative agency for small and growing businesses, established in ${site.established}.</p>
+    </div>
+    <div class="k-founder__stage" data-shuffle>
+      <figure class="k-founder__print k-founder__print--team">
+        <img src="${mediaUrl(site.teamPhoto)}" width="1280" height="853" loading="lazy" decoding="async" alt="Four members of the Kija Creative team outside the studio door">
+        <figcaption>The Kija Creative team</figcaption>
+      </figure>
+      <figure class="k-founder__print k-founder__print--lead" data-shuffle-top>
+        <img src="${mediaUrl(site.founder.photo)}" width="800" height="1000" loading="lazy" decoding="async" alt="${esc(site.founder.name)}, founder of Kija Creative, working at a desk">
+        <figcaption>${esc(site.founder.name)}, ${esc(site.founder.role)}</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="k-section k-section--line">
   <div class="k-wrap">
     ${head({ title: 'What we believe', sub: 'Four positions we hold consistently enough that you should know them before a first call.' })}
     ${cards([
@@ -72,8 +94,14 @@ ${ctaBand({
   return {
     path: '/about',
     title: 'About',
-    description: 'Kija Creative is a Dallas creative studio, est. 2022: the intersection of design, strategy, and technical execution.',
-    body
+    searchTitle: `About Kija Creative | Founder ${site.founder.name}`,
+    description: `Kija Creative is a Dallas creative agency founded by ${site.founder.name} and established in ${site.established}. See what we believe and how we work with small and growing businesses.`,
+    body,
+    schema: graph(
+      { '@type': 'AboutPage', '@id': `${pageUrl('/about')}#page`, url: pageUrl('/about'), name: 'About Kija Creative', about: orgRef(), mentions: { '@id': ids.founder } },
+      founder(),
+      breadcrumb([['Home', '/'], ['About', '/about']])
+    )
   };
 }
 
