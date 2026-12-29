@@ -7,7 +7,7 @@ export const basics = [
   { price: '$500', seo: 'Monthly',
     includes: ['Manual SEO audit and edits every month', 'Basic website with a CMS built in', 'Basic ads'] },
   { price: '$1,000', seo: 'Every two weeks',
-    includes: ['Manual SEO audit and edits every two weeks', 'Basic or custom website with a CMS built in', 'Ad strategy', 'Email campaigns'] },
+    includes: ['Manual SEO audit and edits every two weeks', 'Custom website with a CMS built in', 'Ad strategy', 'Email campaigns'] },
   { price: '$1,500', seo: 'Weekly',
     includes: ['Manual SEO audit and edits every week', 'Website design with a CMS built in', 'Ad strategy', 'Lead generation and email campaigns'] }
 ];
