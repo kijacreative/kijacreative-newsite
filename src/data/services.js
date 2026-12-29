@@ -152,8 +152,23 @@ export const services = [
   {
     slug: 'marketing-automation',
     search: {
-      title: 'Marketing Automation & AI Lead Follow-Up | Kija Creative',
-      description: 'Marketing automation for small and growing businesses: CRM setup, lead follow-up and integrations, with AI systems where they help. Built by a Dallas creative agency.'
+      title: 'Custom Marketing CRM & Automation | Kija Creative',
+      description: 'Custom marketing CRM builds and automation for small and growing businesses: lead capture, pipeline, follow-up and integrations, from a Dallas creative agency.'
+    },
+    eyebrow: 'Marketing Automation · Custom marketing CRM builds',
+    answer: {
+      lead: 'Kija Creative builds custom marketing CRMs for small and growing businesses. A CRM keeps every lead, conversation and next step in one place. We set it up around how you sell, then add the automatic follow-up that keeps leads from going quiet.',
+      cards: [
+        { t: 'Who it helps', d: 'Businesses tracking leads in an inbox or a spreadsheet, and businesses with a CRM that nobody uses because it does not match how they work.' },
+        { t: 'What you get', d: 'A CRM built for your sales process, with the forms, pipeline stages, tags, follow-up messages and integrations your business needs.' },
+        { t: 'When it makes sense', d: 'When leads are coming in and some are slipping away. It works well alongside a new [website](/services/website-design), because the two should be designed together.' }
+      ],
+      details: [
+        { h: 'Built case by case', p: 'We start with how a lead reaches you today and what should happen next. The build follows that, so you are not paying for features you will not use.' },
+        { h: 'What affects the price', p: 'How many ways leads come in, how many follow-up paths you need, which tools it connects to and whether there are contacts to move over. We quote after a call. [Book a call](/book) and walk us through it.' }
+      ],
+      question: { href: '/insights/speed-to-lead', label: 'How fast do you need to respond to a new lead?' },
+      proof: null
     },
     name: 'Marketing Automation',
     sequence: 'parallel',
