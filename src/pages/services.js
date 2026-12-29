@@ -1,7 +1,7 @@
 import { esc } from '../templates/layout.js';
 import { head, hero, cards, steps, objections, matchedProof, ctaBand, linked, plain } from '../templates/blocks.js';
 import { articles } from '../data/insights.js';
-import { services } from '../data/services.js';
+import { services, allServices, aiSystems, serviceBySlug } from '../data/services.js';
 import { bySlug } from '../data/cases.js';
 import { graph, breadcrumb, orgRef, pageUrl } from '../templates/schema.js';
 
@@ -26,6 +26,7 @@ const answerSection = (s) => {
         <p class="k-dim" style="margin-top:12px">${linked(c.d)}</p>
       </div>`).join('')}
     </div>
+    ${a.detailsIntro ? `<p class="k-lede" style="margin-top:clamp(28px,4vw,44px);max-width:58ch">${esc(a.detailsIntro)}</p>` : ''}
     <div class="k-grid k-g2" style="margin-top:clamp(28px,4vw,44px)">
       ${a.details.map((d) => `
       <div>
@@ -84,12 +85,28 @@ ${hero({
   </div>
 </section>
 
+<section class="k-section k-section--line" id="creative-ai-systems">
+  <div class="k-wrap">
+    ${head({ title: esc(aiSystems.name), sub: linked(aiSystems.answer.lead) })}
+    <div class="k-grid k-g3">
+      ${aiSystems.answer.details.slice(0, 3).map((d) => `
+      <div class="k-card k-card--accent">
+        <h3>${esc(d.h)}</h3>
+        <p class="k-dim" style="margin-top:12px">${linked(d.p)}</p>
+      </div>`).join('')}
+    </div>
+    <p class="k-btns" style="margin-top:clamp(28px,4vw,44px)">
+      <a class="k-btn k-btn--primary" href="/services/${aiSystems.slug}" data-track="cta_services_ai_systems">See how AI systems work</a>
+    </p>
+  </div>
+</section>
+
 <section class="k-section k-section--line">
   <div class="k-wrap">
     ${head({
       num: '02',
       title: 'How we are different,<br>demonstrated',
-      sub: 'Every line above has a live artifact on this site. Not a description of our expertise — the expertise itself, running, before you pay for any of it.'
+      sub: 'Every line in the sequence has a live artifact on this site. Not a description of our expertise — the expertise itself, running, before you pay for any of it.'
     })}
     ${cards(services.map((s) => ({
       label: s.name, title: s.demo.t, accent: 'accent',
@@ -109,7 +126,8 @@ ${ctaBand({
   return {
     path: '/services',
     title: 'Services',
-    description: 'Creative strategy, brand development, website design, marketing automation and ongoing marketing — one system, run in sequence.',
+    searchTitle: 'Branding, Web Design & Creative AI Systems | Kija Creative',
+    description: 'Services from a Dallas creative agency: brand strategy, branding, web design, marketing automation, digital marketing and creative AI systems for small businesses.',
     body,
     schema: graph(breadcrumb([['Home', '/'], ['Services', '/services']]))
   };
@@ -117,7 +135,7 @@ ${ctaBand({
 
 /* ---------- /services/[slug] — the eight-block skeleton ------------------ */
 export function servicePage(slug) {
-  const s = services.find((x) => x.slug === slug);
+  const s = serviceBySlug(slug);
 
   const body = `
 <!-- BLOCK 1 — problem hero (their words, not ours) -->
@@ -193,10 +211,10 @@ ${answerSection(s)}
 </section>
 
 <!-- BLOCK 6 — matched proof -->
-${matchedProof(s.proof)}
+${s.proof.length ? matchedProof(s.proof) : ''}
 
 <!-- BLOCK 7 — objections -->
-${objections(s.objections)}
+${objections(s.objections, s.faqTitle)}
 
 ${(() => {
     const qs = articles.filter((a) => a.service === s.slug || (s.answer?.question?.href === `/insights/${a.slug}`));
@@ -239,9 +257,15 @@ ${ctaBand({
         description: s.answer ? plain(s.answer.lead) : s.lede,
         provider: orgRef()
       },
+      // The same questions and answers the page shows, word for word (scripts/check-search.mjs compares them).
+      s.faqSchema ? {
+        '@type': 'FAQPage',
+        '@id': `${pageUrl(`/services/${s.slug}`)}#faq`,
+        mainEntity: s.objections.map((o) => ({ '@type': 'Question', name: o.q, acceptedAnswer: { '@type': 'Answer', text: plain(o.a) } }))
+      } : null,
       breadcrumb([['Home', '/'], ['Services', '/services'], [s.name, `/services/${s.slug}`]])
     )
   };
 }
 
-export const servicePages = () => services.map((s) => servicePage(s.slug));
+export const servicePages = () => allServices.map((s) => servicePage(s.slug));

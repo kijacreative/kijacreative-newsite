@@ -77,7 +77,8 @@ src/
   data/                 Content. Edit here, never in a template.
     site.js             Nav, footer, GHL ids, published vitals.
     cases.js            9 case studies. PROOF RULE enforced in comments.
-    services.js         5 capability lines against the 8-block skeleton.
+    services.js         5 capability lines against the 8-block skeleton, plus Creative AI Systems (same skeleton,
+                        outside the sequence, so the homepage and /work filters stay at five).
     offers.js           5 packages. Pricing posture lives here.
   templates/            layout.js (page shell, A/B redirect), blocks.js (reusable blocks),
                         analyzer.js (analyzer slot + loader), signal-screen.js (the wave figure).

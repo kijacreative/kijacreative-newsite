@@ -151,6 +151,25 @@ export const services = [
 
   {
     slug: 'marketing-automation',
+    search: {
+      title: 'Custom Marketing CRM & Automation | Kija Creative',
+      description: 'Custom marketing CRM builds and automation for small and growing businesses: lead capture, pipeline, follow-up and integrations, from a Dallas creative agency.'
+    },
+    eyebrow: 'Marketing Automation · Custom marketing CRM builds',
+    answer: {
+      lead: 'Kija Creative builds custom marketing CRMs for small and growing businesses. A CRM keeps every lead, conversation and next step in one place. We set it up around how you sell, then add the automatic follow-up that keeps leads from going quiet.',
+      cards: [
+        { t: 'Who it helps', d: 'Businesses tracking leads in an inbox or a spreadsheet, and businesses with a CRM that nobody uses because it does not match how they work.' },
+        { t: 'What you get', d: 'A CRM built for your sales process, with the forms, pipeline stages, tags, follow-up messages and integrations your business needs.' },
+        { t: 'When it makes sense', d: 'When leads are coming in and some are slipping away. It works well alongside a new [website](/services/website-design), because the two should be designed together.' }
+      ],
+      details: [
+        { h: 'Built case by case', p: 'We start with how a lead reaches you today and what should happen next. The build follows that, so you are not paying for features you will not use.' },
+        { h: 'What affects the price', p: 'How many ways leads come in, how many follow-up paths you need, which tools it connects to and whether there are contacts to move over. We quote after a call. [Book a call](/book) and walk us through it.' }
+      ],
+      question: { href: '/insights/speed-to-lead', label: 'How fast do you need to respond to a new lead?' },
+      proof: null
+    },
     name: 'Marketing Automation',
     sequence: 'parallel',
     sequenceNote: 'Runs alongside the website build rather than after it. The follow-up system and the pages that feed it should be designed together.',
@@ -177,7 +196,8 @@ export const services = [
     objections: [
       { q: 'We already have a CRM', a: 'Most people do. The question is whether the stages match how your deals actually move and whether anything happens automatically. Half-used CRMs are the norm, not the exception.' },
       { q: 'Automated messages feel impersonal', a: 'Bad ones do. The fix is specificity — referencing what someone actually told you — not sending less. A generic email written by a human is still generic.' },
-      { q: 'This sounds like a big project', a: 'It can be phased. Speed-to-lead on one path is usually a week of work and the single highest-return change available to most businesses.' }
+      { q: 'This sounds like a big project', a: 'It can be phased. Speed-to-lead on one path is usually a week of work and the single highest-return change available to most businesses.' },
+      { q: 'Can AI handle the follow-up?', a: 'It can do part of it, such as sorting inquiries and drafting a reply for your team to review. We scope that as a custom [creative AI system](/services/creative-ai-systems), usually after the basic follow-up path works.' }
     ],
     secondaryCta: { label: 'Find your fit', href: '/fit-finder' }
   },
@@ -237,5 +257,75 @@ export const services = [
   }
 ];
 
-export const serviceBySlug = (s) => services.find((x) => x.slug === s);
+
+/* ==========================================================================
+   CREATIVE AI SYSTEMS. Kept out of `services` on purpose: the homepage sequence, the fanned cards, the /work filters and
+   the "five capability lines" copy all read that array, and this work runs beside the sequence, not inside it. It uses
+   the same page skeleton (src/pages/services.js) and gets its own section on /services.
+   Copy rule: every system is bespoke. Show examples, never a fixed menu, and no client projects here (owner's call).
+   ========================================================================== */
+export const aiSystems = {
+  slug: 'creative-ai-systems',
+  name: 'Creative AI Systems',
+  search: {
+    title: 'Custom Creative AI Systems for Small Business | Kija Creative',
+    description: 'Kija Creative is a Dallas creative agency that builds custom creative AI systems for small businesses. Each one is scoped around your brand, your tools and your needs.'
+  },
+  eyebrow: 'Creative AI Systems · Custom built by a Dallas creative agency',
+  sequence: 'alongside the rest',
+  sequenceNote: 'It can start whenever one job is worth fixing. It works best once your brand rules are written down, because those rules are what the system follows.',
+  assumes: 'A clear offer, some examples of work you are happy with, and one person who can say what good looks like.',
+  problem: 'Creative AI systems, built around your business.',
+  lede: 'No fixed menu. We look at how you work, find where AI would help, and build for that.',
+  answer: {
+    lead: 'A creative AI system is a set of AI tools and brand rules, set up to do a specific job in your business. Kija Creative is a Dallas creative agency that builds custom ones for small and growing businesses. Every project is scoped case by case, because no two businesses need the same thing.',
+    cards: [
+      { t: 'Who it helps', d: 'Owners and small teams who repeat the same creative, marketing or sales work, and teams already using AI tools who get a different result from every person.' },
+      { t: 'What you get', d: 'A system designed for your situation. We agree on what it does, what it connects to and how your team will use it before we build anything.' },
+      { t: 'When it makes sense', d: 'When there is a job worth fixing and you can show what good looks like. If your brand is not settled yet, start with [Brand Development](/services/brand-development).' }
+    ],
+    detailsIntro: 'Every system is different. These are examples of what one can do, not a list to choose from.',
+    details: [
+      { h: 'Example: content', p: 'Turn one idea, project or conversation into drafts for your site, email and social channels, written to your brand voice.' },
+      { h: 'Example: leads and follow-up', p: 'Sort new inquiries, draft a specific reply and remind your team what to do next. This connects to the CRM work in [Marketing Automation](/services/marketing-automation).' },
+      { h: 'Example: sales tools', p: 'Give each prospect something made for them, such as a report, an estimate or a proposal draft.' },
+      { h: 'What affects the price', p: 'What the system has to do, which tools it connects to and how much brand material already exists. Some AI tools also charge for use, so we talk those costs through with you. [Book a call](/book) and tell us what you need.' }
+    ],
+    question: null,
+    proof: null
+  },
+  costs: [
+    { t: 'Everyone prompts differently', d: 'Five people using the same tool produce five versions of your brand. The time you saved goes back into fixing the drafts.' },
+    { t: 'It sounds like everyone else', d: 'A general AI tool knows nothing about your customers, your offer or the words you avoid. Without that, it gives you the average of the internet.' },
+    { t: 'You bend to fit the tool', d: 'Off-the-shelf tools are built for everyone. Your team ends up changing how it works to suit the software, instead of the other way around.' }
+  ],
+  process: [
+    { t: 'Learn how you work', d: 'We look at what your team does, where the time goes and what you have already tried.', out: 'Opportunity list' },
+    { t: 'Scope it for you', d: 'We agree on the job, the brand rules, the tools involved and what a person should check.', out: 'Written scope + quote' },
+    { t: 'Build and test', d: 'We build it, run it on real examples and compare the results with work you are happy with.', out: 'Working system' },
+    { t: 'Put it to work', d: 'We get it running with your team, in the way we agreed in the scope.', out: 'Live system' }
+  ],
+  demo: {
+    t: 'The rules come first, and ours are public',
+    d: 'An AI tool can only stay on brand if the brand is written down. Our own type, color, motion and voice rules are published in full, so you can see the kind of source material a system like this needs before you pay for one.',
+    cta: { label: 'Open our brand system', href: '/brand-system' }
+  },
+  proof: [],
+  faqTitle: 'Questions about creative AI systems',
+  faqSchema: true,
+  objections: [
+    { q: 'What is a creative AI system?', a: 'A set of AI tools and brand rules, set up to do a specific creative, marketing or sales job in your business. It could draft content in your voice, help you answer new leads or prepare material for a prospect.' },
+    { q: 'Do you have set AI packages?', a: 'No. We scope AI systems case by case. We start with how your business works and what you need, then propose something that fits.' },
+    { q: 'How is this different from using ChatGPT ourselves?', a: 'A general tool does not know your business until someone explains it. A custom system is set up with your voice, your facts and your examples, and it can connect to the tools you already use. If a shared set of prompts is all you need, we will tell you.' },
+    { q: 'Will the work still sound like us?', a: 'That is the reason to build it around brand rules. We write down your voice and test the system against work you are already happy with.' },
+    { q: 'Does this replace our team or a designer?', a: 'No. It takes on repeated work so people can spend their time on ideas, judgment and customers. Good taste will not be replaced.' },
+    { q: 'How much does a creative AI system cost?', a: 'We quote each one after a call. The price depends on what it has to do, which tools it connects to and how much brand material you already have.' }
+  ],
+  secondaryCta: { label: 'Request a brand review', href: '/brand-review' }
+};
+
+/* Every service page the site builds: the five-step sequence plus the work that runs beside it. */
+export const allServices = [...services, aiSystems];
+
+export const serviceBySlug = (s) => allServices.find((x) => x.slug === s);
 export const serviceName = (s) => (serviceBySlug(s) || { name: s }).name;

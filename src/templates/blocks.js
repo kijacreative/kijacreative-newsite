@@ -100,7 +100,7 @@ export const objections = (items, title = 'The objections you were about to rais
       ${items.map((o, i) => `
       <div class="k-acc__item" data-open="${i === 0}">
         <button class="k-acc__q" aria-expanded="${i === 0}"><span>${esc(o.q)}</span><span class="k-acc__ico" aria-hidden="true"></span></button>
-        <div class="k-acc__a"><div><p>${esc(o.a)}</p></div></div>
+        <div class="k-acc__a"><div><p>${linked(o.a)}</p></div></div>
       </div>`).join('')}
     </div>
   </div>
