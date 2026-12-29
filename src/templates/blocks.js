@@ -66,10 +66,10 @@ export const caseCard = (c, { compact = false, feature = false } = {}) => `
 </a>`;
 
 /* ---------- matched proof (2 cards, used on every service/package page) ---- */
-export const matchedProof = (slugs, title = 'Matched proof') => `
+export const matchedProof = (slugs, title = 'Matched proof', sub = 'Two projects where this exact work carried the outcome. Verified figures only — everything else runs on what the client will put in writing.') => `
 <section class="k-section k-section--line">
   <div class="k-wrap">
-    ${head({ num: '06', title: esc(title), sub: 'Two projects where this exact work carried the outcome. Verified figures only — everything else runs on what the client will put in writing.' })}
+    ${head({ num: '06', title: esc(title), sub })}
     <div class="k-grid k-g2">
       ${slugs.map((s) => caseCard(bySlug(s))).join('')}
     </div>
@@ -100,7 +100,7 @@ export const objections = (items, title = 'The objections you were about to rais
       ${items.map((o, i) => `
       <div class="k-acc__item" data-open="${i === 0}">
         <button class="k-acc__q" aria-expanded="${i === 0}"><span>${esc(o.q)}</span><span class="k-acc__ico" aria-hidden="true"></span></button>
-        <div class="k-acc__a"><div><p>${esc(o.a)}</p></div></div>
+        <div class="k-acc__a"><div><p>${linked(o.a)}</p></div></div>
       </div>`).join('')}
     </div>
   </div>

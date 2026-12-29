@@ -121,8 +121,8 @@ ${analyzerLoader()}`;
 
 /* What search results and link previews show for the homepage. The free brand review it mentions is /brand-review. */
 export const HOME_SEARCH = {
-  title: 'Dallas Creative Agency for Small Businesses | Kija Creative',
-  description: 'Dallas creative agency for small and growing businesses. Explore Kija’s branding, web design and digital marketing work, or book a free brand review.'
+  title: 'Dallas Creative Agency & AI Systems | Kija Creative',
+  description: 'Dallas creative agency for small and growing businesses. We build brands, websites, digital marketing and creative AI systems. Book a free brand review.'
 };
 
 export default function homeB() {
@@ -145,7 +145,7 @@ export default function homeB() {
       <span class="kb-h1__l" aria-hidden="true" data-kb-solid>Make your brand</span>
       <span class="kb-h1__l" aria-hidden="true"><span class="kb-tune" data-kb-solid data-text="unmissable.">unmissable.</span></span>
     </h1>
-    <p class="kb-lede" data-kb-solid><b>Creative direction for what’s next.</b> Kija Creative is a Dallas creative agency. We help small and growing businesses build their brand, launch a website and reach customers through digital marketing.</p>
+    <p class="kb-lede" data-kb-solid><b>Creative direction for what’s next.</b> Kija Creative is a Dallas creative agency. We build brands, websites, digital marketing and creative AI systems for small and growing businesses.</p>
     <div class="k-btns" style="margin-top:32px" data-kb-solid>
       ${cta({ label: 'Book a call', href: '/book', track: 'cta_hero_book' })}
       ${cta({ label: 'Test your signal', href: '/the-kija-method', style: 'k-btn--ghost kb-btn-ink', track: 'cta_hero_signal_test' })}
@@ -184,6 +184,7 @@ ${analyzerSection()}
         <li><a href="/services/website-design" data-track="cta_home_systems_part">Website systems</a></li>
         <li><a href="/services/marketing-automation" data-track="cta_home_systems_part">Sales &amp; automation systems</a></li>
         <li><a href="/services/ongoing-marketing" data-track="cta_home_systems_part">Marketing systems</a></li>
+        <li><a href="/services/creative-ai-systems" data-track="cta_home_systems_part">Creative AI systems</a></li>
       </ul>
       <div class="k-btns" style="margin-top:28px">
         <a class="k-btn k-btn--primary k-btn--lg" href="/work/cliqbux" data-track="cta_home_systems_cliqbux">See the Cliqbux system</a>

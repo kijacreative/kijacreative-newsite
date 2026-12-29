@@ -151,6 +151,10 @@ export const services = [
 
   {
     slug: 'marketing-automation',
+    search: {
+      title: 'Marketing Automation & AI Lead Follow-Up | Kija Creative',
+      description: 'Marketing automation for small and growing businesses: CRM setup, lead follow-up and integrations, with AI systems where they help. Built by a Dallas creative agency.'
+    },
     name: 'Marketing Automation',
     sequence: 'parallel',
     sequenceNote: 'Runs alongside the website build rather than after it. The follow-up system and the pages that feed it should be designed together.',
@@ -177,7 +181,8 @@ export const services = [
     objections: [
       { q: 'We already have a CRM', a: 'Most people do. The question is whether the stages match how your deals actually move and whether anything happens automatically. Half-used CRMs are the norm, not the exception.' },
       { q: 'Automated messages feel impersonal', a: 'Bad ones do. The fix is specificity — referencing what someone actually told you — not sending less. A generic email written by a human is still generic.' },
-      { q: 'This sounds like a big project', a: 'It can be phased. Speed-to-lead on one path is usually a week of work and the single highest-return change available to most businesses.' }
+      { q: 'This sounds like a big project', a: 'It can be phased. Speed-to-lead on one path is usually a week of work and the single highest-return change available to most businesses.' },
+      { q: 'Can AI handle the follow-up?', a: 'It can do part of it, such as sorting inquiries and drafting a specific reply for someone to approve. We build that as one of our [creative AI systems](/services/creative-ai-systems), usually after the basic follow-up path works.' }
     ],
     secondaryCta: { label: 'Find your fit', href: '/fit-finder' }
   },
@@ -237,5 +242,76 @@ export const services = [
   }
 ];
 
-export const serviceBySlug = (s) => services.find((x) => x.slug === s);
+
+/* ==========================================================================
+   CREATIVE AI SYSTEMS. Kept out of `services` on purpose: the homepage sequence, the fanned cards, the /work filters and
+   the "five capability lines" copy all read that array, and this work runs beside the sequence, not inside it. It uses
+   the same page skeleton (src/pages/services.js) and gets its own section on /services.
+   Copy rule: describe what we build. Name a client's tool as AI-powered only once the owner and the client confirm it.
+   ========================================================================== */
+export const aiSystems = {
+  slug: 'creative-ai-systems',
+  name: 'Creative AI Systems',
+  search: {
+    title: 'Creative AI Systems for Small Businesses | Kija Creative',
+    description: 'Kija Creative is a Dallas creative agency that builds creative AI systems for small businesses: content, lead follow-up and sales tools set up around your brand.'
+  },
+  eyebrow: 'Creative AI Systems · Built by a Dallas creative agency',
+  sequence: 'alongside the rest',
+  sequenceNote: 'It can start whenever one job is worth fixing. It works best once your brand rules are written down, because those rules are what the system follows.',
+  assumes: 'A clear offer, some examples of work you are happy with, and one person who can say yes or no to what the system makes.',
+  problem: 'Creative AI systems, built around your brand.',
+  lede: 'AI tools for content, lead follow-up and sales, set up with your voice, your rules and your approval.',
+  answer: {
+    lead: 'A creative AI system is a set of AI tools, brand rules and approval steps that does one repeatable job in your business. Kija Creative is a Dallas creative agency that builds them for small and growing businesses, so the work comes out faster and still sounds and looks like you.',
+    cards: [
+      { t: 'Who it helps', d: 'Owners and small teams who repeat the same creative or sales work every week, and teams already using AI tools who get a different result from every person.' },
+      { t: 'What you get', d: 'A working system for one job, the brand rules and examples it runs on, approval steps, and instructions your team can follow without us.' },
+      { t: 'When it makes sense', d: 'When the job happens often, you can show what good looks like, and someone can check the result. If your brand is not settled yet, start with [Brand Development](/services/brand-development).' }
+    ],
+    details: [
+      { h: 'Content systems', p: 'Turn one idea, project or conversation into drafts for your site, email and social channels, written to your brand voice and ready for a person to edit.' },
+      { h: 'Lead and follow-up systems', p: 'Sort new inquiries, draft a specific reply and remind your team what to do next. This connects to the CRM work in [Marketing Automation](/services/marketing-automation).' },
+      { h: 'Sales tools and reports', p: 'Give each prospect something made for them, such as a report, an estimate or a proposal draft. Our work for [Cliqbux](/work/cliqbux) shows the idea: one report about one restaurant, with the sales kit built in.' },
+      { h: 'What affects the price', p: 'How many jobs the system covers, which tools it has to connect to, and how much brand material already exists. Some AI tools also charge for use, and we list those costs in the quote. [Book a call](/book) and bring the task you repeat most.' }
+    ],
+    question: null,
+    proof: 'cliqbux'
+  },
+  costs: [
+    { t: 'Everyone prompts differently', d: 'Five people using the same tool produce five versions of your brand. The time you saved goes back into fixing the drafts.' },
+    { t: 'It sounds like everyone else', d: 'A general AI tool knows nothing about your customers, your offer or the words you avoid. Without that, it gives you the average of the internet.' },
+    { t: 'Nobody owns the result', d: 'With no approval step, a wrong claim or an off-brand image goes out under your name, and no one is sure who checked it.' }
+  ],
+  process: [
+    { t: 'Pick one job', d: 'We list the work your team repeats and choose one that happens often and is easy to check.', out: 'Shortlist + chosen use case' },
+    { t: 'Write the rules', d: 'Voice, facts, examples, things it must never say, and the points where a person decides.', out: 'Brand rules for AI' },
+    { t: 'Build and test', d: 'We connect the tools you already use, run real examples and compare the results with work you have approved.', out: 'Working system + test results' },
+    { t: 'Hand it over', d: 'We train the people who will use it and write down how to change it when your business changes.', out: 'Team guide + training' }
+  ],
+  demo: {
+    t: 'The rules come first, and ours are public',
+    d: 'An AI tool can only stay on brand if the brand is written down. Our own type, color, motion and voice rules are published in full, so you can see the kind of source material a system like this needs before you pay for one.',
+    cta: { label: 'Open our brand system', href: '/brand-system' }
+  },
+  proofTitle: 'A system we built',
+  proofSub: 'A website evaluation report, a site generator and a sales kit, built as one system to help Cliqbux sell to restaurants.',
+  proof: ['cliqbux'],
+  faqTitle: 'Questions about creative AI systems',
+  faqSchema: true,
+  objections: [
+    { q: 'What is a creative AI system?', a: 'A set of AI tools, brand rules and approval steps that does one repeatable creative or sales job, such as drafting a month of social posts or preparing a report for a prospect. The tools do the first pass and a person approves the result.' },
+    { q: 'How is this different from using ChatGPT ourselves?', a: 'A general tool starts from nothing each time. A system already holds your voice, your facts and your examples, connects to the tools you use, and has a set point where someone checks the work. If a shared set of prompts is all you need, we will tell you.' },
+    { q: 'Will the work still sound like us?', a: 'That is the reason to build it around brand rules. We write down your voice, test the system against work you have already approved, and keep a person in charge of what gets published.' },
+    { q: 'Does this replace our team or a designer?', a: 'No. It takes on the repeated first drafts and sorting so people can spend their time on ideas, judgment and customers. Good taste will not be replaced.' },
+    { q: 'How much does a creative AI system cost?', a: 'We quote after a call. The price depends on how many jobs it covers, which tools it connects to and how much brand material you already have. Starting with one job keeps the first project small.' },
+    { q: 'Do you only work with businesses in Dallas?', a: 'We are based in Dallas, and our portfolio includes clients in other parts of Texas and in other states.' }
+  ],
+  secondaryCta: { label: 'See the Cliqbux system', href: '/work/cliqbux' }
+};
+
+/* Every service page the site builds: the five-step sequence plus the work that runs beside it. */
+export const allServices = [...services, aiSystems];
+
+export const serviceBySlug = (s) => allServices.find((x) => x.slug === s);
 export const serviceName = (s) => (serviceBySlug(s) || { name: s }).name;
