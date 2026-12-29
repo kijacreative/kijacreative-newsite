@@ -3,19 +3,22 @@ import { hero, head, cards, objections, ctaBand } from '../templates/blocks.js';
 import { basics } from '../data/pricing.js';
 import { graph, breadcrumb, orgRef, pageUrl } from '../templates/schema.js';
 
-/* ---------- /pricing — set prices for basic needs, custom quotes for the rest ----------------------------------- */
+/* ---------- /pricing — monthly website, CMS and SEO packages; custom quotes for the rest ----------------------------------- */
 const faq = [
-  { q: 'How much does Kija Creative charge?', a: `Basic packages are ${basics.slice(0, -1).map((b) => b.price).join(', ')} and ${basics.at(-1).price} a month. Custom work, such as a full brand, a larger website, a marketing CRM or an AI system, is quoted after a call.` },
-  { q: 'Which package is right for my business?', a: `Choose ${basics[0].price} for the essentials, ${basics[1].price} to add email campaigns and an ad strategy, or ${basics[2].price} for weekly SEO and lead generation. If you are not sure, tell us what you need on a call.` },
-  { q: 'What if my needs do not fit a package?', a: 'Then we quote it as a custom project. Most of our work is scoped case by case, and the packages are only there for businesses that need the basics.' }
+  { q: 'How much does a website with monthly SEO cost?', a: `Kija Creative packages are ${basics.slice(0, -1).map((b) => b.price).join(', ')} and ${basics.at(-1).price} a month. Each one includes a website with a content management system (CMS) and a manual SEO audit with edits. Custom work is quoted after a call.` },
+  { q: 'What is the difference between the packages?', a: `The main difference is how often we do the SEO work: every month at ${basics[0].price}, every two weeks at ${basics[1].price} and every week at ${basics[2].price}. The website, the CMS and the marketing also step up with each package.` },
+  { q: 'What is a manual SEO audit?', a: 'A person goes through your site, finds what is holding it back in search, and makes the edits.' },
+  { q: 'What is a CMS?', a: 'A content management system lets you update your own website, such as the words and photos, without writing code. Each package comes with a different level of CMS, and we go through what you need on a call.' },
+  { q: 'Which industries are these packages for?', a: 'Any industry. The package sets the schedule and the pieces, and we fit the site and the SEO work to your business.' },
+  { q: 'What if my needs do not fit a package?', a: 'Then we quote it as a custom project. Most of our work is scoped case by case.' }
 ];
 
 export function pricingPage() {
   const body = `
 ${hero({
-    eyebrow: 'Pricing · Marketing for small businesses',
-    title: 'Clear prices<br>for the basics',
-    lede: `<b>Basic marketing packages are ${esc(basics[0].price)}, ${esc(basics[1].price)} and ${esc(basics[2].price)} a month.</b> They cover SEO, ads and a website. Anything beyond the basics is scoped and quoted for your business.`,
+    eyebrow: 'Pricing · For any industry',
+    title: 'A website that<br>keeps improving',
+    lede: `<b>Packages are ${esc(basics[0].price)}, ${esc(basics[1].price)} and ${esc(basics[2].price)} a month.</b> Each one includes a website with a content management system (CMS) built in, and SEO work done by hand every month, every two weeks or every week.`,
     ctas: [
       { label: 'Book a call', href: '/book', track: 'cta_pricing_hero_book' }
     ]
@@ -23,13 +26,13 @@ ${hero({
 
 <section class="k-section">
   <div class="k-wrap">
-    ${head({ title: 'Basic packages', sub: 'For small businesses that need the essentials handled.' })}
+    ${head({ title: 'Monthly packages', sub: 'The more you invest, the more often we audit and edit your site for search.' })}
     <div class="k-grid k-g3">
       ${basics.map((b) => `
       <div class="k-card k-card--accent">
         <h3 class="k-h3-lg">${esc(b.price)} a month</h3>
-        <p class="k-dim" style="margin-top:12px">${esc(b.who)}</p>
-        <ul class="k-list" style="margin-top:14px">${b.includes.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
+        <p style="margin-top:12px"><b>${esc(b.includes[0])}</b></p>
+        <ul class="k-list" style="margin-top:14px">${b.includes.slice(1).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>
       </div>`).join('')}
     </div>
   </div>
@@ -51,7 +54,7 @@ ${objections(faq, 'Pricing questions')}
 
 ${ctaBand({
     title: 'Not sure what<br>you need?',
-    lede: 'Tell us what is going on. We will point you to a basic package or scope something for you.',
+    lede: 'Tell us what is going on. We will point you to a package or scope something for you.',
     primary: { label: 'Book a call', href: '/book', track: 'cta_pricing_band_book' },
     secondary: { label: 'Run the Fit Finder', href: '/fit-finder', track: 'cta_pricing_band_fitfinder' }
   })}`;
@@ -59,21 +62,21 @@ ${ctaBand({
   return {
     path: '/pricing',
     title: 'Pricing',
-    searchTitle: 'Small Business Marketing Packages & Pricing | Kija Creative',
-    description: `Small business marketing packages from a Dallas creative agency: ${basics.slice(0, -1).map((b) => b.price).join(', ')} and ${basics.at(-1).price} a month for SEO, ads and a website, plus custom quotes.`,
+    searchTitle: 'Website, CMS & Monthly SEO Packages | Kija Creative',
+    description: `Website packages with a CMS and manual SEO built in, for any industry: ${basics.slice(0, -1).map((b) => b.price).join(', ')} and ${basics.at(-1).price} a month, with SEO edits monthly, every two weeks or weekly.`,
     body,
     schema: graph(
       {
         '@type': 'Service',
-        '@id': `${pageUrl('/pricing')}#basic-packages`,
-        name: 'Basic marketing packages',
-        serviceType: 'Small business marketing',
+        '@id': `${pageUrl('/pricing')}#packages`,
+        name: 'Website, CMS and SEO packages',
+        serviceType: 'Website design, content management and SEO',
         url: pageUrl('/pricing'),
         provider: orgRef(),
         offers: basics.map((b) => {
           const price = b.price.replace(/[^0-9.]/g, '');
           return {
-            '@type': 'Offer', price, priceCurrency: 'USD', description: b.includes.join(', '),
+            '@type': 'Offer', name: `${b.seo} SEO package`, price, priceCurrency: 'USD', description: b.includes.join(', '),
             priceSpecification: { '@type': 'UnitPriceSpecification', price, priceCurrency: 'USD', unitCode: 'MON', unitText: 'month' }
           };
         })
