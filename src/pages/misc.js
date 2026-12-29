@@ -1,6 +1,7 @@
 import { esc } from '../templates/layout.js';
 import { head, hero, cards, ctaBand, steps } from '../templates/blocks.js';
-import { site } from '../data/site.js';
+import { site, ids } from '../data/site.js';
+import { graph, breadcrumb, founder, orgRef, pageUrl } from '../templates/schema.js';
 import { listed, featured } from '../data/cases.js';
 
 /* ---------- /about -------------------------------------------------------- */
@@ -16,6 +17,7 @@ ${hero({
       { label: 'Free brand review', href: '/brand-review', style: 'k-btn--ghost', track: 'cta_about_review' }
     ],
     meta: [
+      { k: site.founder.role, v: site.founder.name },
       { k: 'Based in', v: site.location },
       { k: 'Established', v: site.established },
       { k: 'Studio', v: site.address.street + ', ' + site.address.city },
@@ -23,7 +25,13 @@ ${hero({
     ]
   })}
 
-<section class="k-section">
+<section class="k-section" id="founder">
+  <div class="k-wrap">
+    ${head({ title: `Founded by<br>${esc(site.founder.name)}`, sub: `${esc(site.founder.name)} is the founder of Kija Creative, a Dallas creative agency for small and growing businesses, established in ${site.established}.` })}
+  </div>
+</section>
+
+<section class="k-section k-section--line">
   <div class="k-wrap">
     ${head({ title: 'What we believe', sub: 'Four positions we hold consistently enough that you should know them before a first call.' })}
     ${cards([
@@ -72,8 +80,14 @@ ${ctaBand({
   return {
     path: '/about',
     title: 'About',
-    description: 'Kija Creative is a Dallas creative studio, est. 2022: the intersection of design, strategy, and technical execution.',
-    body
+    searchTitle: `About Kija Creative | Founder ${site.founder.name}`,
+    description: `Kija Creative is a Dallas creative agency founded by ${site.founder.name} and established in ${site.established}. See what we believe and how we work with small and growing businesses.`,
+    body,
+    schema: graph(
+      { '@type': 'AboutPage', '@id': `${pageUrl('/about')}#page`, url: pageUrl('/about'), name: 'About Kija Creative', about: orgRef(), mentions: { '@id': ids.founder } },
+      founder(),
+      breadcrumb([['Home', '/'], ['About', '/about']])
+    )
   };
 }
 

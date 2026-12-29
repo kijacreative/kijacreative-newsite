@@ -1107,7 +1107,7 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 .kb-who__close{font-weight:900;font-size:var(--k-t-lede);margin-top:22px;max-width:40ch}
 
 /* let's talk: contact block */
-.kb-end__contact{font-style:normal;display:flex;flex-wrap:wrap;gap:20px 48px;margin-top:44px;font-size:var(--k-t-base);max-width:60ch}
+.kb-end__contact{font-style:normal;display:flex;flex-wrap:wrap;gap:20px 48px;margin-top:44px;font-size:var(--k-t-base);max-width:76ch}
 .kb-end__contact span{display:flex;flex-direction:column;gap:2px}
 .kb-end__contact small{font-size:var(--k-t-xs);font-weight:900;opacity:.75;margin-bottom:4px}
 .kb-end__contact a{color:var(--k-cream);text-decoration:underline;text-decoration-color:rgba(245,243,236,.45);text-underline-offset:4px}

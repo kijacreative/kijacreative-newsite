@@ -66,6 +66,8 @@ export const site = {
   phoneHref: 'tel:+14805446204',
   address: { street: '2000 Greenville Ave. #6', city: 'Dallas', region: 'TX', postal: '75206' },
   established: '2022',
+  // Name and role as given by the owner. Add a bio, photo or profile link only when the owner supplies it.
+  founder: { name: 'Kiel Jared', role: 'Founder' },
   // Brand marks from the live site (wp-uploads). The K mark carries the same offset as the site's split-text motif.
   logo: { mark: '2026/01/Kija-K-Dark-1.png', icon: '2026/01/cropped-Kija-Stacked-Multicolored.png', iconSmall: '2026/01/cropped-Kija-Stacked-Multicolored-270x270.png' },
   // The reel from the live homepage hero. Path is inside wp-uploads (see src/media/README.md).
@@ -126,7 +128,8 @@ export function pageUrl(path = '/') {
 /* Stable JSON-LD ids, so every page points at the same business entity instead of declaring a new one. */
 export const ids = {
   organization: `${site.url}/#organization`,
-  website: `${site.url}/#website`
+  website: `${site.url}/#website`,
+  founder: `${site.url}/about#founder`
 };
 export const orgRef = () => ({ '@id': ids.organization });
 

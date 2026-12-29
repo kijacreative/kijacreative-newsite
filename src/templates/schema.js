@@ -22,6 +22,7 @@ export function organization({ description } = {}) {
     email: site.email,
     telephone: site.phone,
     foundingDate: site.established,
+    founder: founder(),
     slogan: 'Make your brand unmissable.',
     sameAs: [site.social.instagram, site.social.linkedin],
     address: {
@@ -34,6 +35,16 @@ export function organization({ description } = {}) {
     }
   };
 }
+
+/* The founder, named on /about and in the homepage contact block. Name and role only until the owner supplies more. */
+export const founder = () => ({
+  '@type': 'Person',
+  '@id': ids.founder,
+  name: site.founder.name,
+  jobTitle: site.founder.role,
+  url: pageUrl('/about'),
+  worksFor: orgRef()
+});
 
 export const website = () => ({
   '@type': 'WebSite',
