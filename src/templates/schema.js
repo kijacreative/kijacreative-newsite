@@ -42,6 +42,7 @@ export const founder = () => ({
   '@id': ids.founder,
   name: site.founder.name,
   jobTitle: site.founder.role,
+  ...(abs(site.founder.photo) ? { image: abs(site.founder.photo) } : {}),
   url: pageUrl('/about'),
   worksFor: orgRef()
 });

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const media = join(dirname(fileURLToPath(import.meta.url)), '..', 'media');
 export const LIVE_UPLOADS = 'https://kijacreative.com/wp-content/uploads/';
-// '2026/02/x.webp' → the live-site uploads; 'studio/…' and 'selects/…' → their own folders
-const rel = (p) => (/^(studio|selects)\//.test(p) ? p : 'wp-uploads/' + p);
+// '2026/02/x.webp' → the live-site uploads; 'studio/…' and 'selects/…' and 'people/…' → their own folders
+const rel = (p) => (/^(studio|selects|people)\//.test(p) ? p : 'wp-uploads/' + p);
 export const hasMedia = (p) => !!p && existsSync(join(media, rel(p)));
 export const mediaUrl = (p) => '/assets/media/' + rel(p).split('/').map(encodeURIComponent).join('/');

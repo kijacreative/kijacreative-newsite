@@ -66,8 +66,10 @@ export const site = {
   phoneHref: 'tel:+14805446204',
   address: { street: '2000 Greenville Ave. #6', city: 'Dallas', region: 'TX', postal: '75206' },
   established: '2022',
-  // Name and role as given by the owner. Add a bio, photo or profile link only when the owner supplies it.
-  founder: { name: 'Kiel Jared', role: 'Founder' },
+  // Name and role as given by the owner. Add a bio or profile link only when the owner supplies it.
+  founder: { name: 'Kiel Jared', role: 'Founder', photo: 'people/kiel-jared.webp' },
+  // Nobody in the team photo is named: the owner has not said who is who.
+  teamPhoto: 'people/kija-team.webp',
   // Brand marks from the live site (wp-uploads). The K mark carries the same offset as the site's split-text motif.
   logo: { mark: '2026/01/Kija-K-Dark-1.png', icon: '2026/01/cropped-Kija-Stacked-Multicolored.png', iconSmall: '2026/01/cropped-Kija-Stacked-Multicolored-270x270.png' },
   // The reel from the live homepage hero. Path is inside wp-uploads (see src/media/README.md).
