@@ -80,6 +80,7 @@ src/
     services.js         5 capability lines against the 8-block skeleton, plus Creative AI Systems (same skeleton,
                         outside the sequence, so the homepage and /work filters stay at five).
     offers.js           5 packages. Pricing posture lives here.
+    pricing.js          Monthly website, CMS and SEO packages, shown on /pricing.
   templates/            layout.js (page shell, A/B redirect), blocks.js (reusable blocks),
                         analyzer.js (analyzer slot + loader), signal-screen.js (the wave figure).
   pages/                One module per page family. website-check.js is the analyzer's campaign landing page.

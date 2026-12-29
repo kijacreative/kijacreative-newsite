@@ -60,6 +60,7 @@ ${hero({
       { label: 'What we never do', title: 'No timers, no expiry', accent: 'mag',
         body: 'We flagged countdown pressure as a red flag in a client audit, so we do not run it on ourselves. The price is the price next Tuesday too.' }
     ])}
+    <p style="margin-top:26px">Need a website with ongoing SEO? <a class="k-link" href="/pricing" data-track="cta_packages_pricing">See monthly packages</a></p>
   </div>
 </section>
 

@@ -160,7 +160,8 @@ export const footerNav = [
       { label: 'Website Design', href: '/services/website-design' },
       { label: 'Marketing Automation', href: '/services/marketing-automation' },
       { label: 'Ongoing Marketing', href: '/services/ongoing-marketing' },
-      { label: 'Creative AI Systems', href: '/services/creative-ai-systems' }
+      { label: 'Creative AI Systems', href: '/services/creative-ai-systems' },
+      { label: 'Pricing', href: '/pricing' }
     ]
   },
   {

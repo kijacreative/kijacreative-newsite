@@ -17,6 +17,7 @@ import { site, pageUrl } from './src/data/site.js';
 import homeB from './src/pages/home-b.js';
 import { workIndex, casePages } from './src/pages/work.js';
 import { servicesIndex, servicePages } from './src/pages/services.js';
+import { pricingPage } from './src/pages/pricing.js';
 import { packagesIndex, offerPages } from './src/pages/packages.js';
 import { capturePages } from './src/pages/capture.js';
 import { brandSystemPage, nowPage, ocpStoryPage } from './src/pages/proof.js';
@@ -55,7 +56,7 @@ const pages = [
   homeB(),
   workIndex(), ...casePages(),
   servicesIndex(), ...servicePages(),
-  packagesIndex(), ...offerPages(),
+  packagesIndex(), ...offerPages(), pricingPage(),
   ...capturePages(),
   // The website analyzer's own landing page exists only in a build that includes the analyzer (src/data/site.js).
   ...(site.analyzer.enabled ? [webCheckPage()] : []),
