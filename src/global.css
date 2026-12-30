@@ -193,8 +193,10 @@ code,.k-code{
     overflow-y:auto;
   }
   .k-drawer[data-open="true"]{opacity:1;visibility:visible;transform:none}
+  /* The drawer is ink but sits outside .k-nav, so without its own colour the
+     links inherit the page's ink text and disappear. */
   .k-drawer a:not(.k-btn){
-    display:block;font-family:var(--k-display);text-transform:uppercase;font-size:2.6rem;line-height:1;
+    display:block;color:var(--k-cream);font-family:var(--k-display);text-transform:uppercase;font-size:2.6rem;line-height:1;
     text-decoration:none;padding:14px 0;border-bottom:1px solid var(--k-line);
   }
   .k-drawer .k-btn{margin-top:var(--k-s6);width:100%}
