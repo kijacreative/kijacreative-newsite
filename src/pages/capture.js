@@ -135,7 +135,7 @@ ${web ? testsSplit() : `<section class="k-section" style="padding-top:0" id="sig
   <div class="k-wrap">
     ${head({ num: '02', title: web ? 'Why the brand test is free' : 'Why this is free', sub: 'Because it is the demonstration. Creative Strategy is the hardest capability to prove on a services page, so we gave the diagnosis away instead of describing our ability to produce one.' })}
     ${cards([
-      { label: web ? 'What you get from the brand test' : 'What you get', title: 'A real diagnosis', accent: 'accent', body: 'A score, a pillar breakdown and the three weakest areas named specifically — not a lead magnet with your name pasted in.' },
+      { label: web ? 'What you get from the brand test' : 'What you get', title: 'A real diagnosis', accent: 'accent', body: 'A score, a pillar breakdown and the three weakest areas named specifically, not a lead magnet with your name pasted in.' },
       { label: 'What we get', title: 'A better first call', accent: 'accent', body: 'When you do book, we already know where the problem is. The call starts at the useful part instead of the introductions.' },
       { label: web ? 'What happens after the brand test' : 'What happens next', title: 'Nothing you did not ask for', accent: 'mag', body: 'No countdown timer, no daily sequence, no sales call you did not book. One email, and you can leave the list from it.' }
     ])}
@@ -216,7 +216,7 @@ ${hero({
     title: 'Let us take a look<br>under the hood.',
     lede: applyFraming
       ? '<b>We run a handful of these a month, and we choose them.</b> A senior look at your positioning, identity, site and follow-up system, written up as findings you could hand to another agency and still use.'
-      : '<b>A senior look at your positioning, identity, site and follow-up system</b> — written up as specific findings, not a scorecard. Free, because the work sells itself better than a pitch does.',
+      : '<b>A senior look at your positioning, identity, site and follow-up system</b>, written up as specific findings, not a scorecard. Free, because the work sells itself better than a pitch does.',
     ctas: []
   })}
 
@@ -225,10 +225,10 @@ ${hero({
     <div>
       <h4>What you get back</h4>
       <ul class="k-list" style="margin-top:18px">
-        <li><b class="k-lead">A written diagnosis</b> — what is actually wrong, in priority order, with the reasoning attached.</li>
-        <li><b class="k-lead">The first three moves</b> — what we would do first, second and third, whether or not we are the ones doing it.</li>
-        <li><b class="k-lead">What to ignore</b> — the things you are worrying about that do not matter yet. Usually the most useful part.</li>
-        <li><b class="k-lead">An honest fit call</b> — including when the answer is that you do not need us.</li>
+        <li><b class="k-lead">A written diagnosis</b>: what is actually wrong, in priority order, with the reasoning attached.</li>
+        <li><b class="k-lead">The first three moves</b>: what we would do first, second and third, whether or not we are the ones doing it.</li>
+        <li><b class="k-lead">What to ignore</b>: the things you are worrying about that do not matter yet. Usually the most useful part.</li>
+        <li><b class="k-lead">An honest fit call</b>, including when the answer is that you do not need us.</li>
       </ul>
       <div class="k-callout" style="margin-top:30px">
         <h4 class="k-label--yellow">Turnaround</h4>
@@ -253,7 +253,7 @@ ${hero({
   return {
     path: v === 'c1' ? '/brand-review' : `/brand-review/${v}`,
     title: 'Brand Review',
-    description: 'A senior human review of your positioning, identity, site and follow-up system — written up as specific findings.',
+    description: 'A senior human review of your positioning, identity, site and follow-up system, written up as specific findings.',
     body,
     variant: v,
     noindex: v !== 'c1',
@@ -275,7 +275,7 @@ export function fitFinderPage(variant) {
 ${hero({
     eyebrow: 'Fit Finder',
     title: 'Where should<br>you start?',
-    lede: `<b>${v === 'd1' ? 'Six questions, one at a time.' : 'Six questions, one page.'}</b> At the end you get a straight recommendation — which package fits, what order we would work in, and one thing to do first whether or not you ever hire us. It will not quote you a price and it will not promise you a date. Those are call conversations, and anything else would be a guess.`
+    lede: `<b>${v === 'd1' ? 'Six questions, one at a time.' : 'Six questions, one page.'}</b> At the end you get a straight recommendation: which package fits, what order we would work in, and one thing to do first whether or not you ever hire us. It will not quote you a price and it will not promise you a date. Those are call conversations, and anything else would be a guess.`
   })}
 
 <section class="k-section" style="padding-top:0">
@@ -309,7 +309,7 @@ ${ctaBand({
   return {
     path: v === 'd1' ? '/fit-finder' : `/fit-finder/${v}`,
     title: 'Fit Finder',
-    description: 'Six questions and an honest recommendation about where to start — including when the answer is not us.',
+    description: 'Six questions and an honest recommendation about where to start, including when the answer is not us.',
     body,
     variant: v,
     noindex: v !== 'd1',
@@ -386,7 +386,7 @@ ${hero({
     title: qualifyFirst ? 'Book a<br>strategy call' : 'Pick a time.<br>That is it.',
     lede: qualifyFirst
       ? '<b>Three questions, then the calendar.</b> We ask because a call that starts with "so tell us about your business" wastes the first ten minutes of a thirty-minute conversation. Answer them and the booking page opens.'
-      : '<b>No qualifying gauntlet, no discovery form.</b> Pick a slot and we will work out the rest live. Thirty minutes, and you leave with the first thing we would do — regardless of whether we do it.'
+      : '<b>No qualifying gauntlet, no discovery form.</b> Pick a slot and we will work out the rest live. Thirty minutes, and you leave with the first thing we would do, regardless of whether we do it.'
   })}
 
 <section class="k-section" style="padding-top:0">
@@ -432,12 +432,12 @@ ${hero({
 const THANKS = {
   'signal-test': {
     title: 'Your diagnosis<br>is on its way',
-    lede: 'Check your inbox in the next sixty seconds. If it is not there, look in promotions — and if it is still not there, reply to anything from us and a human will fix it.',
+    lede: 'Check your inbox in the next sixty seconds. If it is not there, look in promotions. If it is still not there, reply to anything from us and a human will fix it.',
     next: [
       { label: 'While you wait', title: 'See a fixed version', body: 'Oak Cliff Pilates scored badly on every pillar you just answered. Here is what changed.', href: '/work/oak-cliff-pilates' },
       { label: 'If you already know', title: 'Book the call', body: 'The email is useful. The conversation is faster.', href: '/book' }
     ],
-    seq: 'Sequence 1 — five emails, one per weak area, ending on a call ask.'
+    seq: 'Sequence 1: five emails, one per weak area, ending on a call ask.'
   },
   'brand-review': {
     title: 'Request received.<br>A human has it.',
@@ -446,7 +446,7 @@ const THANKS = {
       { label: 'Meanwhile', title: 'Take the Signal Test', body: 'Four minutes, and it gives us a head start on your review.', href: '/the-kija-method' },
       { label: 'Or skip ahead', title: 'Book the call now', body: 'If two weeks is too long, take a slot and we will do it live.', href: '/book' }
     ],
-    seq: 'Sequence 2 — four emails: confirmation, delivery, one deep insight, call ask.'
+    seq: 'Sequence 2: four emails covering confirmation, delivery, one deep insight and a call ask.'
   },
   'fit-finder': {
     title: 'Recommendation<br>sent.',
@@ -455,11 +455,11 @@ const THANKS = {
       { label: 'The obvious next step', title: 'Book the call', body: 'Thirty minutes to pressure-test the recommendation against what you actually know.', href: '/book' },
       { label: 'Read first', title: 'See the packages', body: 'The full detail on what each one includes and who it is not for.', href: '/packages' }
     ],
-    seq: 'Sequence 3 — four emails: recommended path, matched case study, sequence rationale, call ask.'
+    seq: 'Sequence 3: four emails covering recommended path, matched case study, sequence rationale and a call ask.'
   },
   call: {
     title: 'You are booked.',
-    lede: 'Calendar invite is in your inbox. Bring the thing you are most frustrated by — that is usually the fastest way into the useful part of the conversation.',
+    lede: 'Calendar invite is in your inbox. Bring the thing you are most frustrated by. That is usually the fastest way into the useful part of the conversation.',
     next: [
       { label: 'Before we speak', title: 'Take the Signal Test', body: 'Four minutes. It means we arrive already knowing where the problem is.', href: '/the-kija-method' },
       { label: 'Optional', title: 'Read a case study', body: 'Van Country is the closest thing we have to a standard-shaped engagement.', href: '/work/van-country' }
@@ -491,7 +491,7 @@ ${hero({
     <!-- ${esc(t.seq)} -->
     <div class="k-callout" style="margin-top:32px">
       <h4 class="k-label--yellow">This page is also the demonstration</h4>
-      <p style="margin-top:10px;max-width:64ch">You submitted a form and something specific happened immediately — routed to the right confirmation, with the right next step, and an email that references what you actually said. That is Marketing Automation. There is nothing else to show you.</p>
+      <p style="margin-top:10px;max-width:64ch">You submitted a form and something specific happened immediately: routed to the right confirmation, with the right next step, and an email that references what you actually said. That is Marketing Automation. There is nothing else to show you.</p>
       <p style="margin-top:14px"><a class="k-link" href="/services/marketing-automation">See how it is built</a></p>
     </div>
   </div>

@@ -90,7 +90,7 @@ ${studioSection()}
 ${ctaBand({
     num: '02',
     title: 'Recognise<br>your situation?',
-    lede: 'Most of these started with a version of the same call. Thirty minutes, and you leave with the first thing we would do — regardless of who does it.',
+    lede: 'Most of these started with a version of the same call. Thirty minutes, and you leave with the first thing we would do, regardless of who does it.',
     primary: { label: 'Book a call', href: '/book', track: 'cta_work_band_book' },
     secondary: { label: 'Request a brand review', href: '/brand-review', track: 'cta_work_band_review' }
   })}`;
@@ -199,7 +199,7 @@ ${(() => {
     ${c.quote ? `
     <blockquote class="k-callout" style="margin-top:30px">
       <p style="font-size:var(--k-t-lede)">&ldquo;${esc(c.quote.text)}&rdquo;</p>
-      <p class="k-label k-label--dim" style="margin-top:16px">${esc(c.quote.name)}${c.quote.role ? ' — ' + esc(c.quote.role) : ''}</p>
+      <p class="k-label k-label--dim" style="margin-top:16px">${esc(c.quote.name)}${c.quote.role ? ', ' + esc(c.quote.role) : ''}</p>
     </blockquote>` : `
     <!-- Client quote pending. Per the proof standard, we publish nothing
          attributed until it is confirmed in writing. -->`}
@@ -218,7 +218,7 @@ ${c.next ? `
 ${ctaBand({
     num: '06',
     title: 'Similar situation?',
-    lede: `We will look at yours the way we looked at ${esc(c.client)}’s — the constraints first, the pretty part last. Thirty minutes and you leave with the first move, whether or not we make it together.`,
+    lede: `We will look at yours the way we looked at ${esc(c.client)}’s: the constraints first, the pretty part last. Thirty minutes and you leave with the first move, whether or not we make it together.`,
     primary: { label: 'Request a brand review', href: `/brand-review?industry=${encodeURIComponent(c.industry)}`, track: 'cta_case_review' },
     secondary: { label: 'Book a call instead', href: '/book', track: 'cta_case_book' }
   })}
@@ -234,7 +234,7 @@ ${ctaBand({
 
   return {
     path: `/work/${c.slug}`,
-    title: `${c.client} — ${c.headline}`,
+    title: `${c.client}: ${c.headline}`,
     // Unlisted cases are repo-only pages kept pending a decision (cases.js): nothing links to them, so they stay out of
     // search and the sitemap until they are listed.
     noindex: c.listed === false,

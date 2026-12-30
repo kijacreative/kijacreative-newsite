@@ -226,7 +226,7 @@
   }
 
   function plainText(d) {
-    var head = [d.name, [d.role, d.company].filter(Boolean).join(', ')].filter(Boolean).join(' — ');
+    var head = [d.name, [d.role, d.company].filter(Boolean).join(', ')].filter(Boolean).join(' | ');
     var line = [d.email, d.phone]
       .concat((d.links || []).map(function (l) { return l.label || l.url; }))
       .filter(Boolean).join(' · ');

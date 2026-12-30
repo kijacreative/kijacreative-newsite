@@ -41,7 +41,7 @@ export const articles = [
   {
     slug: 'what-a-brand-system-includes',
     q: 'What is actually in a brand system?',
-    a: 'Rules, not files. Colour roles, a type scale, spacing, motion, photography direction and voice — enough that someone who has never met you can produce on-brand work.',
+    a: 'Rules, not files. Colour roles, a type scale, spacing, motion, photography direction and voice. Enough that someone who has never met you can produce on-brand work.',
     answer: 'Rules, not files. Colour roles, a type scale, spacing, motion, photography direction and voice, written down well enough that someone who has never met you can produce on-brand work without asking.',
     tag: 'Brand Development', service: 'brand-development', read: '8 min', related: 'oak-cliff-pilates',
     sections: [

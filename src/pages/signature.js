@@ -69,7 +69,7 @@ export function signaturePage() {
 ${hero({
     eyebrow: 'Internal tool',
     title: 'Email<br>signature',
-    lede: '<b>Fill this in once and paste it into Gmail.</b> The headshot is cropped to a square and uploaded to the site, so it loads for everyone you email — not just the people whose mail client happens to allow embedded images.'
+    lede: '<b>Fill this in once and paste it into Gmail.</b> The headshot is cropped to a square and uploaded to the site, so it loads for everyone you email, not just the people whose mail client happens to allow embedded images.'
   })}
 ${STYLE}
 <section class="k-section" style="padding-top:0">

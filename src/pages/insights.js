@@ -42,7 +42,7 @@ ${ctaBand({
   return {
     path: '/insights',
     title: 'Insights',
-    description: 'Direct answers to the questions that come up before a brand, website or campaign project — structured to be quoted, not just indexed.',
+    description: 'Direct answers to the questions that come up before a brand, website or campaign project, structured to be quoted, not just indexed.',
     body,
     // A list of the articles, not an FAQ: the index shows each question with its short summary, and the full answers live
     // on the article pages. Claiming FAQPage answers here would describe text that is not on this page.

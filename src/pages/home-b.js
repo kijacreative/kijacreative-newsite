@@ -172,7 +172,7 @@ ${analyzerSection()}
   </div>
 </section>
 
-<!-- ===== WE BUILD SYSTEMS — the positioning, said plainly, with proof ===== -->
+<!-- ===== WE BUILD SYSTEMS: the positioning, said plainly, with proof ===== -->
 <section class="kb-systems" aria-labelledby="kb-systems-h">
   <div class="k-wrap kb-systems__grid">
     <div>
@@ -200,7 +200,7 @@ ${analyzerSection()}
   </div>
 </section>
 
-<!-- ===== WHAT WE DO — pinned, sideways; it is a real order ===== -->
+<!-- ===== WHAT WE DO: pinned, sideways; it is a real order ===== -->
 <section class="kb-seq" data-kb-seq aria-labelledby="kb-seq-h">
   <div class="kb-seq__pin">
     <div class="kb-seq__track">
@@ -217,7 +217,7 @@ ${analyzerSection()}
   </div>
 </section>
 
-<!-- ===== FEATURED CASE STUDIES — cards on the table ===== -->
+<!-- ===== FEATURED CASE STUDIES: cards on the table ===== -->
 <section class="kb-proof">
   <div class="k-wrap">
     <p class="kb-kicker">Selected case studies</p>
@@ -242,7 +242,7 @@ ${analyzerSection()}
   </div>
 </section>
 
-<!-- ===== SERVICES — a fanned hand of cards ===== -->
+<!-- ===== SERVICES: a fanned hand of cards ===== -->
 <section class="kb-fan">
   <div class="k-wrap">
     <h2 class="kb-h2" data-reveal>Where we come <span class="kb-underlined">in.${MARK.under}</span></h2>
@@ -280,7 +280,7 @@ ${analyzerSection()}
   </div>
 </section>
 
-<!-- ===== WHO WE ARE — three things coming into alignment ===== -->
+<!-- ===== WHO WE ARE: three things coming into alignment ===== -->
 <section class="kb-who" data-kb-align>
   <div class="k-wrap kb-who__grid">
     <div class="kb-venn" aria-hidden="true">
@@ -292,7 +292,7 @@ ${analyzerSection()}
     <div>
       <p class="kb-kicker">Who we are</p>
       <h2 class="kb-h2 kb-h2--md">We’re the intersection of design, strategy, and technical execution.</h2>
-      <p class="kb-sub">Kija Creative was built on the idea that brands don’t grow from one good idea — they grow from alignment. Alignment between message and design. Between strategy and execution. Between vision and systems.</p>
+      <p class="kb-sub">Kija Creative was built on the idea that brands don’t grow from one good idea. They grow from alignment. Alignment between message and design. Between strategy and execution. Between vision and systems.</p>
       <p class="kb-who__close">We’re here to make sure every one of those moments makes sense.</p>
     </div>
   </div>
