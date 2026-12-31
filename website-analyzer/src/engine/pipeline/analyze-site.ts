@@ -1,7 +1,7 @@
 import { EvidenceBundle } from "../core/evidence";
 import { EK, type A11yEvidence, type Device, type Evidence, type EvidenceKind, type EvidencePayloads, type FieldPerf, type IndustryClassification, type LabPerf, type PageSignals, type ScreenshotEvidence } from "../core/evidence-kinds";
 import { newId } from "../core/ids";
-import type { Provenance, ProviderResult } from "../core/provenance";
+import { failed, type Provenance, type ProviderResult } from "../core/provenance";
 import { buildBusinessProfile, type BusinessProfile } from "../competitors/profile";
 import { platformFromSignals } from "../crawl/platform";
 import { crawlSite, type CrawlLimits, type CrawlProgress, type CrawlResult, type EvidenceDraft } from "../crawl";
@@ -57,7 +57,13 @@ export type AnalyzeSiteInput = {
   classification?: IndustryClassification;
   /** Called to keep screenshot bytes. Without it screenshots are measured, not kept. */
   storeScreenshot?: (shot: CapturedScreenshot) => Promise<string | null>;
+  /** Overrides the Quick Scan's browser time caps. Tests use it; the scan never does. */
+  quickBrowserCapsMs?: Partial<QuickBrowserCaps>;
 };
+
+/** Longest each Quick Scan browser check may run on the mobile test before it becomes a gap. */
+export const QUICK_BROWSER_CAPS_MS = { lighthouse: 45_000, accessibility: 20_000 } as const;
+type QuickBrowserCaps = { lighthouse: number; accessibility: number };
 
 export type SiteAnalysis = {
   siteKey: string;
@@ -142,6 +148,10 @@ export async function analyzeSite(input: AnalyzeSiteInput): Promise<SiteAnalysis
   if (home && !ctx.signal.aborted) {
     await collectFieldData({ providers, siteKey, origin, ctx, evidence, gaps });
     if (depth !== "quick") await collectLabData({ providers, siteKey, homeUrl, ctx, evidence, gaps, depth, screenshots, storeScreenshot: input.storeScreenshot });
+  }
+  // The Quick Scan's browser subset runs even after a cancel, so every check that did not run is recorded as a gap.
+  if (home && depth === "quick") {
+    await collectQuickBrowser({ providers, siteKey, homeUrl, ctx, evidence, gaps, caps: { ...QUICK_BROWSER_CAPS_MS, ...input.quickBrowserCapsMs } });
   }
 
   const classification = input.classification ?? classifyIndustry({ pages: crawl.pages, domain });
@@ -269,4 +279,71 @@ async function collectLabData(a: CollectBase & { homeUrl: string; depth: Analysi
       if (key) evidence.push(draftFor(EK.SCREENSHOT, siteKey, { ...shot.data.evidence, storageKey: key }, shot.provenance, homeUrl));
     } else gaps.push(gapFrom("screenshot", bst.id, shot, device));
   }
+}
+
+/* ------------------------------- quick scan: browser subset ------------------------------- */
+
+type Checked<T> = { ok: true; data: T; provenance: Provenance } | { ok: false; gap: Gap };
+
+/**
+ * Runs one browser check under its own cap. Never throws, and never waits longer than the cap, whatever the provider does.
+ * The provider gets a signal that aborts at the cap, but a provider that ignores its signal is still ended by the race: its
+ * check comes back as a timeout gap. A check that was cancelled, ran out of time, failed or was refused comes back as a gap
+ * that says which. The check's calls are free, so they pass the budget gate without spending anything.
+ */
+async function runCapped<T>(
+  ctx: ProviderContext,
+  check: { capability: Gap["capability"]; provider: string; device: Device; capMs: number; what: string },
+  call: (c: ProviderContext) => Promise<ProviderResult<T>>,
+): Promise<Checked<T>> {
+  const base = { capability: check.capability, provider: check.provider, device: check.device };
+  if (ctx.signal.aborted) return { ok: false, gap: { ...base, status: "skipped", message: `${check.what} was cancelled before it started.` } };
+
+  const capAbort = new AbortController();
+  const signal = AbortSignal.any([ctx.signal, capAbort.signal]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<{ timedOut: true }>((resolve) => {
+    timer = setTimeout(() => {
+      capAbort.abort();
+      resolve({ timedOut: true });
+    }, check.capMs);
+  });
+  const work = (async () => ({ result: await call({ ...ctx, signal }) }))().catch((err: unknown) => ({
+    result: failed(check.provider, err instanceof Error ? err.message : "Unknown error", false),
+  }));
+  const settled = await Promise.race([work, timedOut]).finally(() => clearTimeout(timer));
+
+  if ("timedOut" in settled) {
+    if (ctx.signal.aborted) return { ok: false, gap: { ...base, status: "skipped", message: `${check.what} was cancelled before it finished.` } };
+    return { ok: false, gap: { ...base, status: "error", reason: "timeout", message: `${check.what} did not finish within ${check.capMs / 1000} seconds, so it is not in this result.` } };
+  }
+  const { result } = settled;
+  if (result.status === "ok") return { ok: true, data: result.data, provenance: result.provenance };
+  if (ctx.signal.aborted) return { ok: false, gap: { ...base, status: "skipped", message: `${check.what} was cancelled before it finished.` } };
+  return { ok: false, gap: gapFrom(check.capability, check.provider, result, check.device) };
+}
+
+/**
+ * The Quick Scan's browser subset: the mobile Lighthouse test, then the mobile accessibility check. Nothing else runs in a
+ * Quick Scan: no PageSpeed, no render parity, no screenshots. With no browser provider (the flag is off) nothing is recorded.
+ */
+async function collectQuickBrowser(a: CollectBase & { homeUrl: string; caps: QuickBrowserCaps }): Promise<void> {
+  const { providers, siteKey, ctx, evidence, gaps, homeUrl, caps } = a;
+  const browser = providers.browser;
+  if (!browser) return;
+  const device: Device = "mobile";
+  const st = browser.status();
+  if (!st.configured) {
+    gaps.push(notConfigured("lighthouse", st.id, st.missing, device));
+    gaps.push(notConfigured("accessibility", st.id, st.missing, device));
+    return;
+  }
+
+  const lh = await runCapped(ctx, { capability: "lighthouse", provider: st.id, device, capMs: caps.lighthouse, what: "The mobile Lighthouse test" }, (c) => browser.lighthouse({ url: homeUrl, device, runs: 1 }, c));
+  if (lh.ok) evidence.push(draftFor(EK.LAB_PERF, siteKey, lh.data, lh.provenance, homeUrl));
+  else gaps.push(lh.gap);
+
+  const ax = await runCapped(ctx, { capability: "accessibility", provider: st.id, device, capMs: caps.accessibility, what: "The mobile accessibility check" }, (c) => browser.accessibility({ url: homeUrl, device }, c));
+  if (ax.ok) evidence.push(draftFor(EK.A11Y, siteKey, ax.data as A11yEvidence, ax.provenance, homeUrl));
+  else gaps.push(ax.gap);
 }

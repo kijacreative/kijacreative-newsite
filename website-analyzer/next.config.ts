@@ -18,6 +18,9 @@ const FRAME_DENIED_SOURCE = "/:path((?!embed$).*)";
 // Prefixes that must never be indexed: prospect-specific reports, scans, the private studio, the embed and the API.
 const PRIVATE_PREFIXES = ["studio", "r", "scan", "c", "embed", "api"];
 
+/** The hosted Chromium's own files, relative to the project root (see outputFileTracingIncludes below). */
+const CHROMIUM_BIN = "./node_modules/@sparticuz/chromium/bin/**/*";
+
 const nextConfig: NextConfig = {
   // Classic dynamic-rendering model: every page here reads the database or a
   // session at request time, so Cache Components would add friction only.
@@ -26,8 +29,19 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
 
   // Node-only or native packages that must not be bundled into server code.
-  // The browser worker (Playwright, Lighthouse, axe) is never imported by a route.
-  serverExternalPackages: ["@electric-sql/pglite", "pg", "playwright-core", "lighthouse", "chrome-launcher", "axe-core", "undici"],
+  // The browser worker (Playwright, Lighthouse, axe) is never imported by a route. @sparticuz/chromium ships a compressed
+  // Chromium build; it is loaded by name, only from the public scan's after() work, when GI_PUBLIC_BROWSER=1.
+  serverExternalPackages: ["@electric-sql/pglite", "pg", "playwright-core", "lighthouse", "chrome-launcher", "axe-core", "undici", "@sparticuz/chromium"],
+
+  // @sparticuz/chromium reads its brotli files (chromium.br, fonts.tar.br, swiftshader.tar.br) from its own bin folder at run
+  // time, through import.meta.url. File tracing does not follow that read, so each route that can start a public scan
+  // includes the folder: the home page (its scan form's server action) and the two scan API routes. Keys are route paths;
+  // brackets in a dynamic segment are escaped. Values are resolved from the project root.
+  outputFileTracingIncludes: {
+    "/": [CHROMIUM_BIN],
+    "/api/v1/public/scans": [CHROMIUM_BIN],
+    "/api/v1/public/scans/\\[token\\]": [CHROMIUM_BIN],
+  },
 
   async headers() {
     return [

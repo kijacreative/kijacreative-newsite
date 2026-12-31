@@ -2,6 +2,8 @@ import "server-only";
 import { after } from "next/server";
 import { getEngineDb } from "@/engine/db/runtime";
 import { DatabaseUnavailableError } from "@/lib/db/errors";
+import { publicBrowserEnabled, resolveHostedChromium, unstartedHostedBrowser, type HostedChromium } from "@/engine/browser/hosted-chromium";
+import type { ProviderSet } from "@/engine/pipeline/analyze-site";
 import { createProviders } from "@/engine/providers/registry";
 import { purgeExpiredScans } from "@/engine/scan/retention";
 import { createScanWorker, drainQueue } from "@/engine/scan/runner";
@@ -22,13 +24,40 @@ export function kickWorker(budgetMs = 100_000): void {
   after(async () => {
     try {
       const db = await getEngineDb();
-      const providers = createProviders();
-      await drainQueue(createScanWorker(db, { owner: `web-${process.pid}`, providers: { psi: providers.psi, crux: providers.crux } }), { budgetMs });
+      const providers = await publicMeasurements();
+      await drainQueue(createScanWorker(db, { owner: `web-${process.pid}`, providers }), { budgetMs });
       await purgeOccasionally(db);
     } catch (err) {
       console.error("[scan] background run failed:", err instanceof Error ? err.message : "unknown error");
     }
   });
+}
+
+type Env = Record<string, string | undefined>;
+
+/**
+ * The measurement providers for a public scan. Without GI_PUBLIC_BROWSER the scan gets PageSpeed and CrUX exactly as before.
+ * With it, the mobile browser checks run in a Chromium from @sparticuz/chromium. That Chromium unpacks to /tmp on first use,
+ * so it is resolved here, inside after(), and never while the app loads. Exported for tests, which pass their own env and resolver.
+ */
+export async function publicMeasurements(opts: { env?: Env; resolveChromium?: () => Promise<HostedChromium> } = {}): Promise<ProviderSet> {
+  const env = opts.env ?? process.env;
+  if (!publicBrowserEnabled(env)) {
+    const providers = createProviders({ env });
+    return { psi: providers.psi, crux: providers.crux };
+  }
+  let hosted: HostedChromium;
+  try {
+    hosted = await (opts.resolveChromium ?? resolveHostedChromium)();
+  } catch (err) {
+    // The browser checks are recorded as gaps that say the hosted browser could not start, with the reason.
+    const reason = err instanceof Error ? err.message : "unknown error";
+    console.error("[scan] hosted Chromium unavailable:", reason);
+    const providers = createProviders({ env });
+    return { psi: providers.psi, crux: providers.crux, browser: unstartedHostedBrowser(reason) };
+  }
+  const providers = createProviders({ env, browser: true, executablePath: hosted.executablePath, browserArgs: hosted.args });
+  return { psi: providers.psi, crux: providers.crux, ...(providers.browser ? { browser: providers.browser } : {}) };
 }
 
 // Old scans are deleted from here, at most every six hours per server process, because no scheduler exists yet.

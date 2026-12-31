@@ -27,6 +27,8 @@ export type BrowserAuditOptions = {
   /** Destination ports the browser may reach. Defaults to 80 and 443. */
   allowedPorts?: number[];
   executablePath?: string;
+  /** Recommended launch arguments for that Chromium, from a hosted package. See chromiumArgs for what is refused. */
+  browserArgs?: readonly string[];
   env?: Record<string, string | undefined>;
   proxy?: Partial<Omit<GuardedProxyOptions, "guard" | "allowedPorts">>;
   /** Whole-navigation budget for screenshots, axe and rendered HTML. Default 30 s. */
@@ -136,7 +138,7 @@ export function createBrowserAuditProvider(options: BrowserAuditOptions): Browse
     const onAbort = () => void browser?.close();
     try {
       const debugPort = wantDebugPort ? await freeLoopbackPort() : undefined;
-      browser = await launchIsolatedBrowser({ proxyPort: proxy.port, executablePath: options.executablePath, remoteDebuggingPort: debugPort, env });
+      browser = await launchIsolatedBrowser({ proxyPort: proxy.port, executablePath: options.executablePath, remoteDebuggingPort: debugPort, extraArgs: options.browserArgs, env });
       signal.addEventListener("abort", onAbort, { once: true });
       return await fn({ proxy, browser });
     } finally {

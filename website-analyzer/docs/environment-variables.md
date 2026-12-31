@@ -35,7 +35,8 @@ Providing a key does not by itself allow a paid call. Paid calls are refused unt
 | --- | --- |
 | `CHROME_PATH` | Chrome or Chromium binary for Lighthouse, accessibility checks and screenshots |
 | `PLAYWRIGHT_BROWSERS_PATH` | Where Playwright finds its own browser |
-| `GI_BROWSER_NO_SANDBOX` | `1` to run without the Chromium sandbox. Only inside a container that cannot create one. Running as root has the same effect |
+| `GI_BROWSER_NO_SANDBOX` | `1` to run without the Chromium sandbox. Only inside a container that cannot create one. Running as root has the same effect, and logs a warning when it does |
+| `GI_PUBLIC_BROWSER` | `1` adds the mobile browser checks to the public Quick Scan: Lighthouse (45 second cap) and accessibility (20 second cap). The Chromium is the hosted one from `@sparticuz/chromium`, pinned at 158.0.1, which needs Node 22.17 or newer. Anything else leaves the public scan as it was. Free checks only: the public scan's budget gate is closed in code. See [deployment.md](deployment.md#quick-scan-browser-checks-gi_public_browser). |
 
 ## GoHighLevel (reserved)
 

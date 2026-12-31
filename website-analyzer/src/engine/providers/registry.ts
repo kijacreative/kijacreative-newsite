@@ -32,6 +32,10 @@ export type RegistryOptions = {
   env?: Record<string, string | undefined>;
   /** Turns on the local Chromium audit (Lighthouse, axe, screenshots). Off unless the worker asks for it. */
   browser?: boolean;
+  /** The Chromium to launch for the audit. Omit to search the usual places (CHROME_PATH, Playwright). */
+  executablePath?: string;
+  /** Extra launch arguments for that Chromium, from a hosted package. Only used when `browser` is on. */
+  browserArgs?: readonly string[];
 };
 
 export function createProviders(opts: RegistryOptions = {}): ProviderRegistry {
@@ -47,7 +51,7 @@ export function createProviders(opts: RegistryOptions = {}): ProviderRegistry {
     llm: createAnthropicLlmProvider({ env }),
     aiSearch: createAiSearchProvider({ env }),
   };
-  if (opts.browser) registry.browser = createBrowserAuditProvider({ guard: createUrlGuard(), env });
+  if (opts.browser) registry.browser = createBrowserAuditProvider({ guard: createUrlGuard(), env, executablePath: opts.executablePath, browserArgs: opts.browserArgs });
   return registry;
 }
 

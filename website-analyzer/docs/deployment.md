@@ -8,7 +8,7 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 
 - **Framework Preset must be Next.js.** A project made with `vercel project create` starts as "Other". Vercel then runs the build but serves only the `public/` folder, so every route, `/api/health` included, answers `NOT_FOUND` even though the deployment shows Ready. `website-analyzer/vercel.json` pins `"framework": "nextjs"` so a deploy from this folder works whatever the saved setting says. It is still worth setting the preset itself (Project, Settings, Build and Deployment).
 - **Root Directory** is `.` when you deploy with the CLI from inside `website-analyzer/`. It is `website-analyzer` when you deploy from the repository root or import the repository from Git. Use one or the other, not both.
-- **Node.js** was tested on 22. A new Vercel project defaults to a newer version, so set the project to 22.x until a newer one has been tested.
+- **Node.js** was tested on 22. A new Vercel project defaults to a newer version, so set the project to 22.x until a newer one has been tested. The Quick Scan's browser checks need **Node 22.17 or newer** (see [Quick Scan browser checks](#quick-scan-browser-checks-gi_public_browser)).
 - **Deployment Protection.** A temporary `*.vercel.app` address sits behind Vercel Authentication, so a plain request gets a sign-in page. `vercel curl` gets past it by adding a standing Protection Bypass secret to the project. Remove that secret when testing is finished (Project, Settings, Deployment Protection). The production host the Kija site frames must be public: check it with a plain request, not `vercel curl`.
 
 ## What you need
@@ -16,7 +16,8 @@ This document covers the Signal Test app in `website-analyzer/`. It is deployed 
 - Node.js 22 and npm.
 - A Postgres database. The embedded PGlite database is for development only.
 - A host that runs a Next.js 16 server (Vercel works). Server code runs after a response is sent, so the host must allow functions to run for the configured duration (the scan routes set 120 seconds).
-- For lab measurements (Lighthouse, accessibility, screenshots): a machine or container with Chromium and **open outbound HTTPS**. This is a command-line run today, not part of the web app (see below).
+- For lab measurements (Lighthouse, accessibility, screenshots) in the command-line runs: a machine or container with Chromium and **open outbound HTTPS**. See [Measurement runs](#measurement-runs-lighthouse-competitive-reports) below.
+- For the public Quick Scan's mobile browser checks (`GI_PUBLIC_BROWSER=1`): Node 22.17 or newer, and the hosted Chromium that ships with the app. Off by default.
 
 ## Staging first
 
@@ -66,6 +67,26 @@ npm start          # production server on port 3000
 ```
 
 Scans run in the web process: after accepting a scan the server keeps draining the job queue for up to 100 seconds. If the host stops the function early, the job's lease expires and the next status poll (a queued job older than 20 seconds) restarts it. For steady traffic, a dedicated worker process is the better design and is on the [roadmap](roadmap.md).
+
+## Quick Scan browser checks (`GI_PUBLIC_BROWSER`)
+
+Off by default. With `GI_PUBLIC_BROWSER=1` the public Quick Scan adds two checks on the mobile test: Lighthouse, capped at 45 seconds, and accessibility, capped at 20 seconds. Nothing else changes. The Quick Scan still runs no PageSpeed, render parity or screenshots, and the public scan's budget gate is closed in code, so no paid provider can spend, whatever the database says. A check that does not run is shown as a gap, with its reason.
+
+- **Chromium.** `@sparticuz/chromium` is pinned at exactly `158.0.1` in `package.json` and `package-lock.json`. The package requires Node `^22.17.0`, `^24.0.0` or `>=26.0.0`, so **Node 22.17 or newer is required**. Set the Vercel project to 22.x, then check that the deployment really runs 22.17 or later before turning the flag on.
+- **When it runs.** The package unpacks its Chromium into `/tmp` the first time it is used. The app resolves it inside the background work that runs after the response (`after()`), never while the app loads. If it cannot be resolved, the browser checks are recorded as gaps that say the hosted browser could not start, with the reason. The scan goes on. The reason is also written to the function log.
+- **Sandbox.** Chromium keeps its sandbox. The launcher does not pass the package's recommended arguments as a whole. It takes only two, by exact text: `--font-render-hinting=none` and `--disk-cache-size=33554432`. It refuses the rest, including the package's `--no-sandbox` and `--headless` (which Playwright sets itself), `--no-zygote`, `--disable-setuid-sandbox`, `--disable-web-security`, `--allow-running-insecure-content`, `--disable-site-isolation-trials`, the site-isolation `--disable-features` switches, and the unsafe SwiftShader WebGL fallback. The sandbox is turned off only by `GI_BROWSER_NO_SANDBOX=1`, or when the process runs as root. Root logs a warning each time it turns the sandbox off.
+- **Time.** The two checks can add up to 65 seconds to a Quick Scan's background run. The queue drains for up to 100 seconds. A scan that runs out of time is picked up again from the queue once its lease expires.
+
+**Preview check.** Run this on a preview deployment, not production, before the flag is turned on anywhere else:
+
+1. Deploy the branch to a preview with the staging environment, plus `GI_PUBLIC_BROWSER=1`.
+2. Confirm the function runs Node 22.17 or later.
+3. Run a Quick Scan on a site you own, wait for it to finish, and open the result.
+4. The result shows a mobile lab result (performance score and timings) and an accessibility check. A gap is acceptable only if it names a real reason, such as a timeout.
+5. Read the function logs. There must be no `[scan] hosted Chromium unavailable` line and no Chromium sandbox error. If Chromium cannot start because it cannot create its sandbox, that is the blocker: do not set `GI_BROWSER_NO_SANDBOX=1` on production to get past it. Decide that on the preview, with the note in [environment-variables.md](environment-variables.md).
+6. **Read `chrome://sandbox` in the hosted Chromium** and record what it reports. The check must do this. The code only asks for the sandbox to stay on, so this reading is the evidence that it is on. A reading that shows the sandbox off is a finding to record before the flag is enabled anywhere else, not a pass.
+
+Keep the pin at `158.0.1` until it is upgraded on purpose, and move `package.json` and the lockfile together.
 
 ## Measurement runs (Lighthouse, competitive reports)
 

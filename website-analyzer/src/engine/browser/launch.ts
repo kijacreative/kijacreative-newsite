@@ -93,9 +93,13 @@ export function findChromium(env: Env = process.env): string | null {
   return globChromium(env);
 }
 
+function isRoot(): boolean {
+  return typeof process.getuid === "function" && process.getuid() === 0;
+}
+
+/** The sandbox stays on unless GI_BROWSER_NO_SANDBOX is exactly 1, or the process runs as root (which cannot use it). */
 export function shouldDisableSandbox(env: Env = process.env): boolean {
-  const uid = typeof process.getuid === "function" ? process.getuid() : -1;
-  return uid === 0 || env.GI_BROWSER_NO_SANDBOX === "1";
+  return isRoot() || env.GI_BROWSER_NO_SANDBOX === "1";
 }
 
 /** Chromium never needs our secrets. Names that look like credentials are not inherited. */
@@ -106,7 +110,22 @@ function browserEnv(env: Env): Record<string, string> {
   return out;
 }
 
-export function chromiumArgs(opts: { proxyPort: number; noSandbox: boolean; remoteDebuggingPort?: number }): string[] {
+/**
+ * The only recommended arguments taken from a hosted package, matched by exact text. Both only change how a page is
+ * drawn or cached. Everything else the package sends is refused, including: --no-sandbox and --headless (decided here);
+ * --no-zygote (the package source gives no reason for it, so the default is kept); --disable-setuid-sandbox (a root-only
+ * workaround, and root is handled by shouldDisableSandbox); --disable-web-security, --allow-running-insecure-content,
+ * --disable-site-isolation-trials and --disable-features (site isolation); --enable-features; and the SwiftShader WebGL
+ * fallback (--enable-unsafe-swiftshader). A new flag in a future package version is refused until it is added here.
+ */
+const PACKAGE_ARG_ALLOWLIST: ReadonlySet<string> = new Set([
+  // Same glyph rendering on every run, so screenshots and rendered text compare from one scan to the next.
+  "--font-render-hinting=none",
+  // Caps the disk cache of the short-lived profile.
+  "--disk-cache-size=33554432",
+]);
+
+export function chromiumArgs(opts: { proxyPort: number; noSandbox: boolean; remoteDebuggingPort?: number; extra?: readonly string[] }): string[] {
   const args = [
     `--proxy-server=http://127.0.0.1:${opts.proxyPort}`,
     // The default bypass list skips loopback and link-local; `<-loopback>` removes that so they go through the proxy too.
@@ -126,6 +145,8 @@ export function chromiumArgs(opts: { proxyPort: number; noSandbox: boolean; remo
     "--disable-client-side-phishing-detection",
     "--no-pings",
   ];
+  // Recommended args from a hosted Chromium package are refused unless they are on PACKAGE_ARG_ALLOWLIST, matched exactly.
+  for (const a of opts.extra ?? []) if (PACKAGE_ARG_ALLOWLIST.has(a) && !args.includes(a)) args.push(a);
   if (opts.noSandbox) args.push("--no-sandbox");
   if (opts.remoteDebuggingPort !== undefined) args.push(`--remote-debugging-port=${opts.remoteDebuggingPort}`);
   return args;
@@ -149,6 +170,8 @@ export type IsolatedBrowserOptions = {
   executablePath?: string;
   /** Opens Chromium's DevTools port on 127.0.0.1 so the Lighthouse API can attach. */
   remoteDebuggingPort?: number;
+  /** Recommended launch arguments from a hosted Chromium package. Merged by chromiumArgs; see there for what is refused. */
+  extraArgs?: readonly string[];
   env?: Env;
 };
 
@@ -182,17 +205,47 @@ async function shutDown(browser: Browser): Promise<void> {
   }
 }
 
+/** The start-up probe must answer within this long, so a browser that stalls fails the launch instead of the scan. */
+const PROBE_MS = 15_000;
+
+async function readBaseUserAgent(browser: Browser): Promise<string> {
+  const probe = await browser.newContext({ serviceWorkers: "block", acceptDownloads: false });
+  try {
+    const page = await probe.newPage();
+    return await page.evaluate(() => navigator.userAgent);
+  } finally {
+    await probe.close().catch(() => undefined);
+  }
+}
+
+/**
+ * Reads the browser's default user agent from an about:blank page. No network is involved. Rejects if the browser does
+ * not answer within `ms`; the caller then closes the browser, which ends the pending probe.
+ */
+export async function probeUserAgent(browser: Browser, ms: number = PROBE_MS): Promise<string> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`The browser did not answer its start-up probe within ${ms / 1000} seconds.`)), ms);
+  });
+  try {
+    return await Promise.race([readBaseUserAgent(browser), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function launchIsolatedBrowser(opts: IsolatedBrowserOptions): Promise<IsolatedBrowser> {
   const env = opts.env ?? process.env;
   const executablePath = opts.executablePath ?? findChromium(env);
   if (!executablePath) throw new BrowserUnavailableError("No Chromium binary was found. Set CHROME_PATH or install a Playwright Chromium.");
   const noSandbox = shouldDisableSandbox(env);
+  if (noSandbox && isRoot()) console.warn("[browser] Running as root turns the Chromium sandbox off. Run the browser worker as an unprivileged user where you can.");
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch({
     executablePath,
     headless: true,
     chromiumSandbox: !noSandbox,
-    args: chromiumArgs({ proxyPort: opts.proxyPort, noSandbox, remoteDebuggingPort: opts.remoteDebuggingPort }),
+    args: chromiumArgs({ proxyPort: opts.proxyPort, noSandbox, remoteDebuggingPort: opts.remoteDebuggingPort, extra: opts.extraArgs }),
     env: browserEnv(env),
     timeout: 30_000,
     handleSIGINT: false,
@@ -201,11 +254,7 @@ export async function launchIsolatedBrowser(opts: IsolatedBrowserOptions): Promi
   });
   let closing: Promise<void> | undefined;
   try {
-    // Reads the default user agent from an about:blank page: no network involved.
-    const probe = await browser.newContext({ serviceWorkers: "block", acceptDownloads: false });
-    const probePage = await probe.newPage();
-    const baseUserAgent = await probePage.evaluate(() => navigator.userAgent);
-    await probe.close();
+    const baseUserAgent = await probeUserAgent(browser);
     const userAgent = `${baseUserAgent} ${BOT_TOKEN}`;
     return {
       browser,

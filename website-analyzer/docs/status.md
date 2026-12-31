@@ -7,7 +7,7 @@ Four words are used, and used strictly.
 - **Blocked**: cannot proceed without something only a person can supply (a key, a decision, network access).
 - **Not built**: no code yet.
 
-Automated tests: 55 files, about 2,780 tests, all passing; a few skip when something they need is missing (a Chromium browser, a network, or a private copy of a sample report). None of the rest needs a network or an API key. Type check and lint are clean.
+Automated tests: 56 files, 2,820 tests, all passing (5 skipped); a few skip when something they need is missing (a Chromium browser, a network, or a private copy of a sample report). None of the rest needs a network or an API key. Type check and lint are clean.
 "Tested" never means "verified against a paid provider's live API": no provider key exists in the build environment (see Blocked).
 
 ## Completed and tested
@@ -43,7 +43,7 @@ Automated tests: 55 files, about 2,780 tests, all passing; a few skip when somet
 
 | Area | What exists | What is missing |
 | --- | --- | --- |
-| Quick Scan score | Works end to end | The overall score is usually withheld. A Quick Scan reads pages and, when a key exists, CrUX field data, but takes no lab (Lighthouse) test. Even a deeper run with Lighthouse can fall short of the 60% minimum, because AI visibility and the visual rubric are not measured yet. The threshold was deliberately not lowered. |
+| Quick Scan score | Works end to end | The overall score is usually withheld. A Quick Scan reads pages and, when a key exists, CrUX field data. With `GI_PUBLIC_BROWSER=1` it also runs a mobile Lighthouse test and a mobile accessibility check in a hosted Chromium. That flag is off by default, and the hosted Chromium is not yet checked on a Vercel preview (see [deployment.md](deployment.md#quick-scan-browser-checks-gi_public_browser)). Even a deeper run with Lighthouse can fall short of the 60% minimum, because AI visibility and the visual rubric are not measured yet. The threshold was deliberately not lowered. |
 | Provider adapters | PageSpeed Insights, CrUX, Google Places, DataForSEO (SERP, keywords, backlinks), Anthropic, ChatGPT and Perplexity answers, Google AI Overview and AI Mode, manual import | Tested against recorded responses and mock servers only. The analysis pipeline calls PSI, CrUX and the local browser; it does not yet call SERP, keywords, backlinks, Places or the LLM. |
 | AI visibility (GEO) | Rules, answer-mention extraction, platform adapters, manual import for Copilot and consumer sessions | No automatic prompt run in the pipeline; no stored runs on a schedule; needs keys |
 | Design and brand | Rules that can be computed from page structure and style | The 16-criterion visual rubric, screenshot review, and the creative director's override screen |

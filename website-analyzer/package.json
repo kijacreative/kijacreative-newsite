@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.12",
+    "@sparticuz/chromium": "158.0.1",
     "axe-core": "^4.14.1",
     "cheerio": "^1.2.0",
     "chrome-launcher": "^1.2.3",
