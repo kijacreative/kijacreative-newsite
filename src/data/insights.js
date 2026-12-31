@@ -7,6 +7,41 @@
 
 export const articles = [
   {
+    slug: 'best-creative-services-in-dallas',
+    q: 'How do you find the best creative services in Dallas?',
+    a: 'Start with the problem, not the agency. Name what needs fixing, shortlist three teams whose work solves that kind of problem, and ask each the same questions about people, price and ownership.',
+    answer: 'The best creative services in Dallas are the ones that fit the problem you have. Name what needs fixing, shortlist three teams who do that kind of work, and ask each the same questions about who does it, what it costs and what you own at the end.',
+    tag: 'Hiring an agency', service: 'brand-development', read: '4 min',
+    sections: [
+      { h: 'What creative services include', p: [
+        'Creative services is a broad label. It usually covers brand strategy and naming, logo and graphic design, websites, photography and video, social content, advertising and email. Some agencies now build AI systems for marketing work too.',
+        'Few teams are equally strong at all of it. Kija Creative, which publishes this page, is a Dallas creative and design agency. We do [branding](/services/brand-development), graphic design, [websites](/services/website-design), [ongoing marketing](/services/ongoing-marketing) and [creative AI systems](/services/creative-ai-systems) for small and growing businesses. We would like your call, so read this as advice from one of the options.'
+      ] },
+      { h: 'Match the service to the problem', p: [
+        'If people do not understand what you sell, start with strategy and messaging. If they understand it but you look smaller or older than you are, start with brand and graphic design. If they like you but do not call or buy, look at the website. If too few people know you exist, look at marketing and search.',
+        'Write the problem down in one sentence before you contact anyone. It keeps each conversation on what you need, and it makes the proposals easier to compare.'
+      ] },
+      { h: 'Freelancer, studio or large agency', p: [
+        'A freelancer suits one clear job, such as a logo or a flyer. A small studio suits work where several pieces have to match, such as a brand, a website and the marketing that follows. A large agency suits big media budgets and campaigns that run in many places at once.',
+        'Being local helps when the work needs photo shoots, signs, print checks or time in your space. For a website or email campaign, it matters less than how clearly the team communicates.'
+      ] },
+      { h: 'Questions to ask before you hire', p: [
+        'Who will do the work, and will I talk to them? Can you show me a project with a problem like mine? What is included, and what costs extra? How many rounds of changes do I get? Will I own the files, the website and the logins? What do you need from me, and when?',
+        'Ask every team the same questions. A good answer is specific. If a team promises a number one ranking on Google or a mention in every AI answer, be careful, because no agency controls either one.'
+      ] },
+      { h: 'What it costs', p: [
+        'Price depends on how many pieces you need, how much strategy comes first and whether the work is one project or ongoing. Ask for a written scope so you are comparing the same work, not only the same total.',
+        'For reference, our set monthly packages are $500, $1,000 and $1,500. Each includes a website you can update yourself and regular search work, and ad spend is separate. Everything else is quoted after a call. The details are on our [pricing page](/pricing).'
+      ] }
+    ],
+    inShort: [
+      'Write the problem in one sentence before you look for an agency.',
+      'Shortlist three teams and ask them all the same questions.',
+      'Get the scope, the price and who owns the files in writing.'
+    ],
+    extraLink: { href: '/pricing', label: 'See our monthly packages' }
+  },
+  {
     slug: 'brand-before-website',
     q: 'Should you rebrand before rebuilding your website?',
     a: 'Yes, in almost every case. A website is an application of a brand system; building one before the system exists means building it twice.',
