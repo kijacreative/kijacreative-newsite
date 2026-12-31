@@ -12,7 +12,7 @@ ${hero({
     // from the live kijacreative.com "Who we are" section
     eyebrow: 'Who we are · est. ' + site.established,
     title: 'Design. Strategy.<br>Technical execution.',
-    lede: '<b>We’re the intersection of all three.</b> Kija Creative was built on the idea that brands don’t grow from one good idea — they grow from alignment. Alignment between message and design. Between strategy and execution. Between vision and systems. We’re here to make sure every one of those moments makes sense.',
+    lede: '<b>We’re the intersection of all three.</b> Kija Creative was built on the idea that brands don’t grow from one good idea. They grow from alignment. Alignment between message and design. Between strategy and execution. Between vision and systems. We’re here to make sure every one of those moments makes sense.',
     ctas: [
       { label: 'Book a call', href: '/book', track: 'cta_about_book' },
       { label: 'Free brand review', href: '/brand-review', style: 'k-btn--ghost', track: 'cta_about_review' }
@@ -133,7 +133,7 @@ ${hero({ eyebrow: 'Legal', title: esc(title), lede: `<b>${esc(intro)}</b>`, glow
 });
 
 export const privacyPage = () => legalShell('/privacy', 'Privacy', 'What we collect, why, and how to make us stop.', [
-  { t: 'What we collect', d: 'Anything you type into a form on this site: your name, email, company, and the answers you give in the Brand Signal Test or Fit Finder. We also collect standard analytics — pages viewed, referring source, and any UTM parameters attached to the link you arrived on.' },
+  { t: 'What we collect', d: 'Anything you type into a form on this site: your name, email, company, and the answers you give in the Brand Signal Test or Fit Finder. We also collect standard analytics: pages viewed, referring source, and any UTM parameters attached to the link you arrived on.' },
   { t: 'Why we collect it', d: 'To reply to you, to send the specific thing you asked for, and to understand which pages do their job. Your Signal Test and Fit Finder answers are used to make our response specific to your situation rather than generic.' },
   { t: 'Where it goes', d: 'Into our CRM (GoHighLevel), and into our analytics tools. We do not sell it, we do not rent it, and we do not share it with anyone who is not helping us run this business.' },
   { t: 'Cookies', d: 'We set a cookie to remember which version of a page you were shown, so you get a consistent experience on a return visit, and one to remember where you came from so we can attribute a lead correctly. Both expire and neither follows you off this site.' },

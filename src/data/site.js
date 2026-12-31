@@ -58,7 +58,7 @@ export const site = {
   url: 'https://www.kijacreative.com',
   tagline: 'Make your brand unmissable. Creative direction for what’s next.',
   description:
-    'Kija Creative is a Dallas growth partner. We build brand systems, conversion-focused websites and the automation behind them — then run the campaigns that feed them.',
+    'Kija Creative is a Dallas growth partner. We build brand systems, conversion-focused websites and the automation behind them, then run the campaigns that feed them.',
   location: 'Dallas, Texas',
   // Contact details as published on the live site (pulled 2026-11-17).
   email: 'signal@kijacreative.com',

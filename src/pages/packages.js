@@ -21,7 +21,7 @@ export function packagesIndex() {
 ${hero({
     eyebrow: 'Packages',
     title: 'Five doors,<br>one system',
-    lede: 'Three productized packages, one entry tier and one retained partnership. They differ in where you start and how much runs at once — not in how seriously the work gets taken.',
+    lede: 'Three productized packages, one entry tier and one retained partnership. They differ in where you start and how much runs at once, not in how seriously the work gets taken.',
     ctas: [
       { label: 'Book a call', href: '/book', track: 'cta_packages_hero_book' },
       { label: 'Which one is mine?', href: '/fit-finder', style: 'k-btn--ghost', track: 'cta_packages_hero_fitfinder' }
@@ -67,7 +67,7 @@ ${hero({
 ${ctaBand({
     num: '03',
     title: 'Still not sure?',
-    lede: 'Six questions and the Fit Finder tells you which of these is actually yours — including when the honest answer is none of them yet.',
+    lede: 'Six questions and the Fit Finder tells you which of these is actually yours, including when the honest answer is none of them yet.',
     primary: { label: 'Run the Fit Finder', href: '/fit-finder', track: 'cta_packages_band_fitfinder' },
     secondary: { label: 'Just book a call', href: '/book', track: 'cta_packages_band_book' }
   })}`;
@@ -75,7 +75,7 @@ ${ctaBand({
   return {
     path: '/packages',
     title: 'Packages',
-    description: 'Launch Kit, Growth Engine, Content Machine, Personal Brand Launch Kit and Strategic Partner — five ways into the same system.',
+    description: 'Launch Kit, Growth Engine, Content Machine, Personal Brand Launch Kit and Strategic Partner: five ways into the same system.',
     body,
     schema: graph(breadcrumb([['Home', '/'], ['Packages', '/packages']]))
   };

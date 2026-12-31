@@ -36,7 +36,7 @@ export function brandSystemPage() {
 ${hero({
     eyebrow: 'Proof of practice · Brand Development',
     title: 'Our system,<br>in public',
-    lede: '<b>This is not a case study about a design system. It is the design system this page is rendered from.</b> Every token below is live — change one value in <code>tokens.css</code> and this page changes with the rest of the site. If we could not hold our own rules, you should not let us write yours.',
+    lede: '<b>This is not a case study about a design system. It is the design system this page is rendered from.</b> Every token below is live. Change one value in <code>tokens.css</code> and this page changes with the rest of the site. If we could not hold our own rules, you should not let us write yours.',
     ctas: [{ label: 'See how we build them', href: '/services/brand-development', track: 'cta_brandsystem_service' }],
     meta: [
       { k: 'Tokens', v: '48 custom properties' },
@@ -91,7 +91,7 @@ ${hero({
 
 <section class="k-section k-section--line">
   <div class="k-wrap">
-    ${head({ num: '03', title: 'The signature', sub: 'Every system needs one thing that is unmistakably yours. Ours is chromatic aberration — a magenta and mint RGB split on display type, borrowed from a printing error and used deliberately.' })}
+    ${head({ num: '03', title: 'The signature', sub: 'Every system needs one thing that is unmistakably yours. Ours is chromatic aberration: a magenta and mint RGB split on display type, borrowed from a printing error and used deliberately.' })}
     <div class="k-card" style="text-align:center;padding:clamp(32px,6vw,64px)">
       <p class="k-display k-split-text" style="font-size:var(--k-t-xl)">Most brands are broken</p>
       <p class="k-label k-label--dim" style="margin-top:24px">.k-split-text: magenta .035em left, mint .035em right</p>
@@ -103,7 +103,7 @@ ${hero({
     ])}</div>
     <div style="margin-top:34px">
       <h4>The structural accent</h4>
-      <p class="k-dim" style="margin-top:12px;max-width:60ch">The rainbow stripe brackets every page — top and bottom, four pixels, five fixed segments. It is the only ornamental element in the system, which is what lets it work.</p>
+      <p class="k-dim" style="margin-top:12px;max-width:60ch">The rainbow stripe brackets every page: top and bottom, four pixels, five fixed segments. It is the only ornamental element in the system, which is what lets it work.</p>
       <div class="k-stripe" style="margin-top:18px;border-radius:var(--k-r-pill)"></div>
     </div>
   </div>
@@ -138,7 +138,7 @@ ${hero({
         <h4>Form controls</h4>
         <div class="k-field" style="margin-top:18px">
           <label class="k-field__l" for="demo-in">Text input</label>
-          <input class="k-input" id="demo-in" placeholder="Focus me — the border goes mint">
+          <input class="k-input" id="demo-in" placeholder="Focus me and the border goes mint">
         </div>
         <div class="k-choices" style="margin-top:16px">
           <label class="k-choice"><input type="radio" name="demo" checked><span class="k-choice__box" aria-hidden="true"></span><span class="k-choice__t"><b>Selected state</b>Mint fill, mint border, tinted background.</span></label>
@@ -148,9 +148,9 @@ ${hero({
       <div class="k-card">
         <h4>Motion</h4>
         <ul class="k-list" style="margin-top:18px">
-          <li><b class="k-lead">150ms</b> — hover and focus. Anything slower feels broken.</li>
-          <li><b class="k-lead">280ms</b> — state changes, drawers, accordions.</li>
-          <li><b class="k-lead">600ms</b> — scroll reveals and data animations only.</li>
+          <li><b class="k-lead">150ms</b>: hover and focus. Anything slower feels broken.</li>
+          <li><b class="k-lead">280ms</b>: state changes, drawers, accordions.</li>
+          <li><b class="k-lead">600ms</b>: scroll reveals and data animations only.</li>
           <li><b class="k-lead">Springs</b>: anything that follows the cursor runs on spring physics, not easing curves. Magnetic buttons, card tilt, the spotlight and the headline drift are ports of Motion Primitives (MIT), rewritten in plain JS.</li>
           <li><b class="k-lead">Answer, don't perform</b>: motion responds to what you do. The only motion nobody asked for is the headline breaking once on load and the beam that circles the Signal Test once.</li>
           <li><b class="k-lead">Always</b>: <code>prefers-reduced-motion</code> disables all of it. Non-negotiable.</li>
@@ -177,7 +177,7 @@ ${hero({
 ${ctaBand({
     num: '06',
     title: 'Want one<br>of these?',
-    lede: 'A system you can hand to someone else and have them build in it correctly on the first try. That is the deliverable — not a folder of files.',
+    lede: 'A system you can hand to someone else and have them build in it correctly on the first try. That is the deliverable, not a folder of files.',
     primary: { label: 'Book a call', href: '/book', track: 'cta_brandsystem_band_book' },
     secondary: { label: 'Brand Development', href: '/services/brand-development', track: 'cta_brandsystem_band_service' }
   })}`;
@@ -185,7 +185,7 @@ ${ctaBand({
   return {
     path: '/brand-system',
     title: 'Our brand system',
-    description: 'The live design system this site is rendered from — tokens, type scale, components, motion rules and voice, published in full.',
+    description: 'The live design system this site is rendered from: tokens, type scale, components, motion rules and voice, published in full.',
     body
   };
 }
@@ -200,12 +200,12 @@ export function nowPage() {
 ${hero({
     eyebrow: 'Proof of practice · Ongoing Marketing · updated monthly',
     title: 'What we are<br>running now',
-    lede: '<b>Every campaign live this month — for clients and for our own business — including the ones that are not working yet.</b> This is the least comfortable page on the site, which is exactly why it is on it. Anyone can show you the case study after it worked.',
+    lede: '<b>Every campaign live this month, for clients and for our own business, including the ones that are not working yet.</b> This is the least comfortable page on the site, which is exactly why it is on it. Anyone can show you the case study after it worked.',
     meta: [
       { k: 'Updated', v: 'Monthly, first week' },
       { k: 'Campaigns live', v: '7' },
       { k: 'Ours vs client', v: '3 / 4' },
-      { k: 'Currently failing', v: '2 — listed below' }
+      { k: 'Currently failing', v: '2, listed below' }
     ]
   })}
 
@@ -231,10 +231,10 @@ ${hero({
     ${head({ num: '02', title: 'Running for clients', sub: 'Named where the client is happy to be named, described generically where they are not.' })}
     <div class="k-rows">
       ${[
-        ['Oak Cliff Pilates — local acquisition', 'Working', 'Geo-targeted paid plus member-generated content across three locations. Our own business, so it is also where we break things first.', 'k-tag--mint'],
-        ['Van Country — seasonal demand', 'Working', 'Search and retargeting against trip-type landing pages rather than the fleet page. Continues to outperform the old structure.', 'k-tag--mint'],
-        ['Nonprofit — event signups', 'Learning', 'Campaign refresh ahead of the annual event. Creative is testing well, the landing page is not converting at the rate the last one did. Being rebuilt this month.', 'k-tag--yellow'],
-        ['B2B services — content engine', 'Not working yet', 'Long-form plus AEO structuring. Six weeks in, indexation is fine, citations in answer engines are not appearing. Either the structure is wrong or the timeline is longer than we assumed. We will say which by next month.', 'k-tag--mag']
+        ['Oak Cliff Pilates: local acquisition', 'Working', 'Geo-targeted paid plus member-generated content across three locations. Our own business, so it is also where we break things first.', 'k-tag--mint'],
+        ['Van Country: seasonal demand', 'Working', 'Search and retargeting against trip-type landing pages rather than the fleet page. Continues to outperform the old structure.', 'k-tag--mint'],
+        ['Nonprofit: event signups', 'Learning', 'Campaign refresh ahead of the annual event. Creative is testing well, the landing page is not converting at the rate the last one did. Being rebuilt this month.', 'k-tag--yellow'],
+        ['B2B services: content engine', 'Not working yet', 'Long-form plus AEO structuring. Six weeks in, indexation is fine, citations in answer engines are not appearing. Either the structure is wrong or the timeline is longer than we assumed. We will say which by next month.', 'k-tag--mag']
       ].map(([t, s, d, cls]) => `
       <div class="k-row">
         <div class="k-row__t"><span class="k-tag ${cls}">${esc(s)}</span><h3 style="margin-top:14px">${esc(t)}</h3></div>
@@ -243,7 +243,7 @@ ${hero({
     </div>
     <div class="k-callout" style="margin-top:28px">
       <h4 class="k-label--yellow">Why we publish the failures</h4>
-      <p style="margin-top:10px;max-width:66ch">Because an agency that has never shown you a campaign that did not work has either been extraordinarily lucky or is editing. The interesting question is not whether something failed — it is how quickly it got noticed and what happened next.</p>
+      <p style="margin-top:10px;max-width:66ch">Because an agency that has never shown you a campaign that did not work has either been extraordinarily lucky or is editing. The interesting question is not whether something failed. It is how quickly it got noticed and what happened next.</p>
     </div>
   </div>
 </section>
@@ -259,7 +259,7 @@ ${ctaBand({
   return {
     path: '/now',
     title: 'What we are running now',
-    description: 'The live campaign shelf — every campaign we are running this month for clients and for ourselves, including the ones that are not working.',
+    description: 'The live campaign shelf: every campaign we are running this month for clients and for ourselves, including the ones that are not working.',
     body
   };
 }
@@ -273,7 +273,7 @@ export function ocpStoryPage() {
 ${hero({
     eyebrow: 'Proof of practice · owner-operated',
     title: 'We run a business<br>on this playbook',
-    lede: '<b>Oak Cliff Pilates is not a client. It is ours.</b> Which means every play on this site was run on our own money before it was ever sold to anyone else — and when one of them did not work, we felt it in a way that no retainer can replicate.',
+    lede: '<b>Oak Cliff Pilates is not a client. It is ours.</b> Which means every play on this site was run on our own money before it was ever sold to anyone else. And when one of them did not work, we felt it in a way that no retainer can replicate.',
     ctas: [
       { label: 'Read the case study', href: '/work/oak-cliff-pilates', style: 'k-btn--ghost', track: 'cta_ocp_case' },
       { label: 'Book a call', href: '/book', track: 'cta_ocp_book' }
@@ -293,7 +293,7 @@ ${hero({
     ${head({ num: '01', title: 'Why this<br>matters to you', sub: 'Not because the numbers are good. Because of what operating changes about how we advise.' })}
     ${cards([
       { label: 'Consequence 01', title: 'We have signed the invoice', accent: 'accent', body: 'We know what it feels like to approve a marketing spend that might not work, with money that is also payroll. That changes what we recommend and how confidently we recommend it.' },
-      { label: 'Consequence 02', title: 'We have run the playbook end to end', accent: 'accent', body: 'Positioning, identity, site, automation, campaigns, expansion. Not as five projects for five clients — as one business, in sequence, over four years.' },
+      { label: 'Consequence 02', title: 'We have run the playbook end to end', accent: 'accent', body: 'Positioning, identity, site, automation, campaigns, expansion. Not as five projects for five clients, but as one business, in sequence, over four years.' },
       { label: 'Consequence 03', title: 'We know which parts are hard', accent: 'accent', body: 'The sequence on this site is not theory about what should work. It is the order we found out actually works, including the two things we did in the wrong order first.' },
       { label: 'Consequence 04', title: 'We cannot hide behind the deck', accent: 'mag', body: 'If our advice were wrong, our own business would show it. That is a more uncomfortable form of accountability than a case study, and a more useful one for you.' }
     ], 'k-g2')}
@@ -330,7 +330,7 @@ ${ctaBand({
     noindex: true,   // hidden pending confirmation: the live case presents OCP's co-owners as the client
     path: '/oak-cliff-pilates-story',
     title: 'The Oak Cliff Pilates story',
-    description: 'Kija Creative operates Oak Cliff Pilates. Every play we sell was run on our own business first — including the ones that failed.',
+    description: 'Kija Creative operates Oak Cliff Pilates. Every play we sell was run on our own business first, including the ones that failed.',
     body
   };
 }

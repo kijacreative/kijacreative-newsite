@@ -51,7 +51,7 @@ export const cases = [
     featured: 1,
     client: 'Oak Cliff Pilates',
     industry: 'Boutique fitness · Reformer Pilates',
-    year: '2021 — present',
+    year: '2021 to present',
     location: 'Bishop Arts · Uptown · Lower Greenville, Dallas',
     url: 'https://oakcliffpilates.com',
     tagline: 'Pilates Reimagined, Energy Elevated.',
@@ -167,7 +167,7 @@ export const cases = [
     situation: ['Latino Arts Project curates work from Huichol artisans, contemporary Mexican painters, and rotating exhibitions that bridge tradition and now. The brand needed to feel rooted in heritage and uncompromisingly modern at the same time.'],
     diagnosis: ['The brand had to feel native in both English and Spanish, not translated from one. An identity that honors Huichol pattern language and reads contemporary on a museum wall.'],
     system: [
-      { t: 'Brand identity', d: 'A typographic and color system — Negro, Tierra, Naranja, Crema — that carries from exhibition signage to online retail.' },
+      { t: 'Brand identity', d: 'A typographic and color system (Negro, Tierra, Naranja, Crema) that carries from exhibition signage to online retail.' },
       { t: 'Website plus Shopify storefront', d: 'Lets the community shop, donate, and engage in one seamless experience.' },
       { t: 'Exhibition collateral and signage', d: 'Bilingual, cultural, accessible, grounded in story.' },
       { t: 'Retail and donor touchpoints', d: 'Retail and merchandise that extend the visit beyond the gallery.' }
@@ -318,7 +318,7 @@ export const cases = [
     ],
     system: [
       { t: 'Identity refinement', d: 'A tighter system with the rigour the category expects.' },
-      { t: 'Website', d: 'Built for the post-introduction read — thesis, team and track record, fast.' },
+      { t: 'Website', d: 'Built for the post-introduction read: thesis, team and track record, fast.' },
       { t: 'CRM integration', d: 'Enquiries flow into the CRM with source attribution and an owner from the moment they arrive.' }
     ],
     result: 'A digital presence that matches how the firm is described when someone recommends it, and an enquiry path that no longer depends on somebody watching an inbox.',
@@ -348,7 +348,7 @@ export const cases = [
       { t: 'Build', d: 'Implementation that holds up under many contributors rather than one careful one.' },
       { t: 'Automation', d: 'Workflow and routing so requests move without a person brokering each one.' }
     ],
-    result: 'A marketing system that stayed coherent as more people used it — the only real test a system has.',
+    result: 'A marketing system that stayed coherent as more people used it, which is the only real test a system has.',
     next: 'Periodic system audits as new surfaces are added.'
   },
   {

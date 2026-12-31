@@ -8,7 +8,7 @@ export const esc = (s) => String(s == null ? '' : s)
 function head(p) {
   // searchTitle is the complete <title> (brand included), for pages whose search title differs from their editorial
   // name. Everything else keeps the "<title> — Kija Creative" pattern.
-  const title = p.searchTitle || (p.title ? `${p.title} — ${site.name}` : `${site.name} — ${site.tagline}`);
+  const title = p.searchTitle || (p.title ? `${p.title} | ${site.name}` : `${site.name} | ${site.tagline}`);
   const desc = p.description || site.description;
   const url = pageUrl(p.path);
   const image = hasMedia(site.logo.icon) ? site.url + mediaUrl(site.logo.icon) : null;
@@ -159,7 +159,7 @@ export function abRedirect(testId, basePath, variantPaths) {
    Global CSS/JS are already injected at the funnel level, so they are
    deliberately absent here — see CLAUDE.md §Deploy. */
 export function fragment(p) {
-  return `<!-- ${site.name} — ${p.path} ${p.variant ? `(variant ${p.variant})` : ''}
+  return `<!-- ${site.name}: ${p.path} ${p.variant ? `(variant ${p.variant})` : ''}
      Paste into the GHL page's custom code block.
      Requires funnel-level global.css + global.js. -->
 <script>window.KIJA_ENDPOINT=window.KIJA_ENDPOINT||${JSON.stringify(site.leadEndpoint)};window.KIJA_LINKS=window.KIJA_LINKS||${JSON.stringify(site.calendly)};${p.variant ? `document.documentElement.setAttribute('data-variant','${p.variant}');` : ''}</script>

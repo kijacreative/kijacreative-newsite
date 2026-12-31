@@ -13,21 +13,21 @@ export const services = [
     sequenceNote: 'Nothing downstream is cheap until this is settled. Design without a position is decoration, and decoration gets argued about forever.',
     assumes: 'Nothing. This is where the work starts.',
     problem: 'You can describe what you do. You can’t describe why it matters.',
-    lede: 'Positioning, messaging, naming and category framing — the decisions that make every later decision faster.',
+    lede: 'Positioning, messaging, naming and category framing: the decisions that make every later decision faster.',
     costs: [
       { t: 'You compete on price', d: 'When the buyer can’t tell the difference between you and the next quote, the only remaining variable is the number at the bottom.' },
       { t: 'Every project restarts the argument', d: 'Without a written position, each new campaign relitigates what the company is. That is expensive, and it is paid in your time.' },
       { t: 'Good work gets rejected for the wrong reason', d: 'Teams reject work that feels wrong when what they mean is the strategy was never agreed. The design takes the blame.' }
     ],
     process: [
-      { t: 'Excavate', d: 'Interviews with your team, your best clients and — where it is useful — the ones who chose someone else.', out: 'Findings memo' },
+      { t: 'Excavate', d: 'Interviews with your team, your best clients and, where it is useful, the ones who chose someone else.', out: 'Findings memo' },
       { t: 'Name the problem', d: 'The real one, in the market’s language rather than yours. This is usually the uncomfortable part.', out: 'Positioning statement' },
       { t: 'Frame the category', d: 'Where you sit, what you are compared against, and what you deliberately are not.', out: 'Category map + competitive frame' },
       { t: 'Write the language', d: 'The words your team uses on calls, on the site and in the deck. One vocabulary, everywhere.', out: 'Messaging framework' }
     ],
     demo: {
       t: 'The Brand Signal Test, right here',
-      d: 'Twelve questions, scored across positioning, identity, digital presence and system clarity. It gives you a real diagnosis and the three areas to fix first — before you pay us anything. That is the demonstration: if the free version is this specific, the paid version is not a mystery.',
+      d: 'Twelve questions, scored across positioning, identity, digital presence and system clarity. It gives you a real diagnosis and the three areas to fix first, before you pay us anything. That is the demonstration: if the free version is this specific, the paid version is not a mystery.',
       cta: { label: 'Take the test', href: '/the-kija-method' },
       embed: 'signal-test'
     },
@@ -35,7 +35,7 @@ export const services = [
     objections: [
       { q: 'We already know who we are', a: 'Possibly. The test is whether five people on your team describe it the same way without checking with each other. If they do, you don’t need this and we’ll say so on the call.' },
       { q: 'How long does this take?', a: 'Strategy work is measured in weeks, not months, and the deliverable is a document short enough that people actually read it. We’ll scope the specific timeline once we know how many stakeholders have a veto.' },
-      { q: 'We tried a positioning exercise before and nothing changed', a: 'Usually because it ended at a document. Ours ends at applied language — the site, the deck, the sales call — because a position nobody uses is just a nicer way to describe the same problem.' }
+      { q: 'We tried a positioning exercise before and nothing changed', a: 'Usually because it ended at a document. Ours ends at applied language (the site, the deck, the sales call), because a position nobody uses is just a nicer way to describe the same problem.' }
     ],
     secondaryCta: { label: 'Test your brand signal', href: '/the-kija-method' }
   },
@@ -69,21 +69,21 @@ export const services = [
     sequenceNote: 'Runs after positioning and before the website. Building a site on an unfinished identity means building it twice.',
     assumes: 'A settled position. If that is not written down yet, start with Creative Strategy.',
     problem: 'You have a logo. You don’t have a brand.',
-    lede: 'Identity systems, guidelines and applications — built so other people can use them without you in the room.',
+    lede: 'Identity systems, guidelines and applications, built so other people can use them without you in the room.',
     costs: [
       { t: 'Everything takes longer than it should', d: 'Each new asset becomes a fresh negotiation about what it should look like. Multiply that by everything you make in a year.' },
       { t: 'Recognition never compounds', d: 'Inconsistent output means every impression starts from zero. You pay for reach and get none of the accumulation.' },
       { t: 'You become the bottleneck', d: 'If you are the only person who knows whether something is on-brand, nothing ships while you are busy.' }
     ],
     process: [
-      { t: 'Define the system', d: 'Not a logo — the rules. Colour roles, type scale, spacing, motion, photography direction, voice.', out: 'Design system specification' },
+      { t: 'Define the system', d: 'The rules, not just a logo. Colour roles, type scale, spacing, motion, photography direction, voice.', out: 'Design system specification' },
       { t: 'Build the core', d: 'Identity, marks, typography and palette, tested against the hardest real application rather than a mockup.', out: 'Core identity kit' },
       { t: 'Apply it hard', d: 'The awkward cases: signage, merch, a spreadsheet, a slide someone makes at 11pm.', out: 'Application library' },
       { t: 'Hand it over', d: 'Guidelines written for the person who has to use them, plus files organised the way they get searched for.', out: 'Brand guidelines + asset library' }
     ],
     demo: {
       t: 'Our own system, published',
-      d: 'Every token, type step, motion rule and voice principle behind this site is public at /brand-system. Not a case study of a system — the actual system this page is rendered from. If we could not do it for ourselves, you should not let us do it for you.',
+      d: 'Every token, type step, motion rule and voice principle behind this site is public at /brand-system. Not a case study of a system, but the actual system this page is rendered from. If we could not do it for ourselves, you should not let us do it for you.',
       cta: { label: 'Open our brand system', href: '/brand-system' }
     },
     proof: ['oak-cliff-pilates', 'blue-plate-network'],
@@ -132,7 +132,7 @@ export const services = [
     process: [
       { t: 'Map the decision', d: 'What a visitor needs to believe, in what order, before they act. The sitemap comes out of that, not the other way round.', out: 'Decision map + sitemap' },
       { t: 'Write before designing', d: 'Copy first, always. Design that waits on words gets filled with placeholder thinking.', out: 'Copy deck' },
-      { t: 'Design the system, not the pages', d: 'Components and states — including the empty, error and loading ones everyone forgets.', out: 'Page designs + component library' },
+      { t: 'Design the system, not the pages', d: 'Components and states, including the empty, error and loading ones everyone forgets.', out: 'Page designs + component library' },
       { t: 'Build and instrument', d: 'Fast, accessible, measured. Every CTA carries a stable event name from day one.', out: 'Live site + analytics plan' }
     ],
     demo: {
@@ -175,7 +175,7 @@ export const services = [
     sequenceNote: 'Runs alongside the website build rather than after it. The follow-up system and the pages that feed it should be designed together.',
     assumes: 'Somewhere for leads to land. If that is an inbox, we start by fixing that.',
     problem: 'Leads come in. Then what? Usually nothing.',
-    lede: 'CRM, lead flows, nurture and integrations — the part of marketing that runs while nobody is watching.',
+    lede: 'CRM, lead flows, nurture and integrations: the part of marketing that runs while nobody is watching.',
     costs: [
       { t: 'Speed to lead decides the deal', d: 'The response that arrives in sixty seconds and the one that arrives tomorrow are competing for a decision that has usually already been made.' },
       { t: 'Attribution stays guesswork', d: 'Without a clean path from source to contact record, you cannot tell which channel deserves more budget. So the budget goes where it went last year.' },
@@ -189,13 +189,13 @@ export const services = [
     ],
     demo: {
       t: 'You are already in it',
-      d: 'Every form on this site triggers an instant, specific, personalised response — not a generic auto-reply, and not a "we’ll be in touch". Fill one in and watch what happens. That experience is the pitch; there is nothing else to show you.',
+      d: 'Every form on this site triggers an instant, specific, personalised response, not a generic auto-reply, and not a "we’ll be in touch". Fill one in and watch what happens. That experience is the pitch; there is nothing else to show you.',
       cta: { label: 'Try the Fit Finder', href: '/fit-finder' }
     },
     proof: ['honeycomb', 'event-weis'],
     objections: [
       { q: 'We already have a CRM', a: 'Most people do. The question is whether the stages match how your deals actually move and whether anything happens automatically. Half-used CRMs are the norm, not the exception.' },
-      { q: 'Automated messages feel impersonal', a: 'Bad ones do. The fix is specificity — referencing what someone actually told you — not sending less. A generic email written by a human is still generic.' },
+      { q: 'Automated messages feel impersonal', a: 'Bad ones do. The fix is to reference what someone actually told you, not to send less. A generic email written by a human is still generic.' },
       { q: 'This sounds like a big project', a: 'It can be phased. Speed-to-lead on one path is usually a week of work and the single highest-return change available to most businesses.' },
       { q: 'Can AI handle the follow-up?', a: 'It can do part of it, such as sorting inquiries and drafting a reply for your team to review. We scope that as a custom [creative AI system](/services/creative-ai-systems), usually after the basic follow-up path works.' }
     ],
@@ -230,7 +230,7 @@ export const services = [
     sequenceNote: 'Runs last, and runs forever. Campaigns pointed at a weak position and a leaking site amplify the problem rather than the business.',
     assumes: 'A position, a system and a site that converts. If any of those are missing, spend there first.',
     problem: 'Campaigns without a system are just expensive guessing.',
-    lede: 'Content, ads, campaigns and reporting — run monthly against a system, not invented monthly from scratch.',
+    lede: 'Content, ads, campaigns and reporting, run monthly against a system, not invented monthly from scratch.',
     costs: [
       { t: 'Spend without a baseline', d: 'If you do not know what a lead is worth and where it came from, more budget just produces more noise faster.' },
       { t: 'Nothing compounds', d: 'Campaigns built from scratch each month never build an audience. The tenth month looks exactly like the first.' },
@@ -244,7 +244,7 @@ export const services = [
     ],
     demo: {
       t: 'The live campaign shelf',
-      d: 'At /now we publish what we are actually running this month — for clients and for our own business. Including the things that are not working yet. It is the least comfortable page on this site, which is exactly why it is on it.',
+      d: 'At /now we publish what we are actually running this month, for clients and for our own business. Including the things that are not working yet. It is the least comfortable page on this site, which is exactly why it is on it.',
       cta: { label: 'See what we’re running', href: '/now' }
     },
     proof: ['van-country', 'mammogram-poster-girls'],

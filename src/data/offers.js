@@ -23,7 +23,7 @@ export const offers = [
     variants: ['b'],
     entry: 'Brand Signal Test, paid ads',
     summary: 'Brand, site and an initial ad program, built in sequence and handed over working.',
-    who: 'You are rebuilding rather than adjusting — new company, new direction, or an old one that stopped describing what you actually do.',
+    who: 'You are rebuilding rather than adjusting: new company, new direction, or an old one that stopped describing what you actually do.',
     includes: [
       { t: 'Positioning + messaging', d: 'The written position and the language your team uses everywhere.' },
       { t: 'Full brand system', d: 'Identity, rules, applications and guidelines other people can build in.' },
@@ -33,7 +33,7 @@ export const offers = [
     ],
     services: ['creative-strategy', 'brand-development', 'website-design', 'marketing-automation'],
     proof: ['oak-cliff-pilates', 'van-country'],
-    notFor: 'A logo refresh. If the position is settled and the site converts, this is more than you need — Growth Engine is the honest recommendation.'
+    notFor: 'A logo refresh. If the position is settled and the site converts, this is more than you need. Growth Engine is the honest recommendation.'
   },
   {
     slug: 'growth-engine',

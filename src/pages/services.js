@@ -49,7 +49,7 @@ export function servicesIndex() {
 ${hero({
     eyebrow: 'Capabilities',
     title: 'Not a menu.<br>A sequence.',
-    lede: 'Five capability lines that only work in order. You can enter at any point, but you cannot skip a step and expect the one after it to hold. Every page below states where it sits and what it assumes is already done — which is also how we stop scope creeping after the contract is signed.',
+    lede: 'Five capability lines that only work in order. You can enter at any point, but you cannot skip a step and expect the one after it to hold. Every page below states where it sits and what it assumes is already done, which is also how we stop scope creeping after the contract is signed.',
     ctas: [
       { label: 'Book a call', href: '/book', track: 'cta_services_hero_book' },
       { label: 'Not sure where you sit?', href: '/fit-finder', style: 'k-btn--ghost', track: 'cta_services_hero_fitfinder' }
@@ -61,7 +61,7 @@ ${hero({
     ${head({
       num: '01',
       title: 'The sequence',
-      sub: 'Brand before digital presence. Brand before website. Website before paid. Break the order and you pay twice — once to build it, once to rebuild it on a foundation that was not ready.'
+      sub: 'Brand before digital presence. Brand before website. Website before paid. Break the order and you pay twice: once to build it, once to rebuild it on a foundation that was not ready.'
     })}
     <div class="k-rows">
       ${services.map((s, i) => `
@@ -106,7 +106,7 @@ ${hero({
     ${head({
       num: '02',
       title: 'How we are different,<br>demonstrated',
-      sub: 'Every line in the sequence has a live artifact on this site. Not a description of our expertise — the expertise itself, running, before you pay for any of it.'
+      sub: 'Every line in the sequence has a live artifact on this site. Not a description of our expertise, but the expertise itself, running, before you pay for any of it.'
     })}
     ${cards(services.map((s) => ({
       label: s.name, title: s.demo.t, accent: 'accent',
@@ -118,7 +118,7 @@ ${hero({
 ${ctaBand({
     num: '03',
     title: 'Start where<br>it actually hurts',
-    lede: 'If you already know, book the call. If you do not, the Fit Finder takes six questions and tells you honestly — including when the answer is "not yet" or "not us".',
+    lede: 'If you already know, book the call. If you do not, the Fit Finder takes six questions and tells you honestly, including when the answer is "not yet" or "not us".',
     primary: { label: 'Book a call', href: '/book', track: 'cta_services_band_book' },
     secondary: { label: 'Run the Fit Finder', href: '/fit-finder', track: 'cta_services_band_fitfinder' }
   })}`;
@@ -138,7 +138,7 @@ export function servicePage(slug) {
   const s = serviceBySlug(slug);
 
   const body = `
-<!-- BLOCK 1 — problem hero (their words, not ours) -->
+<!-- BLOCK 1: problem hero (their words, not ours) -->
 ${hero({
     eyebrow: s.eyebrow || `${s.name} · sequence: ${s.sequence}`,
     title: esc(s.problem),
@@ -149,10 +149,10 @@ ${hero({
     ]
   })}
 
-<!-- BLOCK 1b — the opening answer (who, what, when, cost, next step) -->
+<!-- BLOCK 1b: the opening answer (who, what, when, cost, next step) -->
 ${answerSection(s)}
 
-<!-- BLOCK 2 — cost of inaction -->
+<!-- BLOCK 2: cost of inaction -->
 <section class="k-section">
   <div class="k-wrap">
     ${head({ num: '02', title: 'What it costs<br>to leave it', sub: 'Three consequences, all of them things you are already paying for whether or not the line item exists.' })}
@@ -160,7 +160,7 @@ ${answerSection(s)}
   </div>
 </section>
 
-<!-- BLOCK 3 — where it sits in the sequence -->
+<!-- BLOCK 3: where it sits in the sequence -->
 <section class="k-section k-section--line">
   <div class="k-wrap">
     ${head({ num: '03', title: 'Where this sits' })}
@@ -180,7 +180,7 @@ ${answerSection(s)}
   </div>
 </section>
 
-<!-- BLOCK 4 — how we work it, with the actual artifacts named -->
+<!-- BLOCK 4: how we work it, with the actual artifacts named -->
 <section class="k-section k-section--line">
   <div class="k-wrap">
     ${head({ num: '04', title: 'How we work it', sub: 'Four steps, with the real deliverable named at each one. If a step does not produce something you can hold, it is not a step.' })}
@@ -188,7 +188,7 @@ ${answerSection(s)}
   </div>
 </section>
 
-<!-- BLOCK 5 — live demonstration (the block that separates us) -->
+<!-- BLOCK 5: live demonstration (the block that separates us) -->
 <section class="k-section k-section--line k-glow k-glow--mint">
   <div class="k-wrap">
     ${head({ num: '05', title: 'Proof you can<br>check right now' })}
@@ -202,7 +202,7 @@ ${answerSection(s)}
     </div>
     ${s.demo.embed === 'signal-test' ? `
     <div style="margin-top:32px">
-      <p class="k-label" style="margin-bottom:16px">Or start it here — no email required to see your score</p>
+      <p class="k-label" style="margin-bottom:16px">Or start it here. No email required to see your score</p>
       <div class="k-widget" data-kija-widget="signal-test">
         <div class="k-widget__skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
@@ -210,10 +210,10 @@ ${answerSection(s)}
   </div>
 </section>
 
-<!-- BLOCK 6 — matched proof -->
+<!-- BLOCK 6: matched proof -->
 ${s.proof.length ? matchedProof(s.proof) : ''}
 
-<!-- BLOCK 7 — objections -->
+<!-- BLOCK 7: objections -->
 ${objections(s.objections, s.faqTitle)}
 
 ${(() => {
@@ -230,7 +230,7 @@ ${(() => {
 </section>` : '';
   })()}
 
-<!-- BLOCK 8 — dual CTA -->
+<!-- BLOCK 8: dual CTA -->
 ${ctaBand({
     num: '08',
     title: 'Book the call,<br>or check us first',
