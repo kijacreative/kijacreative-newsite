@@ -37,7 +37,7 @@ const letters = (word, seed, amp = 1) => [...word].map((ch, i) => ch === ' '
 const TONES = ['magenta', 'aqua', 'yellow', 'ink', 'paper'];
 
 /* A sticker: front and back. Tap flips it; drag throws it. */
-/* A client card, led by one logo, lying on the table. Drag to throw it; tap to turn it
+/* A client card, their logo over a faded piece of their website, lying on the table. Drag to throw it; tap to turn it
    over. The back shows the result where the project has a case study with a
    confirmed figure, and what Kija made where it does not. Card images are
    made by scripts/prints.py. */
