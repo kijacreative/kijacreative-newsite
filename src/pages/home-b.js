@@ -122,7 +122,7 @@ ${analyzerLoader()}`;
 /* What search results and link previews show for the homepage. The free brand review it mentions is /brand-review. */
 export const HOME_SEARCH = {
   title: 'Dallas Creative Agency & AI Systems | Kija Creative',
-  description: 'Dallas creative agency for small and growing businesses. We build brands, websites, digital marketing and creative AI systems. Book a free brand review.'
+  description: 'Dallas creative and design agency for small and growing businesses: branding, graphic design, websites, digital marketing and creative AI systems.'
 };
 
 export default function homeB() {
@@ -140,12 +140,11 @@ export default function homeB() {
 <header class="kb-hero" data-kb-table>
   ${heroMedia()}
   <div class="k-wrap">
-    <p class="kb-eyebrow">Kija Creative, est. ${esc(site.established)}. By designers, developers, and creative thinkers.</p>
-    <h1 class="kb-h1"><span class="k-sr">Make your brand unmissable.</span>
-      <span class="kb-h1__l" aria-hidden="true" data-kb-solid>Make your brand</span>
-      <span class="kb-h1__l" aria-hidden="true"><span class="kb-tune" data-kb-solid data-text="unmissable.">unmissable.</span></span>
+    <h1 class="kb-h1"><span class="kb-eyebrow">Dallas creative and design agency</span>
+      <span class="kb-h1__l" data-kb-solid>Make your brand</span>
+      <span class="kb-h1__l"><span class="kb-tune" data-kb-solid data-text="unmissable.">unmissable.</span></span>
     </h1>
-    <p class="kb-lede" data-kb-solid><b>Creative direction for what’s next.</b> Kija Creative is a Dallas creative agency. We build brands, websites, digital marketing and creative AI systems for small and growing businesses.</p>
+    <p class="kb-lede" data-kb-solid><b>Kija Creative is a Dallas creative and design agency.</b> We offer creative services in Dallas for small and growing businesses: branding, graphic design, websites, digital marketing and creative AI systems.</p>
     <div class="k-btns" style="margin-top:32px" data-kb-solid>
       ${cta({ label: 'Book a call', href: '/book', track: 'cta_hero_book' })}
       ${cta({ label: 'Test your signal', href: '/the-kija-method', style: 'k-btn--ghost kb-btn-ink', track: 'cta_hero_signal_test' })}
@@ -292,8 +291,9 @@ ${analyzerSection()}
     <div>
       <p class="kb-kicker">Who we are</p>
       <h2 class="kb-h2 kb-h2--md">We’re the intersection of design, strategy, and technical execution.</h2>
-      <p class="kb-sub">Kija Creative was built on the idea that brands don’t grow from one good idea. They grow from alignment. Alignment between message and design. Between strategy and execution. Between vision and systems.</p>
+      <p class="kb-sub"><b class="k-lead">Creative direction for what’s next.</b> Kija Creative was built on the idea that brands don’t grow from one good idea. They grow from alignment. Alignment between message and design. Between strategy and execution. Between vision and systems.</p>
       <p class="kb-who__close">We’re here to make sure every one of those moments makes sense.</p>
+      <p class="kb-eyebrow" style="margin-top:24px">Kija Creative, est. ${esc(site.established)}. By designers, developers, and creative thinkers.</p>
     </div>
   </div>
 </section>
@@ -341,7 +341,7 @@ ${analyzerSection()}
   return {
     path: '/',
     title: null,
-    // Search metadata is separate from the editorial headline ("Make your brand unmissable." stays the h1).
+    // Search metadata is separate from the editorial headline. The h1 holds both lines: what Kija is, then "Make your brand unmissable.".
     searchTitle: HOME_SEARCH.title,
     description: HOME_SEARCH.description,
     body,
