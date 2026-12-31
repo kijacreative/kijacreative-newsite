@@ -74,6 +74,8 @@ src/
                         /proofmail/toolkit (internal, noindex). Two complete HTML
                         documents, not page modules — see "ProofMail" below.
   media/people/         Founder and team photos for /about (site.founder.photo, site.teamPhoto).
+  media/prints/         The seven homepage hero cards, 480x600: client logo over a faded piece of their website, made by
+                        scripts/prints.py. Which clients, and where they sit: PRINTS in pages/home-b.js.
   data/                 Content. Edit here, never in a template.
     site.js             Nav, footer, GHL ids, published vitals.
     cases.js            9 case studies. PROOF RULE enforced in comments.

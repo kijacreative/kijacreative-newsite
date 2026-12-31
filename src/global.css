@@ -1161,7 +1161,7 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 .kb .k-btn{border-radius:var(--k-r-sm)}
 
 /* hero: prints of real work */
-.kb-print .kb-sticker__f,.kb-print .kb-sticker__b{width:clamp(140px,12vw,178px);filter:none;box-shadow:var(--k-shadow-soft);
+.kb-print .kb-sticker__f,.kb-print .kb-sticker__b{width:clamp(112px,min(10.4vw,17svh),178px);filter:none;box-shadow:var(--k-shadow-soft);
   transition:box-shadow var(--k-mid) var(--k-ease)}
 .kb-print .kb-sticker__f{background:var(--k-print);padding:7px 7px 0;display:flex;flex-direction:column}
 .kb-print img,.kb-print__type{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;pointer-events:none;background:var(--k-ink-3)}
@@ -1170,13 +1170,26 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 .kb-print__cap{font-size:.72rem;font-weight:700;color:var(--k-ink-dim);padding:8px 2px 9px;line-height:1.2}
 .kb-print .kb-sticker__b{background:var(--k-ink);color:var(--k-cream);display:flex;flex-direction:column;justify-content:center;padding:18px 16px;text-align:left}
 .kb-print__n{font-family:var(--k-display);font-size:3.2rem;line-height:.85}
+.kb-print__n--made{font-size:clamp(1.5rem,2.3vw,2.2rem);line-height:.95}
 .kb-print__l{font-size:.78rem;font-weight:700;margin-top:6px;color:var(--k-cream)}
-.kb-print__c{font-size:.72rem;color:var(--k-dim);margin-top:14px;padding-top:10px;border-top:1px solid var(--k-line-2)}
+.kb-print__c{font-size:.72rem;color:var(--k-cream);margin-top:14px;padding-top:10px;border-top:1px solid var(--k-line-2)}
 .kb-print .kb-sticker__b a{color:var(--k-mint);font-size:.78rem;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
 .kb-sticker.is-held .kb-sticker__f,.kb-sticker.is-held .kb-sticker__b{filter:none;box-shadow:var(--k-shadow-lift)}
 @media(max-width:900px){
   .kb-print .kb-sticker__f,.kb-print .kb-sticker__b{width:132px}
-  .kb-print:nth-child(n+4){display:none}
+}
+/* phones: all seven, smaller, in rows of two, three and two */
+@media(max-width:600px){
+  .kb-stickers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 10px;justify-items:center}
+  .kb-print{grid-column:span 2}
+  .kb-print:nth-child(1),.kb-print:nth-child(6){grid-column:2/span 2}
+  .kb-print .kb-sticker__f,.kb-print .kb-sticker__b{width:min(27vw,132px)}
+  .kb-print .kb-sticker__f{padding:5px 5px 0}
+  .kb-print .kb-sticker__b{padding:10px}
+  .kb-print__cap{font-size:.68rem;padding:6px 1px 7px}
+  .kb-print__n{font-size:2.2rem}
+  .kb-print__n--made{font-size:1.5rem}
+  .kb-print__c{margin-top:8px;padding-top:8px}
 }
 
 /* ruled marks, drawn on scroll */

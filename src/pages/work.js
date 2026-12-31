@@ -24,7 +24,7 @@ function studioCard(p) {
     .filter(([v]) => hasMedia(v.src));
   const discs = DISCIPLINES.filter(([k]) => p.disc.includes(k)).map(([, v]) => v).join(' · ');
   return `
-  <details class="st-card" data-disc="${p.disc.join(' ')}">
+  <details class="st-card" id="studio-${p.slug}" data-disc="${p.disc.join(' ')}">
     <summary class="st-card__s" data-bubble="Open">
       <span class="st-cover${cover ? '' : ' st-type st-type--' + p.tone}">${cover ? `<img src="${mediaUrl(cover)}" alt="" loading="lazy" decoding="async">` : `<span>${esc(p.name)}</span>`}
         ${p.status ? `<em class="st-badge st-badge--${p.status}">${STATUS[p.status]}</em>` : ''}</span>
