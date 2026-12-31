@@ -1,17 +1,21 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Browser } from "playwright-core";
+import { and, eq } from "drizzle-orm";
 import type { Db } from "@/lib/db";
 import { eng } from "@/engine/db/util";
-import { settings } from "@/engine/db/schema";
+import { settings, usageLogs } from "@/engine/db/schema";
 import { publicMeasurements } from "@/app/(kija)/_server/runtime";
 import { publicBrowserEnabled } from "@/engine/browser/hosted-chromium";
 import { chromiumArgs, launchIsolatedBrowser, probeUserAgent, shouldDisableSandbox } from "@/engine/browser/launch";
 import { EK, type A11yEvidence, type Device, type LabPerf } from "@/engine/core/evidence-kinds";
 import { failed, ok, unavailable, type ProviderResult } from "@/engine/core/provenance";
-import { decideSpend, loadBudgetSettings } from "@/engine/jobs/budget";
 import type { ClaimedStep } from "@/engine/jobs/queue";
+import type { UrlGuard } from "@/engine/net/types";
 import { analyzeSite, QUICK_BROWSER_CAPS_MS, type AnalyzeSiteInput, type Gap, type SiteAnalysis } from "@/engine/pipeline/analyze-site";
 import { closedBudgetGate } from "@/engine/pipeline/budget";
+import { createBrowserAuditProvider } from "@/engine/providers/browser-audit";
+import { createCruxProvider } from "@/engine/providers/google-crux";
+import { createPsiProvider } from "@/engine/providers/google-psi";
 import type { BrowserAuditProvider, ProviderContext, ProviderStatus } from "@/engine/providers/types";
 import { ensurePublicOrg } from "@/engine/scan/org";
 import { createScanWorker, drainQueue } from "@/engine/scan/runner";
@@ -332,24 +336,79 @@ describe("the start-up probe cannot stall a launch", () => {
   });
 });
 
-describe("the public worker's budget gate", () => {
-  it("stays closed even when a database settings row has caps above zero", async () => {
+describe("the public worker's budget gate honours the admin's kill switches", () => {
+  /** Writes the public scan organization's settings row: the row the studio writes when an administrator flips a switch. */
+  const setPublicSwitches = async (killSwitches: Record<string, boolean>): Promise<string> => {
     const organizationId = await ensurePublicOrg(db);
-    const dailyUsdCap = 50;
-    const perScanUsdCap = { quick: 10, competitive: 20, growth: 30 };
-    await eng(db).insert(settings).values({ organizationId, dailyUsdCap, perScanUsdCap }).onConflictDoUpdate({ target: settings.organizationId, set: { dailyUsdCap, perScanUsdCap } });
+    await eng(db).insert(settings).values({ organizationId, killSwitches }).onConflictDoUpdate({ target: settings.organizationId, set: { killSwitches } });
+    return organizationId;
+  };
+  const workerBudget = (organizationId: string) =>
+    createScanWorker(db, { owner: "budget-test", fetcher: web().fetcher, now: () => T0 }).providerContext({ jobId: null, organizationId } as unknown as ClaimedStep, new AbortController().signal).budget;
+  /** A fetch that records every URL it is asked for. A refused call must leave this empty. */
+  const recordRequests = () => {
+    const urls: string[] = [];
+    const fetchImpl = (async (input: string | URL | Request) => {
+      urls.push(String(input instanceof Request ? input.url : input));
+      throw new Error("the request should have been refused before it was sent");
+    }) as unknown as typeof fetch;
+    return { urls, fetchImpl };
+  };
+  const signal = () => new AbortController().signal;
 
-    // The row is live: the same policy, applied to the database's own settings, would allow a small paid call.
-    const cfg = await loadBudgetSettings(db, organizationId);
-    expect(cfg.dailyUsdCap).toBe(50);
-    expect(decideSpend(cfg, { spentTodayUsd: 0, spentJobUsd: 0, reservedUsd: 0 }, { capability: "serp", estimatedUsd: 0.01 }, "quick")).toEqual({ ok: true });
+  it("refuses a PageSpeed call with reason kill_switch when PageSpeed is switched off, and sends no request", async () => {
+    const organizationId = await setPublicSwitches({ psi: true });
+    try {
+      const budget = workerBudget(organizationId);
+      expect(await budget.reserve({ provider: "google-psi", operation: "runPagespeed", capability: "psi", estimatedUsd: 0 })).toMatchObject({ ok: false, reason: "kill_switch" });
 
-    // The public worker ignores that row: a paid call is refused for the reason that nothing is enabled.
-    const worker = createScanWorker(db, { owner: "budget-test", fetcher: web().fetcher, now: () => T0 });
-    const step = { jobId: "no-job", organizationId } as unknown as ClaimedStep;
-    const budget = worker.providerContext(step, new AbortController().signal).budget;
-    expect(await budget.reserve({ provider: "dataforseo", operation: "serp", capability: "serp", estimatedUsd: 0.01 })).toMatchObject({ ok: false, reason: "disabled" });
-    expect(await budget.reserve({ provider: "dataforseo", operation: "serp", capability: "serp", estimatedUsd: 5 })).toMatchObject({ ok: false, reason: "disabled" });
+      const { urls, fetchImpl } = recordRequests();
+      const psi = createPsiProvider({ env: { PAGESPEED_API_KEY: "test-key" }, fetchImpl });
+      const r = await psi.run({ url: "https://shop-one.com/", device: "mobile" }, { signal: signal(), budget, now: () => NOW });
+      expect(r).toMatchObject({ status: "unavailable", reason: "disabled", message: expect.stringContaining("switched off by an administrator") });
+      expect(urls).toEqual([]);
+    } finally {
+      await setPublicSwitches({});
+    }
+  });
+
+  it("refuses a CrUX call under the same PageSpeed switch, since CrUX is grouped with it, and sends no request", async () => {
+    const organizationId = await setPublicSwitches({ psi: true });
+    try {
+      const { urls, fetchImpl } = recordRequests();
+      const crux = createCruxProvider({ env: { CRUX_API_KEY: "test-key" }, fetchImpl });
+      const r = await crux.query({ target: "https://shop-one.com/", scope: "origin", device: "mobile" }, { signal: signal(), budget: workerBudget(organizationId), now: () => NOW });
+      expect(r).toMatchObject({ status: "unavailable", reason: "disabled", message: expect.stringContaining("switched off by an administrator") });
+      expect(urls).toEqual([]);
+    } finally {
+      await setPublicSwitches({});
+    }
+  });
+
+  it("a public Quick Scan with PageSpeed switched off finishes, sends no CrUX request, and records the refusal", async () => {
+    const organizationId = await setPublicSwitches({ psi: true });
+    try {
+      const w = fakeWeb({ "shop-three.com": shop({ brand: "Shop Three", withAbout: true, withTrust: true }) });
+      const { urls, fetchImpl } = recordRequests();
+      const crux = createCruxProvider({ env: { CRUX_API_KEY: "test-key" }, fetchImpl });
+      const started = await startQuickScan(db, { url: "shop-three.com", visitorHash: "budget-scan", now: T0 });
+      if (!started.ok) throw new Error("scan did not start");
+      const refusedRows = () =>
+        eng(db)
+          .select({ id: usageLogs.id, provider: usageLogs.provider })
+          .from(usageLogs)
+          .where(and(eq(usageLogs.organizationId, organizationId), eq(usageLogs.outcome, "blocked_by_budget")));
+      const before = new Set((await refusedRows()).map((row) => row.id));
+
+      await drainQueue(createScanWorker(db, { owner: "budget-test", fetcher: w.fetcher, providers: { crux }, now: () => T0 }), { budgetMs: 30_000 });
+      expect((await getScanStatus(db, started.token, T0))?.state).toBe("done");
+      expect(urls).toEqual([]);
+      // Only the refusals this scan made: the ledger keeps the rows the earlier tests wrote.
+      const newRefusals = (await refusedRows()).filter((row) => !before.has(row.id));
+      expect(newRefusals.map((row) => row.provider)).toContain("crux");
+    } finally {
+      await setPublicSwitches({});
+    }
   });
 
   it("still lets a free check through, since it costs nothing", async () => {
@@ -357,5 +416,41 @@ describe("the public worker's budget gate", () => {
     const worker = createScanWorker(db, { owner: "budget-test", fetcher: web().fetcher, now: () => T0 });
     const budget = worker.providerContext({ jobId: "no-job", organizationId } as unknown as ClaimedStep, new AbortController().signal).budget;
     expect(await budget.reserve({ provider: "google-crux", operation: "queryRecord", capability: "psi", estimatedUsd: 0 })).toMatchObject({ ok: true });
+  });
+});
+
+describe("the admin's lighthouse switch stops the Quick Scan's browser checks", () => {
+  // The real browser provider, with a guard that lets the page through. Its budget refuses before any browser starts,
+  // so no Chromium is launched and nothing reaches the network.
+  const allowAll: UrlGuard = { check: async (url) => ({ ok: true, url: new URL(url), addresses: ["203.0.113.10"] }) };
+  /** The budget a public scan's step gets: the same one the public worker hands to the Quick Scan. */
+  const publicScanBudget = (organizationId: string) =>
+    createScanWorker(db, { owner: "budget-test", fetcher: web().fetcher, now: () => T0 }).providerContext({ jobId: null, organizationId } as unknown as ClaimedStep, new AbortController().signal).budget;
+
+  it("a Lighthouse run refused by the switch is a gap, not a result, and the scan does not throw", async () => {
+    const organizationId = await ensurePublicOrg(db);
+    await eng(db).insert(settings).values({ organizationId, killSwitches: { lighthouse: true } }).onConflictDoUpdate({ target: settings.organizationId, set: { killSwitches: { lighthouse: true } } });
+    try {
+      const browser = createBrowserAuditProvider({ guard: allowAll, env: {}, executablePath: "/nonexistent/chromium" });
+      const s = await quickSite({ providers: { browser }, providerContext: { signal: new AbortController().signal, budget: publicScanBudget(organizationId), now: () => NOW } });
+
+      expect(devicesOf(s, EK.LAB_PERF)).toEqual([]);
+      expect(s.gaps.find((g) => g.capability === "lighthouse")).toMatchObject({
+        status: "unavailable",
+        reason: "disabled",
+        device: "mobile",
+        message: expect.stringContaining("switched off by an administrator"),
+      });
+      // The accessibility check requests the same "lighthouse" capability, so the same switch stops it too.
+      expect(devicesOf(s, EK.A11Y)).toEqual([]);
+      expect(s.gaps.find((g) => g.capability === "accessibility")).toMatchObject({ status: "unavailable", reason: "disabled", device: "mobile" });
+    } finally {
+      await eng(db).update(settings).set({ killSwitches: {} }).where(eq(settings.organizationId, organizationId));
+    }
+  });
+
+  it("without the switch the public worker's gate allows the free Lighthouse run", async () => {
+    const organizationId = await ensurePublicOrg(db);
+    expect(await publicScanBudget(organizationId).reserve({ provider: "lighthouse-local", operation: "lighthouse", capability: "lighthouse", estimatedUsd: 0 })).toMatchObject({ ok: true });
   });
 });

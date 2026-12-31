@@ -1,8 +1,8 @@
 import type { Db } from "@/lib/db";
+import { createBudgetGate } from "../jobs/budget";
 import { runOneStep, type WorkerDeps } from "../jobs/worker";
 import { createSafeFetcher, type SafeFetcher } from "../net";
 import type { ProviderSet } from "../pipeline/analyze-site";
-import { closedBudgetGate } from "../pipeline/budget";
 import { scanSubjectHandler } from "./handlers";
 
 /**
@@ -19,11 +19,9 @@ export function createScanWorker(db: Db, opts: { owner: string; fetcher?: SafeFe
     owner: opts.owner,
     now,
     handlers: { scan: scanSubjectHandler({ db, fetcher, ...(opts.providers ? { providers: opts.providers } : {}), now }) },
-    // The public worker never spends. Its gate is closed in code, so no database budget row can open it: no paid
-    // provider is wired here, and the free checks it does run pass the closed gate because they cost nothing.
     providerContext: (step, signal) => ({
       signal,
-      budget: closedBudgetGate("quick"),
+      budget: createBudgetGate(db, { organizationId: step.organizationId, jobId: step.jobId, level: "quick", now }),
       now: () => now().toISOString(),
     }),
   };

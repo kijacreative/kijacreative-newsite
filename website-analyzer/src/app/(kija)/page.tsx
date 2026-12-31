@@ -4,6 +4,9 @@ import { METHODOLOGY } from "@/engine/scoring/methodology";
 import type { CategoryId } from "@/engine/scoring/types";
 import { ScanForm } from "./_components/ScanForm";
 
+// The scan form's action keeps the queue running after its response, so it needs the same time as the scan API routes.
+export const maxDuration = 120;
+
 export const metadata: Metadata = {
   title: { absolute: `Is your website working as hard as you are? | ${COMPANY_NAME}` },
   description: "Enter your website address and get a plain-language report on how your site is built, how search engines read it and how clearly it leads a customer to act, with the evidence behind every finding. Free, no account.",
