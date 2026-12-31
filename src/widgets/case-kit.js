@@ -122,9 +122,16 @@
       });
     });
     // /work#studio-<slug> (the homepage cards link here) arrives with that project open
+    // The page grows above it as lazy images arrive, so hold the card in view until the visitor moves or 4s pass.
     var openHash = function () {
       var c = /^#studio-./.test(location.hash) && document.getElementById(location.hash.slice(1));
-      if (c && cards.indexOf(c) >= 0) { c.hidden = false; c.open = true; c.scrollIntoView(); }
+      if (!c || cards.indexOf(c) < 0) return;
+      c.hidden = false; c.open = true;
+      var show = function () { c.scrollIntoView({ behavior: 'instant', block: 'start' }); };
+      var stop = function () { clearInterval(t); ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (e) { window.removeEventListener(e, stop); }); };
+      var t = setInterval(show, 120);
+      ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (e) { window.addEventListener(e, stop, { passive: true }); });
+      setTimeout(stop, 4000); show();
     };
     window.addEventListener('hashchange', openHash); openHash();
     cards.forEach(function (c) { c.addEventListener('toggle', function () { if (c.open) track('studio_open', { project: c.querySelector('b').textContent }); }); });
