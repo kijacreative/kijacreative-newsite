@@ -121,6 +121,12 @@
         track('studio_filter', { discipline: k });
       });
     });
+    // /work#studio-<slug> (the homepage cards link here) arrives with that project open
+    var openHash = function () {
+      var c = /^#studio-./.test(location.hash) && document.getElementById(location.hash.slice(1));
+      if (c && cards.indexOf(c) >= 0) { c.hidden = false; c.open = true; c.scrollIntoView(); }
+    };
+    window.addEventListener('hashchange', openHash); openHash();
     cards.forEach(function (c) { c.addEventListener('toggle', function () { if (c.open) track('studio_open', { project: c.querySelector('b').textContent }); }); });
   });
 })();

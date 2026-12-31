@@ -8,7 +8,7 @@ import { services } from '../data/services.js';
 import { cases, featured, listed } from '../data/cases.js';
 import { explorerPayload, explorerJSON } from '../data/explorer.js';
 import { hasMedia, mediaUrl, LIVE_UPLOADS } from '../data/media.js';
-import { shownStudio } from '../data/studio.js';
+import { shownStudio, DISCIPLINES } from '../data/studio.js';
 const pickMedia = (list) => (list || []).find((x) => hasMedia(x)) || null;
 
 /* ==========================================================================
@@ -38,30 +38,43 @@ const TONES = ['magenta', 'aqua', 'yellow', 'ink', 'paper'];
 
 /* A sticker: front and back. Tap flips it; drag throws it. */
 /* A print of real work, lying on the table. Drag to throw it; tap to turn it
-   over for the result. Falls back to the project's typographic face if the
-   photo is not in src/media yet. */
-const PRINTS = [   // two loose columns on the sticker side, clear of the headline
-  ['oak-cliff-pilates', '2026/02/OCP-Grand-Opening-308-scaled.webp', 76, 27, -2.5],
-  ['beverage-displays', '2026/02/Veuve-Deer-Head-scaled.webp', 91, 22, 2.5],
-  ['latino-arts', '2026/02/09042022-12.webp', 77, 61, 1.5],
-  ['mammogram-poster-girls', '2026/02/Busted-Poster-scaled.webp', 92, 57, -2],
-  ['cliqbux', 'studio/cliqbux/analyzer-report.webp', 85, 88, 1]
+   over. The back shows the result where the project has a case study with a
+   confirmed figure, and what Kija made where it does not. Card images are
+   cut by scripts/prints.py. */
+const PRINTS = [   // three loose rows on the sticker side, clear of the headline
+  ['oak-cliff-pilates', 79.5, 15, -2.5],
+  ['triton-studios', 93, 14, 2.5],
+  ['lisa-kalmin', 65.5, 50, 1.5],
+  ['darling-reclaimed', 79.5, 49, -1.5],
+  ['dr-stuart-lipton', 93, 48, 2],
+  ['van-country', 72, 85, -2],
+  ['catawba-yaupon', 86.5, 84, 1]
 ];
-const print = ([slug, img, x, t, r]) => {
+/* Case studies whose published figures are still waiting on the client's
+   written confirmation: the card says what was made, not a number. */
+const NO_FIGURE = ['van-country'];
+const printData = (slug) => {
   const c = cases.find((k) => k.slug === slug);
-  if (!c) return '';
-  const m = c.metrics[0];
-  const face = hasMedia(img)
-    ? `<img src="${mediaUrl(img)}" alt="" draggable="false" loading="eager" decoding="async">`
-    : `<span class="kb-print__type k-case__thumb--${esc(c.thumb.tone)}"><span>${esc(c.thumb.word).replace(/\n/g, '<br>')}</span></span>`;
+  if (c) {
+    const m = NO_FIGURE.includes(slug) ? null : c.metrics[0];
+    return { name: c.client, href: `/work/${slug}`, link: 'View the case', m, made: ['Brand', 'Web', 'Campaign'] };
+  }
+  const p = shownStudio().find((k) => k.slug === slug);
+  return p && { name: p.name, href: `/work#studio-${slug}`, link: 'See the work', made: DISCIPLINES.filter(([k]) => p.disc.includes(k)).map(([, v]) => v) };
+};
+const print = ([slug, x, t, r]) => {
+  const d = printData(slug), img = `prints/${slug}.webp`;
+  if (!d || !hasMedia(img)) return '';
   return `
     <span class="kb-sticker kb-print" data-kb-sticker data-bubble="Drag · tap to turn over" style="--x:${x}%;--t:${t}%;--r:${r}deg">
       <span class="kb-sticker__in">
-        <span class="kb-sticker__f kb-print__f">${face}<span class="kb-print__cap">${esc(c.client)}</span></span>
+        <span class="kb-sticker__f kb-print__f"><img src="${mediaUrl(img)}" alt="" width="480" height="600" draggable="false" loading="eager" decoding="async"><span class="kb-print__cap">${esc(d.name)}</span></span>
         <span class="kb-sticker__b kb-print__b">
-          <span class="kb-print__n">${esc(m.value)}</span><span class="kb-print__l">${esc(m.label)}</span>
-          <span class="kb-print__c">${esc(c.client)}</span>
-          <a href="/work/${c.slug}" tabindex="-1">View the case</a>
+          ${d.m
+    ? `<span class="kb-print__n">${esc(d.m.value)}</span><span class="kb-print__l">${esc(d.m.label)}</span>`
+    : `<span class="kb-print__n kb-print__n--made">${d.made.map(esc).join('<br>')}</span>`}
+          <span class="kb-print__c">${esc(d.name)}</span>
+          <a href="${d.href}" tabindex="-1">${d.link}</a>
         </span>
       </span>
     </span>`;
