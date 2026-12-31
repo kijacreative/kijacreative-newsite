@@ -805,12 +805,14 @@ html.kx-loading [data-explore]{cursor:progress;opacity:.75}
 .kb-hero{position:relative;padding:clamp(40px,6vw,88px) 0 clamp(72px,9vw,128px);min-height:calc(100svh - var(--k-nav-h));display:flex;align-items:center}
 .kb-hero>.k-wrap{position:relative;z-index:2;width:100%}
 .kb-eyebrow{font-weight:700;font-size:var(--k-t-sm);color:var(--k-ink-dim)}
-.kb-h1{font-size:clamp(4rem,min(11.6vw,24svh),12.5rem);line-height:.86;margin-top:16px;color:var(--k-ink)}
+.kb-h1{font-size:clamp(4rem,min(11.6vw,24svh),12.5rem);line-height:.86;color:var(--k-ink)}
+/* The small line is part of the h1, so the main heading says what Kija is. It keeps the body type. */
+.kb-h1 .kb-eyebrow{display:block;margin-bottom:16px;font-family:var(--k-body);line-height:1.6;letter-spacing:normal;text-transform:none}
 .kb-h1__l{display:block;width:max-content;max-width:100%}
 /* "unmissable." tunes in like a signal locking on: two offset ghosts in
    magenta and mint pull in from wide and soft to Kija's standard split. */
 .kb-tune{position:relative;display:inline-block;color:var(--k-magenta);isolation:isolate}
-.kb-tune::before,.kb-tune::after{content:attr(data-text);position:absolute;inset:0;z-index:-1;pointer-events:none}
+.kb-tune::before,.kb-tune::after{content:attr(data-text);content:attr(data-text) / "";position:absolute;inset:0;z-index:-1;pointer-events:none}
 .kb-tune::before{color:var(--k-magenta);opacity:.55;transform:translateX(-.035em);animation:kb-tune-a 1.15s cubic-bezier(.2,.8,.2,1) .25s both}
 .kb-tune::after{color:var(--k-mint);opacity:.9;transform:translateX(.035em);animation:kb-tune-b 1.15s cubic-bezier(.2,.8,.2,1) .25s both}
 @keyframes kb-tune-a{0%{transform:translateX(-.28em);opacity:0;filter:blur(8px)}35%{opacity:.7;filter:blur(3px)}48%{opacity:.25}60%{opacity:.75}100%{transform:translateX(-.035em);opacity:.55;filter:none}}
